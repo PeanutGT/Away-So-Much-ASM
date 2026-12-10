@@ -22,12 +22,17 @@ struct LevelInfo {
     bool allowData = false;             // 可以用 .data
     bool allowProc = false;             // 可以自己寫 PROC 再 call
     int maxBlocks = 0;                  // 積木數硬上限（0 = 沒有）
+    // lock: random <op> <n> ...：每次執行抽一個鎖值，密碼 = 鎖值依序套用這些運算
+    bool lockRandom = false;
+    std::vector<std::pair<std::string, int>> lockOps;
     LevelDef def{};
 };
 
 bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
 // 讀 dir/level00.txt … level10.txt；allowed 會從第 0 關一路累積
 bool LoadAllLevels(const std::string& dir, std::vector<LevelInfo>& out, std::string& err);
+// lockRandom 的關卡：用 seed 抽 d.lockValue，再算出 d.unlockKey（其他關卡不動）
+void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed);
 // 檢查程式有沒有用到這關還沒開放的東西；回傳空字串 = 沒問題。errorBlock 指出哪一塊
 std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock);
 

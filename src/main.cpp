@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 
 static const char* PROGRESS_PATH = "saves/progress.txt";
 static const int   SPEEDS[4] = { 4, 8, 16, 32 };      // 每秒幾步
@@ -30,9 +31,18 @@ void SetMessage(App& a, const std::string& msg, bool error) {
     a.messageError = error;
 }
 
+// 每次 Run / Reset 都換一個鎖值（只影響 lock: random 的關卡），讓密碼不能寫死
+static uint32_t s_lockSeed = (uint32_t)std::time(nullptr);
+
+static void LoadLevelDef(App& a) {
+    const LevelInfo& lv = a.levels[a.cur];
+    g_level = lv.def;
+    RollLock(lv, g_level, ++s_lockSeed);
+}
+
 // 讓地圖顯示關卡初始狀態（程式有錯時也要看得到地圖）
 static void ResetWorldOnly(App& a) {
-    g_level = a.levels[a.cur].def;
+    LoadLevelDef(a);
     g_ninstr = g_nvars = g_ninit = g_nlabels = 0;
     Core_Assemble();
     Core_Reset();
@@ -54,7 +64,7 @@ bool PrepareProgram(App& a) {
     a.history.clear();
     a.showResult = false;
     const LevelInfo& lv = a.levels[a.cur];
-    g_level = lv.def;
+    LoadLevelDef(a);
     SaveIfDirty(a);
     ReparseProgram(a);                  // BuildProgram 會改動 prog（拿掉常數行），所以每次都從原始碼重新切
 

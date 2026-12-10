@@ -37,7 +37,7 @@ map:
 | `battery` | 電量：每次 Forward 扣 1，用完就 Battery Empty | 沒有電量 |
 | `input` | `call ReadInt` 依序讀到的數字（最多 32 個） | |
 | `output` | `call WriteInt` 必須依序寫出的數字 | |
-| `lock` | `<鎖值> <正確密碼>`：`call ReadLock` 讀到鎖值，`call Unlock` 要給正確密碼 | |
+| `lock` | `<鎖值> <正確密碼>`：`call ReadLock` 讀到鎖值，`call Unlock` 要給正確密碼。<br>或 `random <運算> <數字> …`：每次執行抽一個鎖值，密碼 = 鎖值依序套用這些運算（xor and or add sub shl shr rol ror），例如 `random xor 0F0Fh shl 2`。CoreTest 會用 8 個鎖值測，寫死密碼的解答過不了 | |
 | `flags` | `hidden`：戰爭迷霧，只看得到走過的附近 | |
 | `map` | 後面接 **10 行，每行 16 個字元** 的地圖 | |
 | `params` | （選用）後面接 10 行 16 個字元的 16 進位數字 `0`–`f`，放進該格的高 4 位元：門 / 開關的顏色、傳送門的配對編號。`.` 或空白 = 0 | 全部 0 |

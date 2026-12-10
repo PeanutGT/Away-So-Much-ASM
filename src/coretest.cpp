@@ -15,11 +15,18 @@
 #include <cstring>
 #include <string>
 
-// 跑一個程式；回傳 true = 過關
-static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbose) {
+// 跑一個程式；回傳 true = 過關。lock: random 的關卡用 seed 抽鎖值；quietWin = 過關時不印
+static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbose,
+                   uint32_t seed = 1, bool quietWin = false) {
     std::string text;
     char head[128];
-    std::snprintf(head, sizeof head, "level%02d %-18s", lv.number, lv.title.c_str());
+    if (lv.lockRandom) {
+        LevelDef d = lv.def;
+        RollLock(lv, d, seed);
+        char t[64];
+        std::snprintf(t, sizeof t, "%s [lock %04Xh]", lv.title.c_str(), d.lockValue);
+        std::snprintf(head, sizeof head, "level%02d %-18s", lv.number, t);
+    } else std::snprintf(head, sizeof head, "level%02d %-18s", lv.number, lv.title.c_str());
     if (!ReadTextFile(progPath, text)) {
         std::printf("%s SKIP   (no %s)\n", head, progPath.c_str());
         return false;
@@ -38,6 +45,7 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
         return false;
     }
     g_level = lv.def;
+    RollLock(lv, g_level, seed);
     if (UploadProgram(p) != ASM_OK) {
         std::printf("%s ERROR  line %d: %s\n", head, p.errorLine, p.error.c_str());
         return false;
@@ -49,6 +57,7 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
         if (verbose) { std::fflush(stdout); Core_DumpState(); }
     }
     if (g_state.status == ST_WON) {
+        if (quietWin) return true;
         std::printf("%s WON    stars=%d  blocks=%d (target %d)  clocks=%u (target %d)\n", head,
                     g_state.stars, g_blockCount, g_level.starBlocks, g_state.clocks, g_level.starClocks);
         return true;
@@ -59,6 +68,15 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
         : "end of program";
     std::printf("%s FAULT  %s at %s  (clocks=%u)\n", head, FaultName(g_state.fault), at.c_str(), g_state.clocks);
     return false;
+}
+
+// 鎖值隨機的關卡要用好幾個鎖值都過關才算過（擋掉把密碼寫死的解答）
+static bool RunLevel(const LevelInfo& lv, const std::string& progPath, bool verbose) {
+    if (!lv.lockRandom) return RunOne(lv, progPath, verbose);
+    const uint32_t kSeeds = 8;
+    for (uint32_t s = 1; s < kSeeds; s++)
+        if (!RunOne(lv, progPath, verbose, s, true)) return false;
+    return RunOne(lv, progPath, verbose, kSeeds);
 }
 
 int main(int argc, char** argv) {
@@ -82,7 +100,7 @@ int main(int argc, char** argv) {
             std::string tmp;
             if (!ReadTextFile(sol, tmp)) { std::printf("level%02d %-18s SKIP   (no solution yet)\n", lv.number, lv.title.c_str()); continue; }
             total++;
-            if (RunOne(lv, sol, false)) won++;
+            if (RunLevel(lv, sol, false)) won++;
         }
         std::printf("\n%d / %d solutions pass\n", won, total);
         return total - won;
@@ -100,7 +118,7 @@ int main(int argc, char** argv) {
             for (auto& l : levels) if (l.file == path || l.file == "levels/" + path) { lv = l; found = true; }
             if (!found && !LoadLevelFile(path, lv, err)) { std::printf("LEVEL ERROR: %s\n", err.c_str()); return 101; }
         }
-        return RunOne(lv, argv[2], verbose) ? 0 : 1;
+        return RunLevel(lv, argv[2], verbose) ? 0 : 1;
     }
 
     std::printf("usage:\n  CoreTest --all\n  CoreTest <level number | level.txt> <program.asm> [-v]\n");

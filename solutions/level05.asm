@@ -1,17 +1,19 @@
-; Level 5 — Packet Mover：站上輸送帶就不要自己走，等它把你送到插槽（前面變成牆）再放
-; 邊走邊 Scan 會出事：看到插槽的下一個時脈，輸送帶就把你推上插槽，再 Forward 就撞牆
+; Level 5 - Packet Mover: once on a belt, stop walking. Let it carry you onto the slot
+; (the tile ahead turns into a wall), then drop.
+; Scanning while walking fails: one clock after you see the slot, the belt pushes you
+; onto it, and the next Forward hits the wall.
 .data
-done WORD 0             ; 已經放好的封包數
+done WORD 0             ; packets delivered so far
 
 .code
 main PROC
-    call Forward            ; 站上第一個封包
+    call Forward            ; step onto the first packet
 next:
     call Pick
-    call Forward            ; 站上輸送帶
+    call Forward            ; step onto the belt
 ride:
     call Scan
-    cmp  ax, 1              ; 前面是牆 = 已經被送到插槽上
+    cmp  ax, 1              ; wall ahead = we are on the slot
     jne  ride
     call Drop
     inc  done
@@ -19,13 +21,13 @@ ride:
     jae  finish
     cmp  done, 1
     jne  fromLeft
-    call TurnRight          ; 第 1 條往右，放完往下走到第 2 條（往左）
+    call TurnRight          ; belt 1 runs right; walk down to belt 2 (runs left)
     call Forward
     call Forward
     call TurnRight
     jmp  next
 fromLeft:
-    call TurnLeft           ; 第 2 條往左，放完往下走到第 3 條（往右）
+    call TurnLeft           ; belt 2 runs left; walk down to belt 3 (runs right)
     call Forward
     call Forward
     call TurnLeft

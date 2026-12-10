@@ -1,4 +1,4 @@
-; Level 2 — Long Bus：LOOP 與 CX 計數（4 塊積木）
+; Level 2 - Long Bus: LOOP counts down CX (4 blocks)
 main PROC
     mov  cx, 15
 again:

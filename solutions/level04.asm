@@ -1,15 +1,16 @@
-; Level 4 — Bit Collector：沿牆走（第 3 關的寫法）+ 看到資料位元就撿；冰面會一次滑到底
+; Level 4 - Bit Collector: follow the wall (as in level 3) and pick up every data bit.
+; Ice makes you slide all the way, so counting steps does not work.
 main PROC
 again:
     call Scan
-    cmp  ax, 1          ; 前面是牆？
+    cmp  ax, 1          ; wall ahead?
     je   turn
-    call Forward        ; 空地、冰面、資料位元、終點都走過去（冰面會自己滑）
-    cmp  ax, 2          ; Forward 不改 AX：剛剛看到的是資料位元？
+    call Forward        ; floor, ice, data bit or exit: walk in (ice slides by itself)
+    cmp  ax, 2          ; Forward keeps AX: was it a data bit?
     jne  notBit
     call Pick
 notBit:
-    cmp  ax, 5          ; 剛剛看到的是終點？
+    cmp  ax, 5          ; was it the exit?
     jne  again
     exit
 turn:

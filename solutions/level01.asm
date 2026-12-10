@@ -1,4 +1,4 @@
-; Level 1 — Boot：循序執行
+; Level 1 - Boot: instructions run one after another
 main PROC
     call Forward
     call Forward

@@ -1,14 +1,14 @@
-; Level 6 — Adder：讀到 CF = 1 為止，輸出總和與平均（需要 DIV）
+; Level 6 - Adder: read until CF = 1, then write the sum and the average (needs DIV)
 .data
 count WORD 0
 
 .code
 main PROC
-    call Forward            ; 站上輸入台
-    mov  bx, 0              ; BX = 總和
+    call Forward            ; step onto the input pad
+    mov  bx, 0              ; BX = sum
 readLoop:
     call ReadInt
-    jc   doneRead           ; 讀完了
+    jc   doneRead           ; no more input
     add  bx, ax
     inc  count
     jmp  readLoop
@@ -18,9 +18,9 @@ walk:
     call Forward
     loop walk
     mov  ax, bx
-    call WriteInt           ; 總和
+    call WriteInt           ; sum
     mov  dx, 0
     div  count              ; AX = DX:AX / count
-    call WriteInt           ; 平均
+    call WriteInt           ; average
     exit
 main ENDP

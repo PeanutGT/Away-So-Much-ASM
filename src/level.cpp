@@ -135,10 +135,28 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 arr[n++] = (int16_t)v;
             }
         }
+        else if (key == "lock" && !words.empty() && Lower(words[0]) == "random") {
+            // lock: random xor 0F0Fh shl 2  →  密碼 = (鎖值 XOR 0F0Fh) SHL 2
+            static const char* ops[] = { "xor", "and", "or", "add", "sub", "shl", "shr", "rol", "ror" };
+            lv.lockRandom = true;
+            lv.lockOps.clear();
+            if (words.size() % 2 != 1) { err = "lock: random needs <op> <number> pairs" + std::string(where); return false; }
+            for (size_t i = 1; i < words.size(); i += 2) {
+                std::string op = Lower(words[i]);
+                int v;
+                bool known = false;
+                for (const char* k : ops) if (op == k) known = true;
+                if (!known || !ParseNumber(words[i + 1], v)) {
+                    err = "lock: bad operation '" + words[i] + " " + words[i + 1] + "'" + where; return false;
+                }
+                lv.lockOps.push_back({ op, v });
+            }
+            RollLock(lv, d, 1);         // 先給一組固定值，畫面一開始就有東西
+        }
         else if (key == "lock") {
             int a, b;
             if (words.size() != 2 || !ParseNumber(words[0], a) || !ParseNumber(words[1], b)) {
-                err = "lock: needs <lock value> <correct key>" + std::string(where); return false;
+                err = "lock: needs <lock value> <correct key>, or random <op> <number> ..." + std::string(where); return false;
             }
             d.lockValue = (uint16_t)a; d.unlockKey = (uint16_t)b;
         }
@@ -296,4 +314,27 @@ std::string SolutionPath(int number) {
     char buf[64];
     std::snprintf(buf, sizeof buf, "solutions/level%02d.asm", number);
     return buf;
+}
+
+// ---------------------------------------------------------------- 隨機鎖值
+void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed) {
+    if (!lv.lockRandom) return;
+    // 簡單的整數雜湊（不同 seed 差很多），不用 <random> 也能在每台電腦得到一樣的結果
+    uint32_t x = seed * 2654435761u;
+    x ^= x >> 16; x *= 0x45d9f3bu; x ^= x >> 16;
+    uint16_t v = (uint16_t)x;
+    d.lockValue = v;
+    for (auto& [op, n] : lv.lockOps) {
+        unsigned s = (unsigned)n & 15;
+        if      (op == "xor") v ^= (uint16_t)n;
+        else if (op == "and") v &= (uint16_t)n;
+        else if (op == "or")  v |= (uint16_t)n;
+        else if (op == "add") v = (uint16_t)(v + n);
+        else if (op == "sub") v = (uint16_t)(v - n);
+        else if (op == "shl") v = (uint16_t)(n >= 16 ? 0 : v << n);
+        else if (op == "shr") v = (uint16_t)(n >= 16 ? 0 : v >> n);
+        else if (op == "rol") v = (uint16_t)((v << s) | (v >> ((16 - s) & 15)));
+        else if (op == "ror") v = (uint16_t)((v >> s) | (v << ((16 - s) & 15)));
+    }
+    d.unlockKey = v;
 }
