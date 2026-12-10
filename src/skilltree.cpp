@@ -43,7 +43,7 @@ static Color Darken(Color c, float k) { return { (unsigned char)(c.r * k), (unsi
 
 static std::string LevelName(const LevelInfo& lv) {
     char buf[96];
-    if (lv.number == 0) std::snprintf(buf, sizeof buf, "Tutorial  %s", lv.title.c_str());
+    if (lv.number == 0) std::snprintf(buf, sizeof buf, "Tutorial");      // 第 0 關的標題本身就是 Tutorial
     else std::snprintf(buf, sizeof buf, "Level %d  %s", lv.number, lv.title.c_str());
     return buf;
 }
