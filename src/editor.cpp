@@ -461,6 +461,8 @@ static void DrawCodeLine(const std::string& s, float x, float y) {
     draw(pos, (int)s.size(), TEXT);
 }
 
+void DrawAsmLine(const std::string& s, float x, float y) { DrawCodeLine(s, x, y); }
+
 void ProgramPanel(App& a, Rectangle r) {
     ClampCursor(a);
     char title[200];

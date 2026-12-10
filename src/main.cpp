@@ -150,7 +150,9 @@ void EnterLevel(App& a, int index) {
     a.memScroll = 0;
     a.speed = 0;
     a.showHints = false;
+    a.showBrief = false;
     LoadProgramFile(a, SavePath(a.levels[index].number), true);
+    OpenBriefing(a);                    // 任務說明 + 這關的新指令和範例
 }
 
 // ============================================================================
@@ -232,6 +234,7 @@ static void DrawControls(App& a) {
     char speed[16];
     std::snprintf(speed, sizeof speed, "%dx", 1 << a.speed);
     if (btn(speed, 56)) a.speed = (a.speed + 1) % 4;
+    if (btn("Intro", 70)) OpenBriefing(a);
     if (btn("Hint", 70)) OpenHints(a);
     if (btn("Menu", 70)) { SaveIfDirty(a); a.screen = Screen::LevelSelect; a.running = false; }
 
@@ -255,26 +258,6 @@ static void OpenHints(App& a) {
     a.running = false;
 }
 
-// 依寬度把一段英文斷成好幾行（以空白為界）
-static std::vector<std::string> WrapText(const std::string& text, int maxWidth, int size) {
-    std::vector<std::string> lines;
-    std::string line, word;
-    auto flush = [&]() {
-        if (word.empty()) return;
-        std::string tryLine = line.empty() ? word : line + " " + word;
-        if (!line.empty() && MeasureText(tryLine.c_str(), size) > maxWidth) { lines.push_back(line); line = word; }
-        else line = tryLine;
-        word.clear();
-    };
-    for (char c : text) {
-        if (c == ' ') flush();
-        else word += c;
-    }
-    flush();
-    if (!line.empty()) lines.push_back(line);
-    return lines;
-}
-
 static void DrawHintBook(App& a) {
     const LevelInfo& lv = a.levels[a.cur];
     const auto& hints = lv.hints;
@@ -294,7 +277,7 @@ static void DrawHintBook(App& a) {
     if (hints.empty()) DrawText("No hints for this level.", x, y, ui::FONT, ui::DIM);
     int shown = a.hintsShown < (int)hints.size() ? a.hintsShown : (int)hints.size();
     std::vector<std::vector<std::string>> wrapped(shown);
-    for (int i = 0; i < shown; i++) wrapped[i] = WrapText(hints[i], maxW, ui::FONT);
+    for (int i = 0; i < shown; i++) wrapped[i] = ui::WrapText(hints[i], maxW, ui::FONT);
     // 放不下的時候，從最新的一條往回放，最前面的提示先藏起來
     int first = shown, used = 0;
     while (first > 0) {
@@ -378,6 +361,7 @@ static void DrawLevel(App& a) {
     DrawMemoryPanel(a, RECT_MEMORY);
     DrawControls(a);
     if (a.showResult) DrawResult(a);
+    else if (a.showBrief) DrawBriefing(a);
     else if (a.showHints) DrawHintBook(a);
 }
 
@@ -470,6 +454,7 @@ static void DrawEnding(App& a) {
 //    AwaySoMuch.exe --shot out.png 3:20           同上，先執行 20 步
 //    AwaySoMuch.exe --shot out.png 3:end          同上，一路執行到結束（會出現結算視窗）
 //    AwaySoMuch.exe --shot out.png 0:hints        第 0 關（教學），打開提示書並翻開全部提示
+//    AwaySoMuch.exe --shot out.png 5:intro        第 5 關的關卡簡報（5:intro:3 = 選第 4 個新指令）
 //    AwaySoMuch.exe --shot out.png 1 --type "call Forward\n"
 //                                              從預設程式開始，模擬在編輯器打字（\n = Enter、\b = Backspace）
 //  畫幾幀之後把畫面存成 PNG 就結束程式。截圖模式不會寫入任何存檔。
@@ -501,6 +486,7 @@ static void SetupShot(App& a, const ShotMode& s) {
     int level = std::atoi(s.what.c_str());
     if (level < 0 || level >= (int)a.levels.size()) return;
     EnterLevel(a, level);
+    a.showBrief = false;                    // 其他截圖不要被簡報蓋住；要看簡報用 N:intro
     if (!s.type.empty()) {
         SetProgramText(a, DefaultProgramText());
         a.progSource = "(new program)";
@@ -511,6 +497,11 @@ static void SetupShot(App& a, const ShotMode& s) {
     size_t colon = s.what.find(':');
     if (colon == std::string::npos) return;
     std::string steps = s.what.substr(colon + 1);
+    if (steps.rfind("intro", 0) == 0) {     // intro 或 intro:N
+        OpenBriefing(a);
+        if (steps.size() > 6) a.briefSel = std::atoi(steps.c_str() + 6);
+        return;
+    }
     if (steps == "hints") {                 // 打開提示書，全部提示都翻開
         OpenHints(a);
         a.hintsShown = (int)a.levels[a.cur].hints.size();
@@ -546,6 +537,7 @@ int main(int argc, char** argv) {
     if (!CheckCoreLayout(msg, sizeof msg)) a.fatal = msg;
     std::string err;
     if (a.fatal.empty() && !LoadAllLevels("levels", a.levels, err)) a.fatal = err;
+    if (!LoadReference("levels/reference.txt", a.ref, err)) a.refError = err;
     LoadProgress(PROGRESS_PATH, a.progress);
 
     SetTraceLogLevel(LOG_WARNING);          // 主控台只留警告，F11 的 CPU 狀態才看得清楚
@@ -558,8 +550,8 @@ int main(int argc, char** argv) {
     while (!WindowShouldClose()) {
         if (shot.on) {
             // 截圖模式不處理輸入
-        } else if (a.screen == Screen::Level && a.showHints && !a.showResult) {
-            // 提示書開著：按鍵交給 DrawHintBook（F1 下一條、Esc 關閉）
+        } else if (a.screen == Screen::Level && (a.showHints || a.showBrief) && !a.showResult) {
+            // 提示書或關卡簡報開著：按鍵交給 DrawHintBook / DrawBriefing（Esc 關閉）
         } else if (a.screen == Screen::Level && !a.showResult) UpdateLevel(a);
         else if (a.screen == Screen::Level && IsKeyPressed(KEY_ESCAPE)) a.showResult = false;
 

@@ -28,7 +28,7 @@ map:
 | `title` | 關卡名稱 | |
 | `text` | 上方的目標說明；可以寫好幾行，會接在一起 | |
 | `hint` | 提示，寫好幾行就是好幾條。按 F1 / Hint 打開提示書，一次多翻開一條，由淺到深排：觀念 → 方向 → 接近答案 | |
-| `new` | 這關 **新開放** 的指令 / 機器人程序。前面關卡開放過的會自動累積。特殊名稱：`data`（可以用 `.data`）、`PROC`（可以自己寫程序）、`all`（全部開放，測試用） | |
+| `new` | 這關 **新開放** 的指令 / 機器人程序。前面關卡開放過的會自動累積。特殊名稱：`data`（可以用 `.data`）、`PROC`（可以自己寫程序）、`all`（全部開放，測試用）。<br>進關卡時的 **關卡簡報** 會列出這些指令，說明和範例從 `reference.txt` 來（見下面），每個都要有條目 | |
 | `goal` | 過關條件，可以寫多個（全部達成才算）：`exit` 站在 CPU 插槽上、`bits` 撿完所有資料位元、`packets` 所有封包放進插槽、`output` 輸出全部正確 | `exit` |
 | `dir` | 機器人一開始面向：`up` `right` `down` `left` | `right` |
 | `stars` | `<積木數> <時脈數>`：積木數 ≤ 第一個數字多一顆星，時脈數 ≤ 第二個數字多一顆星。**用參考解答的數字** | 999 9999 |
@@ -67,11 +67,33 @@ map:
 
 地圖外面一律當作牆。
 
+## 指令說明 reference.txt
+
+進關卡時會打開 **關卡簡報**：上面是完整的 `text:`，下面是這關 `new:` 的指令，每個都有用法、一行說明、詳細說明和範例程式。
+內容寫在 `levels/reference.txt`（之後的指令百科、Tab 補全也用這份），格式寫在檔案開頭，一個條目長這樣：
+
+```
+[loop]
+kind: op
+syntax: loop label
+short: CX = CX - 1, jump if CX != 0
+text: Subtracts 1 from CX. If CX is not 0 after that, jumps to label; otherwise goes on to the next line.
+example:     mov cx, 3          ; repeat 3 times
+example: spin:
+example:     call TurnLeft
+example:     loop spin          ; CX = 2, 1, 0: stops at 0
+see: mov loopz loopnz
+```
+
+- 只能用英文（遊戲字型沒有中文）。`short:` 40 字內、`text:` 合計 300 字內、範例最多 9 行、每行 56 字內，超過簡報就放不下。
+- **範例不要直接寫出那一關的解法**：用別的情境示範指令怎麼用。
+- `CoreTest --check`（`build.ps1` 會自動跑）會檢查：每關 `new:` 都有條目、範例組譯得過、範例 **只用到那一關已經開放的指令**、長度放得進簡報。
+
 ## 做新關卡的流程
 
-1. 改 `levelNN.txt` 的地圖和設定
+1. 改 `levelNN.txt` 的地圖和設定；`new:` 有新指令的話，在 `reference.txt` 加條目
 2. 在 `solutions/levelNN.asm` 寫參考解答
 3. `.\bin\Debug\CoreTest.exe NN solutions\levelNN.asm -v` 一步一步看
 4. 把解答的積木數 / 時脈數填進 `stars:`
-5. `.\bin\Debug\CoreTest.exe --all` 確認每關都過
-6. `.\bin\Debug\AwaySoMuch.exe --shot check.png NN:end` 看畫面
+5. `.\bin\Debug\CoreTest.exe --all` 確認每關都過，`.\bin\Debug\CoreTest.exe --check` 確認指令說明齊全
+6. `.\bin\Debug\AwaySoMuch.exe --shot check.png NN:end` 看畫面，`NN:intro` 看關卡簡報

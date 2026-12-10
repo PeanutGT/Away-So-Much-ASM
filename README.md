@@ -57,7 +57,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 
 ### 用命令列
 ```powershell
-.\build.ps1              # 建置整個方案，然後跑 CPU 語意測試和 CoreTest --all（語意測試沒過就回傳失敗）
+.\build.ps1              # 建置整個方案，然後跑 CPU 語意測試、CoreTest --check、CoreTest --all（前兩項沒過就回傳失敗）
 .\build.ps1 -Release     # Release 版（沒有主控台視窗）
 .\build.ps1 -NoTest      # 只建置
 ```
@@ -67,6 +67,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\CoreTest.exe --all                              # 跑每一關的參考解答
 .\bin\Debug\CoreTest.exe 3 solutions\level03.asm -v          # 跑一個程式，-v 每一步印 CPU 狀態
 .\bin\Debug\CoreTest.exe tests\cpu_test.txt tests\cpu_test.asm   # CPU 語意測試
+.\bin\Debug\CoreTest.exe --check                            # 每關 new: 的指令都有說明，範例組譯得過、只用那關開放的指令
 ```
 **push 之前請確認 `--all` 的結果沒有變差。**
 
@@ -75,6 +76,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 3:40     # 第 3 關、載入參考解答、執行 40 步後截圖
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 1:end    # 執行到結束（會出現結算視窗）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png select   # 選關畫面；title = 標題畫面
+.\bin\Debug\AwaySoMuch.exe --shot shot.png 5:intro:2  # 第 5 關的關卡簡報，選第 3 個新指令（其他截圖不會開簡報）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 1:end --type "call Forward\ncall Forward"
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
 ```
@@ -97,6 +99,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | F9 | Step Back（倒退一步） |
 | F4 | Reset |
 | F1 | 顯示下一個提示 |
+| Intro 按鈕 | 再打開關卡簡報（進關卡時會自動打開：任務說明 + 這關新開放的指令和範例；↑↓ 換指令、Enter 開始） |
 | F6 | 重新讀程式檔（放棄還沒存的修改；可以 Ctrl+Z 回來） |
 | F8 | 載入參考解答 `solutions/levelNN.asm`（demo 用） |
 | F11 | 在主控台印出 CPU 狀態（組語的 `Core_DumpState`，用 Irvine32 輸出） |
@@ -142,11 +145,13 @@ src/                   C++ 外殼（不做任何規則判定）
   main.cpp             主迴圈、畫面切換、Run / Step / Step Back
   render.cpp           地圖、暫存器、記憶體面板
   editor.cpp           程式區：文字編輯器、中斷點、執行位置（之後可以加積木模式）
+  briefing.cpp         關卡簡報：進關卡時顯示任務說明、新指令和範例
+  reference.h/.cpp     讀 levels/reference.txt（指令說明；CoreTest 也用）
   ui.h                 配色、按鈕、面板
   names.cpp            錯誤名稱、格子名稱、契約檢查
   coretest.cpp         CoreTest 主程式
 
-levels/                關卡檔（格式見 levels/README.md）
+levels/                關卡檔（格式見 levels/README.md）、reference.txt（每個指令的說明和範例）
 solutions/             每關的參考解答（星等目標就是用它的積木數和時脈數）
 tests/                 CPU 語意測試
 irvine/                Irvine32（課本附的函式庫）
@@ -274,6 +279,8 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 | 19 | 保留開發用按鍵：F8 載入解答、F12 解鎖全部關卡 | demo 時可以直接示範；正式交件前可以決定要不要拿掉 | `main.cpp` |
 | 20 | Irvine32 **放在 repo 的 `irvine/`**，也可以用環境變數 `IRVINE` 或 `C:\Irvine` | clone 下來就能建置；`C:\Irvine` 跟原本 `build.bat` 的預設一樣 | `build/common.props` 的 `IrvineDir` |
 | 21 | 程式 **自動存檔**（停止打字 2 秒、Run / Step、離開關卡、關視窗） | 不會因為忘記存檔弄丟程式；F8 載入解答也可以 Ctrl+Z 回到自己的程式 | `editor.cpp` 的 `AUTOSAVE_DELAY` |
+| 22 | **每次進關卡都打開關卡簡報**：任務說明 + 這關 `new:` 的指令，每個都有用法、說明、範例 | 玩家不知道有哪些指令可以用；頂端的任務說明太長會被截掉。範例用別的情境示範，不直接寫出那關的解法 | `briefing.cpp`、`levels/reference.txt` |
+| 23 | 指令說明放在 **`levels/reference.txt`**，不寫死在 C++ | 改字不用重新編譯；之後的指令百科、Tab 補全（docs/編輯器輔助計畫.md）用同一份。`CoreTest --check` 保證每關 `new:` 都有說明、範例組譯得過、只用那關開放的指令 | `src/reference.cpp`、`coretest.cpp` |
 
 ---
 

@@ -12,6 +12,7 @@
 #include "shared.h"
 #include "program.h"
 #include "level.h"
+#include "reference.h"
 #include "raylib.h"
 #include <string>
 #include <vector>
@@ -40,6 +41,8 @@ struct EditSnap {
 struct App {
     Screen screen = Screen::Title;
     std::vector<LevelInfo> levels;
+    Reference ref;                      // levels/reference.txt（關卡簡報的指令說明和範例）
+    std::string refError;               // 讀不到就留著錯誤訊息，簡報裡顯示，遊戲照常玩
     Progress progress;
     std::string fatal;                  // 啟動就失敗（契約不一致、關卡檔壞掉）
     bool noSave = false;                // 截圖模式：過關不寫存檔
@@ -57,6 +60,8 @@ struct App {
     int hintsShown = 0;
     bool showResult = false;
     bool showHints = false;             // 提示書視窗（Hint 按鈕 / F1）
+    bool showBrief = false;             // 關卡簡報（進關卡時自動打開、Intro 按鈕）
+    int briefSel = 0;                   // 簡報裡選中第幾個新指令
     std::string message;                // 控制列右邊的訊息
     bool messageError = false;
     int progScroll = 0;                 // 程式區捲到第幾行
@@ -98,3 +103,8 @@ void SaveProgram(App& a);               // 寫 saves/levelNN.asm
 void SaveIfDirty(App& a);
 void EditorAutosave(App& a);            // 停止打字 2 秒後自動存檔
 void ProgramPanel(App& a, Rectangle r);
+void DrawAsmLine(const std::string& s, float x, float y);   // 一行組語，用編輯器的顏色畫
+
+// briefing.cpp
+void OpenBriefing(App& a);              // 關卡簡報：任務說明 + 這關新開放的指令和範例
+void DrawBriefing(App& a);              // 畫簡報並處理它的按鍵（開著時鍵盤交給它）
