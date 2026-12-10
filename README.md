@@ -40,10 +40,4 @@ build.bat   建置腳本
 
 ## 小組協作
 
-1. 開始工作前：`git pull`
-2. 每個功能開一個分支：`git switch -c feature/<功能名>`
-3. 小步 commit，訊息寫清楚做了什麼
-4. 推上去後在 GitHub 開 Pull Request，請另一位組員看過再合併到 `main`
-5. `main` 要隨時保持能建置、能執行
-
-分工與進度記錄在 [`docs/plan.md`](docs/plan.md)。
+寫之前先 `git pull`，寫完 commit 再 push。分工寫在 [`docs/plan.md`](docs/plan.md)。
