@@ -9,10 +9,10 @@
 #include <vector>
 #include <set>
 
-constexpr int LEVEL_COUNT = 11;        // 第 0 關（教學）+ 第 1–10 關
+constexpr int LEVEL_COUNT = 16;        // 第 0 關（教學）+ 第 1–15 關
 
 struct LevelInfo {
-    int number = 0;                     // 0–10（0 = 教學關）；levels[i].number == i
+    int number = 0;                     // 0–15（0 = 教學關）；levels[i].number == i
     std::string file;
     std::string title, text;
     std::vector<std::string> hints;
@@ -44,7 +44,7 @@ struct Progress {
 };
 bool LoadProgress(const std::string& path, Progress& out);
 bool SaveProgress(const std::string& path, const Progress& p);
-bool IsUnlocked(const Progress& p, int index);      // index 0–10；第 0、1 關一開始就開放（教學關可以跳過）
+bool IsUnlocked(const Progress& p, int index);      // index 0–15；第 0、1 關一開始就開放（教學關可以跳過）
 int  TotalStars(const Progress& p);
 // 過關時更新紀錄（星星、積木數、時脈數各自取最好）
 void RecordWin(Progress& p, int index, int stars, int blocks, int clocks);

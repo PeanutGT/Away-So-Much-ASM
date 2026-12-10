@@ -1,0 +1,27 @@
+# AwaySoMuch level 13
+# 系列：mov dev, AWAY（工程師離硬體太遠：留下一堆爛攤子）見 docs/故事.md
+title: Bit Counter
+text: The devs deleted the checksum code. For each number, write how many of its bits are 1.
+goal: output
+dir: right
+stars: 22 348          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+input: 0 1 7 255 -1 1234h 8000h
+output: 0 1 3 8 16 5 1
+new: ADC SHR
+hint: The bus is a small loop: I, then U two tiles on, then around the bottom back to I.
+hint: SHR AX, 1 pushes the lowest bit of AX out into CF.
+hint: ADC BX, 0 adds CF to BX, so SHR + ADC counts one bit without any jump.
+hint: Repeat until AX is 0: CMP AX, 0 / JNE. -1 has 16 ones, 1234h has 5.
+hint: Per number: MOV BX, 0, then the SHR / ADC loop, MOV AX, BX, ride the loop to U, WriteInt, back to I.
+map:
+################
+################
+################
+################
+##@I.U##########
+###...##########
+################
+################
+################
+################

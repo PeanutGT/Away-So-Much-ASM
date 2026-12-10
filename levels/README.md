@@ -1,6 +1,6 @@
 # 關卡檔格式
 
-每關一個 `levelNN.txt`（UTF-8），`level00.txt` 是教學關（選關畫面顯示 T，可以跳過），正式關卡是 `level01`–`level10`，一行一個 `key: value`。`#` 開頭的行是註解，行尾的 ` # 說明` 也會被忽略（`text` / `hint` 除外）。
+每關一個 `levelNN.txt`（UTF-8），`level00.txt` 是教學關（選關畫面顯示 T，可以跳過），正式關卡是 `level01`–`level15`，一行一個 `key: value`。`#` 開頭的行是註解，行尾的 ` # 說明` 也會被忽略（`text` / `hint` 除外）。
 讀檔程式在 `src/level.cpp` 的 `LoadLevelFile`，格式寫錯時遊戲啟動會在標題畫面顯示哪一行有問題。
 
 ```
