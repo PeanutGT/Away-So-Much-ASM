@@ -1,4 +1,4 @@
-# CodeBot level 9
+# AwaySoMuch level 9
 title: Reverse
 text: Read the numbers, then write them in reverse order. Jump pointers (O) teleport you to their partner.
 goal: output

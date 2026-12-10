@@ -8,7 +8,7 @@ setlocal
 cd /d "%~dp0"
 if /i "%1"=="run" (
     powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -NoTest || exit /b 1
-    start "" bin\Debug\CodeBot.exe
+    start "" bin\Debug\AwaySoMuch.exe
     exit /b 0
 )
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 %*

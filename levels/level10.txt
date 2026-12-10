@@ -1,4 +1,4 @@
-# CodeBot level 10  —  DRAFT: map and numbers still to be designed
+# AwaySoMuch level 10  —  DRAFT: map and numbers still to be designed
 title: Dark Core
 text: The map is hidden and your battery is limited. Find the CPU socket.
 goal: exit

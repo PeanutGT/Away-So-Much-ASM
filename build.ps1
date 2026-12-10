@@ -14,7 +14,7 @@ $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.e
 $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if (-not $msbuild) { throw 'MSBuild not found: install Visual Studio 2022 with "Desktop development with C++"' }
 
-& $msbuild "$root\CodeBot.sln" /m /nologo /v:minimal "/p:Configuration=$config" "/p:Platform=x86"
+& $msbuild "$root\AwaySoMuch.sln" /m /nologo /v:minimal "/p:Configuration=$config" "/p:Platform=x86"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if (-not $NoTest) {

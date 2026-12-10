@@ -1,4 +1,4 @@
-# CodeBot level 3
+# AwaySoMuch level 3
 title: Follow the Wall
 text: Follow the winding bus to the CPU socket. call Scan puts the tile in front of you into AX.
 goal: exit

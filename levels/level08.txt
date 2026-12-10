@@ -1,4 +1,4 @@
-# CodeBot level 8
+# AwaySoMuch level 8
 title: Encrypted Gate
 text: Read the lock value, compute password = (lock XOR 0F0Fh) SHL 2, and unlock the gate.
 goal: exit

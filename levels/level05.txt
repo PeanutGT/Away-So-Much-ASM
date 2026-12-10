@@ -1,4 +1,4 @@
-# CodeBot level 5  —  DRAFT: map and numbers still to be designed
+# AwaySoMuch level 5  —  DRAFT: map and numbers still to be designed
 title: Packet Mover
 text: Move all 3 packets (P) into the slots (S). Data pipelines (>) push you every 4 clocks.
 goal: packets

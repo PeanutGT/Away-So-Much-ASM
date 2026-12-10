@@ -1,4 +1,4 @@
-# CodeBot level 6
+# AwaySoMuch level 6
 title: Adder
 text: Read every number at the input port (I), then write their sum and their average at the output port (U).
 goal: output

@@ -74,4 +74,4 @@ map:
 3. `.\bin\Debug\CoreTest.exe NN solutions\levelNN.asm -v` 一步一步看
 4. 把解答的積木數 / 時脈數填進 `stars:`
 5. `.\bin\Debug\CoreTest.exe --all` 確認每關都過
-6. `.\bin\Debug\CodeBot.exe --shot check.png NN:end` 看畫面
+6. `.\bin\Debug\AwaySoMuch.exe --shot check.png NN:end` 看畫面

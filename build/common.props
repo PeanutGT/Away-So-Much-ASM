@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  CodeBot 和 CoreTest 共用的建置設定。
+  AwaySoMuch 和 CoreTest 共用的建置設定。
   - 一律 32 位元 (Win32)，跟課本 / Irvine32 一樣
   - C++ 用 /MD（跟 raylib.lib 一樣），Debug 也不用 debug CRT，避免連結衝突
   - Irvine32.lib 沒有 SAFESEH 資訊，所以要 /SAFESEH:NO（lab 也是這樣設）

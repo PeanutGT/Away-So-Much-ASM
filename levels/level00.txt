@@ -1,4 +1,4 @@
-# CodeBot level 0 — 教學關：認識畫面、打字、Run / Step / Back / Reset
+# AwaySoMuch level 0 — 教學關：認識畫面、打字、Run / Step / Back / Reset
 title: Tutorial
 text: Welcome! Program the robot (@) to walk to the CPU socket (E). Press F1 for the hint book.
 goal: exit

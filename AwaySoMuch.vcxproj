@@ -13,7 +13,7 @@
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <ProjectGuid>{A22F6AA2-EFEE-43F1-9787-A88234D98D86}</ProjectGuid>
-    <RootNamespace>CodeBot</RootNamespace>
+    <RootNamespace>AwaySoMuch</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />

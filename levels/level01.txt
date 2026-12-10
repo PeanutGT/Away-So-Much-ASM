@@ -1,4 +1,4 @@
-# CodeBot level 1
+# AwaySoMuch level 1
 title: Boot
 text: Walk the robot to the CPU socket (E).
 goal: exit

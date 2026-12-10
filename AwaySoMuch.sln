@@ -3,7 +3,7 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CodeBot", "CodeBot.vcxproj", "{A22F6AA2-EFEE-43F1-9787-A88234D98D86}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AwaySoMuch", "AwaySoMuch.vcxproj", "{A22F6AA2-EFEE-43F1-9787-A88234D98D86}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CoreTest", "CoreTest.vcxproj", "{3455172F-0B8D-410A-8A2E-D8FE3AD58AB9}"
 EndProject

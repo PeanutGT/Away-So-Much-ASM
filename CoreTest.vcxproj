@@ -31,7 +31,7 @@
     <LocalDebuggerCommandArguments>--all</LocalDebuggerCommandArguments>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
-  <!-- 組語核心（新增 .asm 檔時，CodeBot.vcxproj 也要加） -->
+  <!-- 組語核心（新增 .asm 檔時，AwaySoMuch.vcxproj 也要加） -->
   <ItemGroup>
     <CustomBuild Include="asm\state.asm" />
     <CustomBuild Include="asm\cpu.asm" />

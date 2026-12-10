@@ -1,4 +1,4 @@
-# Away So Much (ASM) — CodeBot：用真正的 x86 組合語言寫機器人
+# Away So Much (ASM)：用真正的 x86 組合語言寫機器人
 
 組合語言（x86 MASM）小組期末專案。玩家用 **真的 MASM 語法**（16 位元暫存器）排積木，控制機器人在電腦內部的地圖裡走到 CPU 插槽。
 執行玩家程式的 **虛擬 CPU、組譯器、世界規則、過關判定全部用 MASM 寫**（Win32、Irvine32，跟課本第 7 版一樣），
@@ -52,9 +52,9 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 3. 放在 `C:\Irvine`（不用任何設定）
 
 ### 用 Visual Studio
-1. 打開 `CodeBot.sln`
+1. 打開 `AwaySoMuch.sln`
 2. 上方選 **Debug / x86**（只能 x86：Irvine32 是 32 位元）
-3. 方案總管：`CodeBot` 是遊戲、`CoreTest` 是不開視窗的組語核心測試
+3. 方案總管：`AwaySoMuch` 是遊戲、`CoreTest` 是不開視窗的組語核心測試
 4. F5 執行
 
 ### 用命令列
@@ -74,10 +74,10 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 
 ### 截圖模式（寫報告、檢查畫面用）
 ```powershell
-.\bin\Debug\CodeBot.exe --shot shot.png 3:40     # 第 3 關、載入參考解答、執行 40 步後截圖
-.\bin\Debug\CodeBot.exe --shot shot.png 1:end    # 執行到結束（會出現結算視窗）
-.\bin\Debug\CodeBot.exe --shot shot.png select   # 選關畫面；title = 標題畫面
-.\bin\Debug\CodeBot.exe --shot shot.png 1:end --type "call Forward\ncall Forward"
+.\bin\Debug\AwaySoMuch.exe --shot shot.png 3:40     # 第 3 關、載入參考解答、執行 40 步後截圖
+.\bin\Debug\AwaySoMuch.exe --shot shot.png 1:end    # 執行到結束（會出現結算視窗）
+.\bin\Debug\AwaySoMuch.exe --shot shot.png select   # 選關畫面；title = 標題畫面
+.\bin\Debug\AwaySoMuch.exe --shot shot.png 1:end --type "call Forward\ncall Forward"
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
 ```
 截圖模式不會寫入存檔。
@@ -116,8 +116,8 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 ## 資料夾
 
 ```
-CodeBot.sln            方案（CodeBot + CoreTest）
-CodeBot.vcxproj        遊戲：asm/*.asm + src/ 的圖形介面
+AwaySoMuch.sln            方案（AwaySoMuch + CoreTest）
+AwaySoMuch.vcxproj        遊戲：asm/*.asm + src/ 的圖形介面
 CoreTest.vcxproj       測試：asm/*.asm + src/coretest.cpp（不開視窗）
 build/common.props     兩個專案共用的編譯設定（ml.exe 參數、/utf-8、/SAFESEH:NO…）
 build.ps1              命令列建置 + 測試
@@ -194,7 +194,7 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 - 跳躍表（`opTable`、`botTable`）旁邊有 `.ERRNZ` 檢查長度，新增 opcode 時漏改會直接組譯失敗。
 
 ### 新增一個 `.asm` 檔
-兩個 vcxproj 都要加一行（`CodeBot.vcxproj`、`CoreTest.vcxproj`）：
+兩個 vcxproj 都要加一行（`AwaySoMuch.vcxproj`、`CoreTest.vcxproj`）：
 ```xml
 <CustomBuild Include="asm\新檔名.asm" />
 ```
@@ -281,7 +281,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 | 15 | raylib 6.2 的 **lib 直接放進專案**（`third_party/raylib`） | 組員 clone 下來就能建置，不用另外裝 | — |
 | 16 | 遊戲裡的文字 **先用英文** | raylib 預設字型沒有中文（見「待辦」的中文字型） | 做完中文字型後改關卡檔的 `text` / `hint` |
 | 17 | 程式區先做成 **直接打 MASM 的文字編輯器**，拖拉積木之後再加 | 馬上可以玩、可以測；玩家寫的就是真的 MASM，跟課本一致。一行 = 一塊積木，所以之後的積木模式可以直接沿用 | `editor.cpp` |
-| 18 | Debug 版有主控台視窗、Release 沒有 | Debug 要看 F11 印出的 CPU 狀態（Irvine32 輸出）；demo 用 Release 比較乾淨 | `CodeBot.vcxproj` |
+| 18 | Debug 版有主控台視窗、Release 沒有 | Debug 要看 F11 印出的 CPU 狀態（Irvine32 輸出）；demo 用 Release 比較乾淨 | `AwaySoMuch.vcxproj` |
 | 19 | 保留開發用按鍵：F8 載入解答、F12 解鎖全部關卡 | demo 時可以直接示範；正式交件前可以決定要不要拿掉 | `main.cpp` |
 | 20 | Irvine32 **放在 repo 的 `irvine/`**，也可以用環境變數 `IRVINE` 或 `C:\Irvine` | clone 下來就能建置；`C:\Irvine` 跟原本 `build.bat` 的預設一樣 | `build/common.props` 的 `IrvineDir` |
 | 21 | 程式 **自動存檔**（停止打字 2 秒、Run / Step、離開關卡、關視窗） | 不會因為忘記存檔弄丟程式；F8 載入解答也可以 Ctrl+Z 回到自己的程式 | `editor.cpp` 的 `AUTOSAVE_DELAY` |

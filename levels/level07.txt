@@ -1,4 +1,4 @@
-# CodeBot level 7  —  DRAFT: map and numbers still to be designed
+# AwaySoMuch level 7  —  DRAFT: map and numbers still to be designed
 title: Firewall
 text: Step on the jumper switch (W) to open the gate (D), and avoid the virus.
 goal: exit

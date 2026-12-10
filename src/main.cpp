@@ -1,5 +1,5 @@
 // =============================================================================
-//  main.cpp — CodeBot 主程式：視窗、主迴圈、畫面切換、執行控制
+//  main.cpp — AwaySoMuch 主程式：視窗、主迴圈、畫面切換、執行控制
 //
 //  每一幀：處理輸入 →（Run 中）呼叫組語的 Core_Step → 讀 g_state 把畫面畫出來。
 //  C++ 這邊不做任何遊戲規則判定，規則全部在 asm/ 裡。
@@ -379,7 +379,7 @@ static void DrawTitle(App& a) {
     // 背景：電路板線條
     for (int y = 0; y < SCREEN_H; y += 40) DrawLine(0, y, SCREEN_W, y, ui::PCB);
     for (int x = 0; x < SCREEN_W; x += 40) DrawLine(x, 0, x, SCREEN_H, ui::PCB);
-    ui::TextCentered("CodeBot", SCREEN_W / 2, 220, 100, ui::ACCENT);
+    ui::TextCentered("AwaySoMuch", SCREEN_W / 2, 220, 100, ui::ACCENT);
     ui::TextCentered("Program a robot in real x86 assembly", SCREEN_W / 2, 340, 30, ui::TEXT);
     ui::TextCentered("...running on a CPU we wrote in assembly", SCREEN_W / 2, 380, ui::FONT, ui::DIM);
     if (((int)(t * 2)) % 2 == 0) ui::TextCentered("Press ENTER to start", SCREEN_W / 2, 520, 30, ui::C_YELLOW);
@@ -434,13 +434,13 @@ static void DrawEnding(App& a) {
 
 // ============================================================================
 //  截圖模式（開發／寫報告用）
-//    CodeBot.exe --shot out.png title          標題畫面
-//    CodeBot.exe --shot out.png select         選關畫面
-//    CodeBot.exe --shot out.png 3              第 3 關，載入 solutions/level03.asm
-//    CodeBot.exe --shot out.png 3:20           同上，先執行 20 步
-//    CodeBot.exe --shot out.png 3:end          同上，一路執行到結束（會出現結算視窗）
-//    CodeBot.exe --shot out.png 0:hints        第 0 關（教學），打開提示書並翻開全部提示
-//    CodeBot.exe --shot out.png 1 --type "call Forward\n"
+//    AwaySoMuch.exe --shot out.png title          標題畫面
+//    AwaySoMuch.exe --shot out.png select         選關畫面
+//    AwaySoMuch.exe --shot out.png 3              第 3 關，載入 solutions/level03.asm
+//    AwaySoMuch.exe --shot out.png 3:20           同上，先執行 20 步
+//    AwaySoMuch.exe --shot out.png 3:end          同上，一路執行到結束（會出現結算視窗）
+//    AwaySoMuch.exe --shot out.png 0:hints        第 0 關（教學），打開提示書並翻開全部提示
+//    AwaySoMuch.exe --shot out.png 1 --type "call Forward\n"
 //                                              從預設程式開始，模擬在編輯器打字（\n = Enter、\b = Backspace）
 //  畫幾幀之後把畫面存成 PNG 就結束程式。截圖模式不會寫入任何存檔。
 // ============================================================================
@@ -520,7 +520,7 @@ int main(int argc, char** argv) {
 
     SetTraceLogLevel(LOG_WARNING);          // 主控台只留警告，F11 的 CPU 狀態才看得清楚
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
-    InitWindow(SCREEN_W, SCREEN_H, "CodeBot");
+    InitWindow(SCREEN_W, SCREEN_H, "AwaySoMuch");
     SetExitKey(KEY_NULL);                   // Esc 用來回上一頁，關視窗用右上角
     SetTargetFPS(60);
     if (shot.on && a.fatal.empty()) SetupShot(a, shot);
