@@ -33,6 +33,21 @@ constexpr Rectangle RECT_CONTROLS = {  16, 742, 1248,  46 };
 
 enum class Screen { Title, LevelSelect, Level, Ending };
 
+// Tab 自動補全（complete.cpp）
+struct CompItem {
+    std::string text;                   // 補完後的字
+    std::string desc;                   // 右邊的一行說明
+    bool isNew = false;                 // 這關 new: 開放的
+    bool space = false;                 // 補完後自動加一個空白（有運算元的指令）
+};
+struct Completion {
+    bool open = false;
+    std::vector<CompItem> items;
+    int sel = 0, scroll = 0;
+    int line = -1, startCol = 0, endCol = 0;   // 正在補的字在哪一行、從第幾欄到第幾欄
+    Rectangle rect{};                   // 上一幀畫的位置（程式區的滑鼠點擊要避開）
+};
+
 // 編輯器的 undo 快照
 struct EditSnap {
     std::vector<std::string> src;
@@ -91,6 +106,8 @@ struct App {
     bool scrollToCursor = false;
     std::vector<EditSnap> undo, redo;
     int lastEdit = 0, lastEditLine = -1;  // 連續打字合併成一次 undo
+    int editSerial = 0;                 // 每修改一次 +1（補全用來分辨「剛打字」和「只是移動游標」）
+    Completion comp;
 };
 
 // main.cpp
@@ -118,6 +135,14 @@ void EditorAutosave(App& a);            // 停止打字 2 秒後自動存檔
 void ProgramPanel(App& a, Rectangle r);
 void DrawAsmLine(const std::string& s, float x, float y);   // 一行組語，用編輯器的顏色畫
 
+bool EditorLastEditWasTyping(const App& a);   // 最後一次修改是打字或 Backspace
+void EditorReplace(App& a, int line, int fromCol, int toCol, const std::string& text);   // 一步復原
+bool EditorCaret(Vector2& pos);         // 上一幀游標畫在哪裡（看不到時回傳 false）
+// complete.cpp
+bool CompletionKeyboard(App& a);        // 清單開著時接手 Tab / ↑↓ / Esc / Enter；回傳 true = 方向鍵和 Tab 被用掉了
+void CompletionAfterInput(App& a, int serialBefore, int lineBefore, int colBefore);  // 打字後更新、移動後關掉
+void DrawCompletion(App& a);
+bool CompletionAcceptSelected(App& a);  // 截圖模式的 \t：清單開著就補完（跟按 Tab 一樣）            // 畫清單（蓋在所有面板上面）、處理滑鼠
 // briefing.cpp
 void OpenBriefing(App& a);              // 關卡簡報：任務說明 + 這關新開放的指令和範例
 void DrawBriefing(App& a);              // 畫簡報並處理它的按鍵（開著時鍵盤交給它）
