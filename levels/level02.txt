@@ -1,6 +1,7 @@
 # AwaySoMuch level 2
+# 系列：mov user, AWAY（使用者離開太久：晶片裡過了好幾百年）見 docs/故事.md
 title: Long Bus
-text: Cross the 15-tile bus to the CPU socket using at most 6 blocks.
+text: The Great Bus is 15 tiles long, but the ancient ROM holds only 6 blocks. Use LOOP.
 goal: exit
 dir: right
 stars: 4 32          # <blocks> <clocks> for the 2nd and 3rd star

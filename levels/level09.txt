@@ -1,6 +1,7 @@
 # AwaySoMuch level 9
+# 系列：mov earth, AWAY（離地球太遠：深空探測器）見 docs/故事.md
 title: Reverse
-text: Read the numbers, then write them in reverse order. Jump pointers (O) teleport you to their partner.
+text: Earth's signal arrived backwards. Write the numbers in reverse. Wormholes (O) warp you.
 goal: output
 dir: right
 stars: 16 80          # <blocks> <clocks> for the 2nd and 3rd star

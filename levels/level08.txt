@@ -1,6 +1,7 @@
 # AwaySoMuch level 8
+# 系列：mov earth, AWAY（離地球太遠：深空探測器）見 docs/故事.md
 title: Encrypted Gate
-text: Read the lock value, compute password = (lock XOR 0F0Fh) SHL 2, and unlock the gate.
+text: Earth's uplink is encrypted. Password = (lock XOR 0F0Fh) SHL 2. Unlock the gate (L).
 goal: exit
 dir: right
 stars: 10 12          # <blocks> <clocks> for the 2nd and 3rd star

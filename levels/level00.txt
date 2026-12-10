@@ -1,6 +1,7 @@
 # AwaySoMuch level 0 — 教學關：認識畫面、打字、Run / Step / Back / Reset
+# 系列：mov user, AWAY（使用者離開太久：晶片裡過了好幾百年）見 docs/故事.md
 title: Tutorial
-text: Welcome! Program the robot (@) to walk to the CPU socket (E). Press F1 for the hint book.
+text: The User stepped out for tea. Walk CodeBot to the CPU socket (E). Press F1 for hints.
 goal: exit
 dir: right
 stars: 5 5          # <blocks> <clocks> for the 2nd and 3rd star

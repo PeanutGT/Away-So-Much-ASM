@@ -1,6 +1,7 @@
 # AwaySoMuch level 4  —  DRAFT: map and numbers still to be designed
+# 系列：mov user, AWAY（使用者離開太久：晶片裡過了好幾百年）見 docs/故事.md
 title: Bit Collector
-text: Collect every data bit, then reach the CPU socket. The frictionless bus (~) makes you slide.
+text: Coolant froze into a cryo-bus (~) that makes you slide. Grab every data relic (*), then E.
 goal: bits exit
 dir: right
 stars: 40 400          # <blocks> <clocks> for the 2nd and 3rd star

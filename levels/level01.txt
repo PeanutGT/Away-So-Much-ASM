@@ -1,6 +1,7 @@
 # AwaySoMuch level 1
+# 系列：mov user, AWAY（使用者離開太久：晶片裡過了好幾百年）見 docs/故事.md
 title: Boot
-text: Walk the robot to the CPU socket (E).
+text: Centuries passed in silicon time. Follow the old backup bus to the CPU socket (E).
 goal: exit
 dir: right
 stars: 12 12          # <blocks> <clocks> for the 2nd and 3rd star

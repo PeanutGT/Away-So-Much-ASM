@@ -1,6 +1,7 @@
 # AwaySoMuch level 10  —  DRAFT: map and numbers still to be designed
+# 系列：mov earth, AWAY（離地球太遠：深空探測器）見 docs/故事.md
 title: Dark Core
-text: The map is hidden and your battery is limited. Find the CPU socket.
+text: Deep space, lights out, battery low. Find the CPU socket before the power runs dry.
 goal: exit
 dir: right
 stars: 30 600          # <blocks> <clocks> for the 2nd and 3rd star

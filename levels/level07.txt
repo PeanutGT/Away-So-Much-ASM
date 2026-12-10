@@ -1,6 +1,7 @@
 # AwaySoMuch level 7  —  DRAFT: map and numbers still to be designed
+# 系列：mov dev, AWAY（工程師離硬體太遠：留下一堆爛攤子）見 docs/故事.md
 title: Firewall
-text: Step on the jumper switch (W) to open the gate (D), and avoid the virus.
+text: Unpatched libs bred a virus. Step on the switch (W) to open the gate (D). Dodge the virus.
 goal: exit
 dir: right
 stars: 30 300          # <blocks> <clocks> for the 2nd and 3rd star

@@ -1,6 +1,7 @@
 # AwaySoMuch level 3
+# 系列：mov user, AWAY（使用者離開太久：晶片裡過了好幾百年）見 docs/故事.md
 title: Follow the Wall
-text: Follow the winding bus to the CPU socket. call Scan puts the tile in front of you into AX.
+text: The map eroded ages ago. Use call Scan to feel your way along the bus to the socket.
 goal: exit
 dir: right
 stars: 11 467          # <blocks> <clocks> for the 2nd and 3rd star

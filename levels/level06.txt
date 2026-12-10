@@ -1,6 +1,7 @@
 # AwaySoMuch level 6
+# 系列：mov dev, AWAY（工程師離硬體太遠：留下一堆爛攤子）見 docs/故事.md
 title: Adder
-text: Read every number at the input port (I), then write their sum and their average at the output port (U).
+text: The devs' build lost its math. Read input (I), write the sum and average at output (U).
 goal: output
 dir: right
 stars: 16 57          # <blocks> <clocks> for the 2nd and 3rd star
