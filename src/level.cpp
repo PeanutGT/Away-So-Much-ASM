@@ -460,6 +460,7 @@ bool SeriesCleared(const Progress& p, const LevelSet& set, int series) {
 bool IsUnlocked(const Progress& p, const LevelSet& set, int index) {
     if (index < 0 || index >= (int)set.levels.size()) return false;
     if (p.unlockAll) return true;
+    if (set.map) return IsUnlockedOnMap(*set.map, set, p, index);
     const LevelInfo& lv = set.levels[index];
     const SeriesInfo& s = set.series[lv.series];
     if (lv.inSeries > 0) {

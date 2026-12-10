@@ -15,11 +15,13 @@
 #include "program.h"
 #include "level.h"
 #include "reference.h"
+#include "worldmap.h"
 #include "raylib.h"
 #include <string>
 #include <vector>
 #include <deque>
 
+constexpr const char* PROGRESS_PATH = "saves/progress.txt";
 constexpr int SCREEN_W = 1280;
 constexpr int SCREEN_H = 800;
 
@@ -58,6 +60,8 @@ struct EditSnap {
 struct App {
     Screen screen = Screen::Title;
     LevelSet set;                       // levels/series.txt：系列和所有關卡
+    WorldMap world;                     // levels/map.txt（set.map 指到這裡）
+    MapView view;                       // 世界地圖畫面：CodeBot 的位置、鏡頭、動畫
     Reference ref;                      // levels/reference.txt（關卡簡報的指令說明和範例）
     std::string refError;               // 讀不到就留著錯誤訊息，簡報裡顯示，遊戲照常玩
     SkillTree tree;                     // levels/skilltree.txt（技能樹的排法）

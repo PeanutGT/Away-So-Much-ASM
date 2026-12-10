@@ -17,7 +17,6 @@
 #include <cstdlib>
 #include <ctime>
 
-static const char* PROGRESS_PATH = "saves/progress.txt";
 static const int   SPEEDS[4] = { 4, 8, 16, 32 };      // 每秒幾步
 static const size_t HISTORY_MAX = 20000;
 
@@ -144,6 +143,7 @@ static void LoadProgramFile(App& a, const std::string& path, bool fallbackToDefa
 void EnterLevel(App& a, int index) {
     SaveIfDirty(a);                     // 先把上一關的程式存起來
     a.cur = index;
+    MapOnEnterLevel(a, index);          // 世界地圖：CodeBot 回來時站在這一關
     a.screen = Screen::Level;
     a.hintsShown = 0;
     a.progScroll = 0;
@@ -469,49 +469,14 @@ static bool DrawSideMenu(App& a) {
 static void DrawLevelSelect(App& a) {
     if (a.showSkills) { DrawSkillTree(a); return; }
     bool menuBlocks = a.sideMenu || a.sideMenuT > 0;           // 側邊欄開著：關卡卡片不接受點擊
-    ui::TextCentered("SELECT LEVEL", SCREEN_W / 2, 40, 40, ui::ACCENT);
-    // 世界地圖做好之前的暫時版本：一個系列一排（還沒開放的隱藏系列、空的系列不顯示）
-    float rowY = 104;
-    for (int si = 0; si < (int)a.set.series.size(); si++) {
-        const SeriesInfo& ser = a.set.series[si];
-        if (ser.levels.empty()) continue;
-        bool serOpen = IsUnlocked(a.progress, a.set, ser.levels[0]);
-        if (ser.hidden && !serOpen) continue;
-        Color sc = ui::SeriesColor(ser.color);
-        DrawText(ser.title.c_str(), 50, (int)rowY, ui::FONT, serOpen ? sc : ui::DIM);
-        if (!serOpen) {
-            std::string need = "  (clear";
-            for (auto& af : ser.after) need += " " + af;
-            need += " first)";
-            DrawText(need.c_str(), 50 + MeasureText(ser.title.c_str(), ui::FONT), (int)rowY, ui::FONT, ui::DIM);
-        }
-        float w = 180, h = 100;
-        for (int k = 0; k < (int)ser.levels.size() && k < 6; k++) {
-            int i = ser.levels[k];
-            const LevelInfo& lv = a.set.levels[i];
-            float x = 50 + k * (w + 20), y = rowY + 26;
-            Rectangle r = { x, y, w, h };
-            bool open = IsUnlocked(a.progress, a.set, i);
-            bool hover = open && !menuBlocks && ui::Hover(r);
-            DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::PANEL);
-            DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : open ? sc : ui::BORDER);
-            ui::TextCentered(lv.code.c_str(), (int)(x + w / 2), (int)y + 6, 36, open ? ui::TEXT : ui::DIM);
-            ui::TextCentered(lv.title.c_str(), (int)(x + w / 2), (int)y + 46, ui::FONT, open ? ui::TEXT : ui::DIM);
-            if (open) {
-                for (int st = 0; st < 3; st++)
-                    ui::Star({ x + w / 2 - 36 + st * 36, y + 82 }, 11, st < a.progress.Stars(lv.id));
-            } else {
-                ui::TextCentered("LOCKED", (int)(x + w / 2), (int)y + 74, ui::FONT, ui::DIM);
-            }
-            if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) EnterLevel(a, i);
-        }
-        rowY += 136;
-    }
+    ui::TextCentered("WORLD MAP", SCREEN_W / 2, 22, 40, ui::ACCENT);
+    DrawWorldMap(a, menuBlocks);
+    if (a.screen != Screen::LevelSelect) return;               // 進關卡了
     char total[64];
     std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress, a.set), (int)a.set.levels.size() * 3);
-    ui::TextCentered(total, SCREEN_W / 2, 662, 30, ui::C_YELLOW);
-    if (!a.progressNote.empty()) ui::TextCentered(a.progressNote.c_str(), SCREEN_W / 2, 740, ui::FONT, ui::C_GREEN);
-    ui::TextCentered("Tab: menu    F2: skill tree    Esc: title    F12: unlock all levels (dev)", SCREEN_W / 2, 700, ui::FONT, ui::DIM);
+    DrawText(total, SCREEN_W - 20 - MeasureText(total, ui::FONT), 34, ui::FONT, ui::C_YELLOW);
+    if (!a.progressNote.empty()) ui::TextCentered(a.progressNote.c_str(), SCREEN_W / 2, 58, 10, ui::C_GREEN);
+    ui::TextCentered("Arrows/WASD: walk   Click: go   Enter: play   M: zoom   Tab: menu   F2: skills   Esc: title", SCREEN_W / 2, 770, ui::FONT, ui::DIM);
     bool wasOpen = a.sideMenu;
     DrawSideMenu(a);                                            // 最後畫：蓋在卡片上面
     if (wasOpen || a.screen != Screen::LevelSelect || a.showSkills) return;   // 側邊欄自己處理了按鍵
@@ -569,7 +534,20 @@ static void SetupShot(App& a, const ShotMode& s) {
     a.progress.unlockAll = true;
     if (s.what == "title") return;
     a.screen = Screen::LevelSelect;
-    if (s.what == "select") return;
+    if (s.what == "select" || s.what == "map") { a.progress.unlockAll = false; return; }   // 照目前進度
+    if (s.what == "map:new") { a.progress = Progress{}; return; }                       // 新存檔
+    if (s.what == "map:all" || s.what == "map:zoom") {                                  // 假裝全部破完（map:zoom = 縮小看全圖）
+        a.progress.unlockAll = false;
+        for (auto& lv : a.set.levels) a.progress.rec[lv.id] = { 3, 1, 1 };
+        a.view.zoom = s.what == "map:zoom";
+        return;
+    }
+    if (s.what.rfind("map:", 0) == 0) {                                                 // map:D2 = CodeBot 站在 D2，照目前進度
+        a.progress.unlockAll = false;
+        int lv = a.set.Find(s.what.substr(4));
+        if (lv >= 0) MapOnEnterLevel(a, lv);
+        return;
+    }
     if (s.what == "select:menu") { a.sideMenu = true; a.sideMenuT = 1; return; }
     if (s.what.rfind("skills", 0) == 0) {   // skills = 照目前進度；skills:all = 假裝全部破完
         a.progress.unlockAll = false;       // 照真的進度顯示哪些「下一步可以學」
@@ -640,6 +618,10 @@ int main(int argc, char** argv) {
     if (!CheckCoreLayout(msg, sizeof msg)) a.fatal = msg;
     std::string err;
     if (a.fatal.empty() && !LoadAllLevels("levels", a.set, err)) a.fatal = err;
+    if (a.fatal.empty()) {
+        if (!LoadWorldMap("levels/map.txt", a.set, a.world, err)) a.fatal = err;
+        else a.set.map = &a.world;
+    }
     if (!LoadReference("levels/reference.txt", a.ref, err)) a.refError = err;
     if (!a.refError.empty()) a.treeError = a.refError;
     else if (!LoadSkillTree("levels/skilltree.txt", a.ref, a.tree, err)) a.treeError = err;

@@ -65,12 +65,14 @@
     <ClCompile Include="src\editor.cpp" />
     <ClCompile Include="src\briefing.cpp" />
     <ClCompile Include="src\skilltree.cpp" />
+    <ClCompile Include="src\worldmap.cpp" />
     <ClCompile Include="src\complete.cpp" />
     <ClCompile Include="src\program.cpp" />
     <ClCompile Include="src\level.cpp" />
     <ClCompile Include="src\names.cpp" />
     <ClCompile Include="src\paths.cpp" />
     <ClCompile Include="src\reference.cpp" />
+    <ClCompile Include="src\mapdata.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\shared.h" />
@@ -80,6 +82,7 @@
     <ClInclude Include="src\level.h" />
     <ClInclude Include="src\util.h" />
     <ClInclude Include="src\reference.h" />
+    <ClInclude Include="src\worldmap.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />
