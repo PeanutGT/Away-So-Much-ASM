@@ -1,5 +1,6 @@
-# 建置輸出
-build/
+# 建置輸出（build/ 資料夾放的是共用設定 common.props，要提交）
+bin/
+obj/
 *.obj
 *.exe
 *.ilk
@@ -15,6 +16,16 @@ x64/
 *.user
 *.suo
 *.vcxproj.filters
+*.VC.db
+*.VC.opendb
+*.ipch
+
+# 玩家進度和程式（每個人自己的）
+saves/
+
+# 截圖（docs/ 裡的報告用圖例外）
+*.png
+!docs/**/*.png
 
 # OS
 .DS_Store

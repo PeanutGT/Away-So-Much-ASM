@@ -1,0 +1,49 @@
+// =============================================================================
+//  level.h — 讀關卡檔、檢查這關能用哪些指令、存讀進度
+//  關卡檔格式見 levels/README.md
+// =============================================================================
+#pragma once
+#include "shared.h"
+#include "program.h"
+#include <string>
+#include <vector>
+#include <set>
+
+constexpr int LEVEL_COUNT = 10;
+
+struct LevelInfo {
+    int number = 0;                     // 1–10
+    std::string file;
+    std::string title, text;
+    std::vector<std::string> hints;
+    std::vector<std::string> newItems;  // 這關新開放的指令（顯示用）
+    std::set<int> allowedOps;           // 累積到這關為止開放的 opcode
+    std::set<int> allowedBuiltins;      // 開放的 call 機器人程序
+    bool allowData = false;             // 可以用 .data
+    bool allowProc = false;             // 可以自己寫 PROC 再 call
+    int maxBlocks = 0;                  // 積木數硬上限（0 = 沒有）
+    LevelDef def{};
+};
+
+bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
+// 讀 dir/level01.txt … level10.txt；allowed 會從第 1 關一路累積
+bool LoadAllLevels(const std::string& dir, std::vector<LevelInfo>& out, std::string& err);
+// 檢查程式有沒有用到這關還沒開放的東西；回傳空字串 = 沒問題。errorBlock 指出哪一塊
+std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock);
+
+// ---------------------------------------------------------------- 進度
+struct LevelRecord { int stars = 0; int bestBlocks = 0; int bestClocks = 0; };
+struct Progress {
+    LevelRecord rec[LEVEL_COUNT];
+    bool unlockAll = false;             // F12 開發用（不存檔）
+};
+bool LoadProgress(const std::string& path, Progress& out);
+bool SaveProgress(const std::string& path, const Progress& p);
+bool IsUnlocked(const Progress& p, int index);      // index 0–9
+int  TotalStars(const Progress& p);
+// 過關時更新紀錄（星星、積木數、時脈數各自取最好）
+void RecordWin(Progress& p, int index, int stars, int blocks, int clocks);
+
+// 每關的程式存在 saves/levelNN.asm，解答在 solutions/levelNN.asm
+std::string SavePath(int number);
+std::string SolutionPath(int number);

@@ -1,0 +1,21 @@
+# CodeBot level 1
+title: Boot
+text: Walk the robot to the CPU socket (E).
+goal: exit
+dir: right
+stars: 12 12          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+new: Forward TurnLeft TurnRight exit
+hint: call Forward moves one tile in the direction the robot is facing.
+hint: Count the tiles: 4 right, turn right, 2 down, turn left, 3 right. End the program with exit.
+map:
+################
+################
+################
+###@....########
+#######.########
+#######...E#####
+################
+################
+################
+################

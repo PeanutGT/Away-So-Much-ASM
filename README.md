@@ -1,43 +1,287 @@
-# Away So Much (ASM)
+# Away So Much (ASM) — CodeBot：用真正的 x86 組合語言寫機器人
 
-組合語言（x86 MASM）小組期末專案。
+組合語言（x86 MASM）小組期末專案。玩家用 **真的 MASM 語法**（16 位元暫存器）排積木，控制機器人在電腦內部的地圖裡走到 CPU 插槽。
+執行玩家程式的 **虛擬 CPU、組譯器、世界規則、過關判定全部用 MASM 寫**（Win32、Irvine32，跟課本第 7 版一樣），
+C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 
-## 環境需求
+設計細節見組內的「組語解謎遊戲 — 遊戲設計架構」文件；這份 README 說明 **程式怎麼組織、怎麼建置、誰該改哪裡**。
 
-- Windows + Visual Studio（安裝「使用 C++ 的桌面開發」，內含 MASM `ml.exe`）
-- [Irvine32 函式庫](https://asmirvine.com/)：解壓到例如 `C:\Irvine`
+> **這是骨架範例。** 關卡（包括第 1 關）、說明文字、新手教學、畫面都會照我們的設計重做；
+> 要保留的是架構（規則寫在組語、C++ 負責畫面、CoreTest 自動測試）。**四個人的分工和時程草案見 [docs/分工.md](docs/分工.md)**（誰負責哪一份寫在 [docs/plan.md](docs/plan.md)）。
+
+---
+
+## 目前進度（骨架）
+
+| 項目 | 狀態 |
+|---|---|
+| 組語核心：組譯器、CPU 主迴圈、MOV / ADD…XOR / 位移旋轉 / JMP / Jcc / LOOP / PUSH / POP / CALL / RET | ✅ 可用，`tests/cpu_test.asm` 15 項全過 |
+| 機器人：Forward、TurnLeft、TurnRight、Scan、Pick、Drop、ReadInt、WriteInt、Battery | ✅ |
+| 錯誤：Collision、Stack Fault、Invalid Memory、Timeout、Wrong Output… | ✅ 會停在出錯的那塊積木 |
+| 星等判定 | ✅ |
+| 圖形介面：標題、選關、地圖、程式區、暫存器 / 旗標、記憶體、Run / Step / Step Back / 中斷點 | ✅ 可以玩 |
+| 程式區：直接打 MASM 的文字編輯器（語法上色、復原、自動存檔） | ✅ |
+| 第 1、2、3 關 | ✅ 參考解答三星過關 |
+| 第 6、8、9 關 | ⏳ 地圖和解答寫好了，等 DIV、ReadLock / Unlock、傳送門 |
+| 第 4、5、7、10 關 | ⏳ 地圖是草稿，還沒有解答 |
+| 拖拉積木模式、中文字型、音效、動畫 | ⏳ 見下面「待辦」 |
+
+`build.ps1` 跑完會印出每關參考解答的結果，那就是目前的進度表。
+
+---
 
 ## 建置與執行
 
-### 方法一：命令列（推薦，大家設定一致）
+需要：**Visual Studio 2022**，安裝「使用 C++ 的桌面開發」（裡面就有 MASM `ml.exe`）。
+raylib 和 Irvine32 已經放在專案裡（`third_party/`、`irvine/`），不用另外裝。
 
-1. 開啟「**x86 Native Tools Command Prompt for VS**」（一定要 x86，Irvine32 是 32 位元）
-2. 設定 Irvine32 路徑（只要做一次）：
-   ```bat
-   setx IRVINE C:\Irvine
-   ```
-   設完重開命令提示字元。
-3. 在專案根目錄執行：
-   ```bat
-   build.bat        &REM 建置 build\main.exe
-   build.bat run    &REM 建置後直接執行
-   ```
+### 用 Visual Studio
+1. 打開 `CodeBot.sln`
+2. 上方選 **Debug / x86**（只能 x86：Irvine32 是 32 位元）
+3. 方案總管：`CodeBot` 是遊戲、`CoreTest` 是不開視窗的組語核心測試
+4. F5 執行
 
-### 方法二：Visual Studio 專案
-
-建立空的 C++ 專案 → 專案右鍵「建置相依性 → 自訂」勾選 **masm** → 加入 `src\*.asm` →
-專案屬性設定 `Microsoft Macro Assembler → Include Paths` 與 `Linker → Additional Library Directories` 為 `C:\Irvine`，
-`Linker → Input` 加 `Irvine32.lib`，平台選 **x86**。VS 產生的檔案已被 `.gitignore` 排除，不要提交。
-
-## 目錄結構
-
-```
-src/        組合語言原始碼（main.asm 為進入點）
-docs/       企劃、分工、報告資料
-build/      建置輸出（不進 git）
-build.bat   建置腳本
+### 用命令列
+```powershell
+.\build.ps1              # 建置整個方案，然後跑 CoreTest --all
+.\build.ps1 -Release     # Release 版（沒有主控台視窗）
+.\build.ps1 -NoTest      # 只建置
 ```
 
-## 小組協作
+### CoreTest（改組語之後一定要跑）
+```powershell
+.\bin\Debug\CoreTest.exe --all                              # 跑每一關的參考解答
+.\bin\Debug\CoreTest.exe 3 solutions\level03.asm -v          # 跑一個程式，-v 每一步印 CPU 狀態
+.\bin\Debug\CoreTest.exe tests\cpu_test.txt tests\cpu_test.asm   # CPU 語意測試
+```
+**push 之前請確認 `--all` 的結果沒有變差。**
 
-寫之前先 `git pull`，寫完 commit 再 push。分工寫在 [`docs/plan.md`](docs/plan.md)。
+### 截圖模式（寫報告、檢查畫面用）
+```powershell
+.\bin\Debug\CodeBot.exe --shot shot.png 3:40     # 第 3 關、載入參考解答、執行 40 步後截圖
+.\bin\Debug\CodeBot.exe --shot shot.png 1:end    # 執行到結束（會出現結算視窗）
+.\bin\Debug\CodeBot.exe --shot shot.png select   # 選關畫面；title = 標題畫面
+.\bin\Debug\CodeBot.exe --shot shot.png 1:end --type "call Forward\ncall Forward"
+                                                 # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
+```
+截圖模式不會寫入存檔。
+
+### 為什麼不用 VS 內建的 MASM 建置自訂？
+有些電腦開了「Beta：使用 Unicode UTF-8 提供全球語言支援」，VS 的 MASM 工具會產生帶 BOM 的暫存批次檔，
+出現 `'﻿ml.exe' 不是內部或外部命令`。所以兩個專案都改用 **自訂建置工具直接呼叫 `ml.exe`**
+（跟上課 lab 的設定一樣），設定集中在 `build/common.props`。新增 `.asm` 時用下面的方法加進專案，
+**不要** 開「建置相依性 → 建置自訂 → masm」。
+
+---
+
+## 操作
+
+| 按鍵 | 功能 |
+|---|---|
+| F5 | Run / Pause |
+| F10 | Step（執行一塊積木） |
+| F9 | Step Back（倒退一步） |
+| F4 | Reset |
+| F1 | 顯示下一個提示 |
+| F6 | 重新讀程式檔（放棄還沒存的修改；可以 Ctrl+Z 回來） |
+| F8 | 載入參考解答 `solutions/levelNN.asm`（demo 用） |
+| F11 | 在主控台印出 CPU 狀態（組語的 `Core_DumpState`，用 Irvine32 輸出） |
+| F12 | 選關畫面：解鎖全部關卡（開發用） |
+| 點程式區最左邊 | 設 / 取消中斷點 |
+| **程式區** | 直接打字。Enter 換行（自動縮排）、Tab / Shift+Tab 縮排、方向鍵、Home / End、PageUp / PageDown、點滑鼠放游標 |
+| Ctrl+Z / Ctrl+Y | 復原 / 重做 |
+| Ctrl+S | 存檔（停止打字 2 秒、按 Run / Step、離開關卡、關視窗也都會自動存到 `saves/levelNN.asm`） |
+| Ctrl+C / Ctrl+X / Ctrl+V | 複製整行 / 剪下整行 / 貼上（可以貼好幾行） |
+| 滑鼠停在地圖格子上 | 顯示座標和格子代碼（跟 `call Scan` 回傳的值一樣） |
+| Esc | 回上一頁 |
+
+---
+
+## 資料夾
+
+```
+CodeBot.sln            方案（CodeBot + CoreTest）
+CodeBot.vcxproj        遊戲：asm/*.asm + src/ 的圖形介面
+CoreTest.vcxproj       測試：asm/*.asm + src/coretest.cpp（不開視窗）
+build/common.props     兩個專案共用的編譯設定（ml.exe 參數、/utf-8、/SAFESEH:NO…）
+build.ps1              命令列建置 + 測試
+build.bat              同上，給習慣命令提示字元的人（build.bat run = 建置後開遊戲）
+docs/                  企劃、分工（plan.md、分工.md）、報告資料
+
+asm/                   ★ 組語核心（遊戲規則全部在這裡）
+  core.inc             常數、STRUCT、PROTO、巨集 —— 跟 src/shared.h 是同一份契約
+  state.asm            全域資料（g_state、g_level、g_code…）、Core_Reset
+  assemble.asm         Core_Assemble：配置 .data、解析標籤和變數、檢查運算元合不合法
+  cpu.asm              Core_Step：取指令 → 跳到 Exec_xxx；運算元讀寫、堆疊
+  exec_data.asm        MOV、MOVZX、MOVSX、XCHG、LEA、字串指令、CLD、STD
+  exec_alu.asm         算術、邏輯、位移、旋轉、乘除
+  exec_flow.asm        JMP、Jcc、LOOP、CALL、RET、PUSH、POP、EXIT
+  robot.asm            call Forward / Scan / Pick… 機器人程序
+  world.asm            地圖格子效果、病毒、輸送帶（World_Tick）
+  goal.asm             過關判定、星等
+  debug.asm            Core_DumpState（F11）
+
+src/                   C++ 外殼（不做任何規則判定）
+  shared.h             core.inc 的 C++ 版
+  program.h/.cpp       程式文字 ↔ 積木 ↔ Insn；呼叫 Core_Assemble
+  level.h/.cpp         讀關卡檔、開放的指令、進度存檔
+  main.cpp             主迴圈、畫面切換、Run / Step / Step Back
+  render.cpp           地圖、暫存器、記憶體面板
+  editor.cpp           程式區：文字編輯器、中斷點、執行位置（之後可以加積木模式）
+  ui.h                 配色、按鈕、面板
+  names.cpp            錯誤名稱、格子名稱、契約檢查
+  coretest.cpp         CoreTest 主程式
+
+levels/                關卡檔（格式見 levels/README.md）
+solutions/             每關的參考解答（星等目標就是用它的積木數和時脈數）
+tests/                 CPU 語意測試
+irvine/                Irvine32（從上課的 lab 複製）
+third_party/raylib/    raylib 6.2（win32、msvc，zlib 授權）
+saves/                 玩家進度和程式（執行時產生，不進版控）
+```
+
+---
+
+## 架構：C++ 和組語怎麼合作
+
+```
+ C++ (raylib)                                   MASM (Irvine32)
+ ────────────                                   ───────────────
+ 讀 levels/levelNN.txt  ──► g_level ──────────►
+ 程式文字 → BuildProgram ──► g_code / g_vars ──► Core_Assemble   檢查、配置 .data、解析標籤
+                                                Core_Reset      地圖、機器人、記憶體歸零
+ 每一幀（Run 中）        ─────────────────────► Core_Step       執行一塊積木 + 世界前進一個時脈
+ 畫面  ◄──────────────── g_state ◄─────────────                 暫存器、旗標、地圖、記憶體、錯誤
+ Step Back = 把上一步之前存的 g_state 整份蓋回去
+```
+
+- **契約**：`asm/core.inc` 和 `src/shared.h` 定義同樣的常數和 STRUCT（`#pragma pack(1)`）。
+  改一邊就要改另一邊。啟動時 C++ 會比對組語匯出的 `g_layout`（各 STRUCT 的大小），不一致就在標題畫面顯示 STARTUP ERROR。
+- **積木就是一行 MASM 原始碼**。`program.cpp` 負責把文字切成 opcode 和運算元，
+  真正的檢查（大小對不對、定址合不合法、標籤存不存在）在組語的 `Core_Assemble`。
+- **一塊積木 = 一個時脈**。標籤、`PROC`、`ENDP` 不算時脈。執行到最後一塊之後就當作 `exit`。
+- **虛擬記憶體 1024 bytes**：`.data` 從位址 0 開始放，堆疊從 0400h 往下長。
+- **地圖 16 × 10**（設計文件原本是 12 × 9，第 2 關需要 15 格長的走廊所以加大）。
+  每格一個 byte：低 4 位元是種類（跟設計文件的代碼表一樣），高 4 位元是參數（輸送帶方向、門的顏色、傳送門配對）。
+  病毒是實體（`g_state.enemies`），不是格子；只有 `call Scan` 看到病毒時回傳 15。
+
+### 組語核心的寫法慣例
+
+- 每個 `.asm` 只要 `INCLUDE core.inc`（裡面會 INCLUDE Irvine32.inc）。檔案存 **UTF-8**。
+- **`Exec_xxx` 程序**：進來時 `EBX = 目前這塊積木的 Insn*`，**不可以改 EBX**，其他暫存器隨便用。
+  運算元用 `Cpu_Read` / `Cpu_Write` / `Cpu_Fetch2` / `Cpu_WriteDst` 讀寫，不要自己算位址。
+- **錯誤**：任何地方 `RAISE FAULT_xxx` 就好，會直接結束這一步（像 C 的 longjmp），不用一層一層回傳。
+  還沒做的指令用 `NOT_IMPLEMENTED`，畫面會顯示 *Not Implemented Yet*。
+- **旗標由真的 CPU 算**：`LOAD_VFLAGS` 把虛擬 FLAGS 載進真的 EFLAGS → 執行真的指令（16 或 8 位元）→
+  `SAVE_VFLAGS` 存回去。這樣 CF / OF / SF / ZF 保證跟真的 x86 一模一樣，不用自己推導。範例見 `exec_alu.asm` 的 `ALU2` 巨集。
+- 機器人程序叫 `Bot_Xxx`（Irvine32 已經有 `ReadInt` / `WriteInt`，名稱會撞）。
+- 跳躍表（`opTable`、`botTable`）旁邊有 `.ERRNZ` 檢查長度，新增 opcode 時漏改會直接組譯失敗。
+
+### 新增一個 `.asm` 檔
+兩個 vcxproj 都要加一行（`CodeBot.vcxproj`、`CoreTest.vcxproj`）：
+```xml
+<CustomBuild Include="asm\新檔名.asm" />
+```
+
+---
+
+## 分工對照（對應設計文件的函式分工表）
+
+| 設計文件 | 檔案 | 狀態 |
+|---|---|---|
+| Assemble | `asm/assemble.asm` | ✅ |
+| Step（CPU） | `asm/cpu.asm`、`asm/exec_*.asm` | ⏳ 部分指令 TODO |
+| Forward / Turn / Scan / Pick / Drop / ReadInt / WriteInt / Battery | `asm/robot.asm` | ✅ |
+| ReadLock / Unlock | `asm/robot.asm` | ⏳ TODO |
+| TickWorld | `asm/world.asm` | ⏳ TODO |
+| CheckGoal / CalcStars | `asm/goal.asm` | ✅ |
+| DrawMap / DrawPanels | `src/render.cpp` | ✅ 基本版 |
+| HandleInput / BlockEditor | `src/editor.cpp`、`src/main.cpp` | ✅ 文字編輯器 / ⏳ 拖拉積木模式 |
+| LoadLevel / SaveProgress | `src/level.cpp` | ✅ |
+| 主迴圈、音效 | `src/main.cpp` | ✅ 主迴圈 / ⏳ 音效 |
+
+---
+
+## 待辦（每一項都有 TODO 註解在程式裡，搜尋 `TODO` 就找得到）
+
+### 組語：CPU 指令
+| 指令 | 檔案 | 哪一關需要 |
+|---|---|---|
+| `DIV` `IDIV` `MUL` `IMUL` `CBW` `CWD` | `exec_alu.asm` | 6（DIV）、8（MUL） |
+| `LOOPE` / `LOOPZ` `LOOPNE` / `LOOPNZ` | `exec_flow.asm` | 7 |
+| `MOVZX` `MOVSX` `XCHG` `LEA` | `exec_data.asm` | 額外 |
+| `MOVS` `CMPS` `SCAS` `STOS` `LODS`（含 REP） | `exec_data.asm` | 額外 |
+| `PUSHA` `POPA` `PUSHF` `POPF` | `exec_flow.asm` | 額外 |
+
+DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`，**不能** 讓真的 CPU 觸發例外。
+
+### 組語：世界和機器人
+| 項目 | 檔案 | 哪一關需要 |
+|---|---|---|
+| `call ReadLock` / `call Unlock` | `robot.asm` | 8 |
+| 傳送門（走進去跳到同編號的另一個） | `world.asm` `World_OnEnter` | 9 |
+| 冰面滑行 | `world.asm` `World_OnEnter` | 4 |
+| 開關 → 同顏色的門打開 / 關上 | `world.asm` `World_OnEnter` | 7 |
+| 病毒移動、碰撞（含交錯） | `world.asm` `World_Tick` / `World_EnemyAt` / `World_CheckHit` | 7 |
+| 輸送帶（每 4 時脈推一格） | `world.asm` `World_Tick` | 依關卡設計 |
+
+### 關卡
+- 第 4、5、7、10 關：地圖是草稿，要設計地圖、寫參考解答，再把解答的積木數 / 時脈數填進 `stars:`。
+- 每關做完都在 `solutions/` 放參考解答，讓 `CoreTest --all` 檢查得到。
+
+### C++ 介面
+- **拖拉積木模式**（`editor.cpp` 開頭有詳細 TODO）：指令清單、拖拉、點運算元切換、標籤下拉選單、`.data` 積木。
+  現在程式區已經是可以直接打字的文字編輯器，建議保留它當「進階模式」；積木模式只要改 `a.src` 的某一行就好。
+  文字編輯器還沒有：選取範圍（目前複製 / 剪下都是整行）、搜尋。
+- **中文字型**：raylib 預設字型只有 ASCII，中文會變成 `?`（解答檔裡的中文註解就是這樣）。
+  要用 `LoadFontEx` 載入 TTF（例如 `C:\Windows\Fonts\kaiu.ttf`，或附一個開放授權的像素中文字型），
+  並把要用到的字（關卡文字、提示）的 codepoint 傳進去。`.ttc`（微軟正黑體）raylib 讀不了。
+- **音效**：移動、撿東西、錯誤、過關（`InitAudioDevice` / `LoadSound` / `PlaySound`）。
+- **動畫**：機器人移動用補間，不要一格一格跳。
+- 格子美術（`render.cpp` 的 `DrawTile`）目前是程式畫的簡單圖形，可以換成圖片。
+
+---
+
+## 設計決定（請組員 review）
+
+寫骨架時有些地方設計文件沒寫到、或需要調整，下面是當時的決定和原因。覺得不對就在群組提出來，大部分都只要改一兩個地方。
+
+| # | 決定 | 原因 | 想改的話 |
+|---|---|---|---|
+| 1 | 地圖 **16 × 10**（文件是 12 × 9） | 第 2 關要 15 格長的走廊，12 格放不下 | `core.inc` / `shared.h` 的 `MAP_W` `MAP_H`、`game.h` 的版面、所有關卡檔 |
+| 2 | 每格 **1 byte**：低 4 位元是種類，高 4 位元是參數 | 整張地圖就是一個 160 byte 的陣列；`and al, 0Fh` 就拿到種類；`call Scan` 直接回傳種類，跟文件的代碼表一致 | — |
+| 3 | 病毒是 **實體**（最多 8 隻），不是格子 | 病毒會移動，放在格子裡會把底下的格子蓋掉；`call Scan` 看到病毒回傳 15 | `world.asm` |
+| 4 | **旗標用真的 CPU 算**（`LOAD_VFLAGS` → 真的指令 → `SAVE_VFLAGS`） | CF / OF / SF / ZF 保證跟真的 x86 一樣，程式也短；報告可以講 | — |
+| 5 | 錯誤用 `RAISE` **直接跳出這一步**（像 longjmp） | `Exec_` 程序不用每呼叫一次就檢查錯誤 | — |
+| 6 | **一塊積木 = 1 時脈**；標籤、`PROC`、`ENDP` 是 0；跑完最後一塊 = `exit` | 跟文件的「時脈」規則一致，又不用玩家一定要寫 `exit` | `cpu.asm` |
+| 7 | 虛擬記憶體 **1024 bytes**：`.data` 從 0 開始、堆疊從 0400h 往下、`.data` 最多用到 960 | 記憶體視窗翻幾頁就看完；`.data` 太大或堆疊撞到 `.data` 都會變成 Stack Fault，教學效果好 | `core.inc` 的 `MEM_SIZE` `STACK_RESERVE` |
+| 8 | **積木 = 一行 MASM 原始碼**；C++ 切字，組語 `Core_Assemble` 檢查和配置 | 存檔就是 `.asm`，可以直接拿去跟真的 MASM 對照；積木編輯器不用懂 opcode 編碼 | — |
+| 9 | Step Back 存 **整份 GameState**（每步 1424 bytes，最多 2 萬步 ≈ 28 MB） | 最簡單、不可能還原錯 | `main.cpp` 的 `HISTORY_MAX` |
+| 10 | 機器人程序在組語裡叫 **`Bot_Xxx`** | Irvine32 已經有 `ReadInt` / `WriteInt`，同名會衝突；玩家看到的還是 `call ReadInt` | — |
+| 11 | **星等門檻 = 參考解答的積木數和時脈數** | 有依據，而且 `CoreTest --all` 會自動檢查解答拿不拿得到三星 | 各關 `stars:` |
+| 12 | 第 2 關 `maxblocks: 6` | 不限制的話玩家寫 15 個 `call Forward` 也能過，學不到 LOOP | `levels/level02.txt` |
+| 13 | 建置用 **自訂建置工具呼叫 `ml.exe`**，不用 VS 的 MASM 建置自訂 | 系統開了 UTF-8 語言設定時，VS 的 MASM 工具會失敗（見「建置與執行」） | `build/common.props` |
+| 14 | C++ 全部用 **`/MD`**、連結加 **`/SAFESEH:NO`**、只有 **x86** | raylib 官方 lib 是 `/MD`；Irvine32.lib 沒有 SAFESEH 資訊；Irvine32 是 32 位元 | `build/common.props` |
+| 15 | raylib 6.2 的 **lib 直接放進專案**（`third_party/raylib`） | 組員 clone 下來就能建置，不用另外裝 | — |
+| 16 | 遊戲裡的文字 **先用英文** | raylib 預設字型沒有中文（見「待辦」的中文字型） | 做完中文字型後改關卡檔的 `text` / `hint` |
+| 17 | 程式區先做成 **直接打 MASM 的文字編輯器**，拖拉積木之後再加 | 馬上可以玩、可以測；玩家寫的就是真的 MASM，跟課本一致。一行 = 一塊積木，所以之後的積木模式可以直接沿用 | `editor.cpp` |
+| 18 | Debug 版有主控台視窗、Release 沒有 | Debug 要看 F11 印出的 CPU 狀態（Irvine32 輸出）；demo 用 Release 比較乾淨 | `CodeBot.vcxproj` |
+| 19 | 保留開發用按鍵：F8 載入解答、F12 解鎖全部關卡 | demo 時可以直接示範；正式交件前可以決定要不要拿掉 | `main.cpp` |
+| 20 | Irvine32 **直接放在專案的 `irvine/`**（從上課 lab 複製），不用另外設 `IRVINE` 環境變數 | clone 下來就能建置，每個人的設定一致 | `build/common.props` 的路徑 |
+| 21 | 程式 **自動存檔**（停止打字 2 秒、Run / Step、離開關卡、關視窗） | 不會因為忘記存檔弄丟程式；F8 載入解答也可以 Ctrl+Z 回到自己的程式 | `editor.cpp` 的 `AUTOSAVE_DELAY` |
+
+---
+
+## 協作建議
+
+repo：<https://github.com/PeanutGT/Away-So-Much-ASM>。第一次：
+```powershell
+git clone https://github.com/PeanutGT/Away-So-Much-ASM.git
+```
+之後每次開工前 `git pull`；做自己的部分時開一個 branch，寫完 push 上去開 PR。
+`.gitignore` 已經排除 `bin/`、`obj/`、`.vs/`、`saves/`（每個人自己的進度和程式），不要提交。
+
+- clone 到自己電腦的一般資料夾就好，**不要放在 OneDrive 同步資料夾裡**：`.vs/`、`obj/` 常常被鎖住或衝突
+  （路徑最好也不要有中文，雖然目前測試過可以用）。
+- 改 `core.inc` / `shared.h`（契約）之前先在群組講一聲，這兩個檔案改動會影響所有人。
+- 所有文字檔都是 UTF-8（`.editorconfig` 已設定），VS 存檔時請不要改成 Big5。

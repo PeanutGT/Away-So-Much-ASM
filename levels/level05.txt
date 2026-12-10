@@ -1,0 +1,21 @@
+# CodeBot level 5  —  DRAFT: map and numbers still to be designed
+title: Packet Mover
+text: Move all 3 packets (P) into the slots (S). Data pipelines (>) push you every 4 clocks.
+goal: packets
+dir: right
+stars: 40 400          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+new: Drop JA JB JG JL JAE JBE JGE JLE
+hint: You can carry one packet at a time.
+hint: Signed vs unsigned: JG/JL compare signed numbers, JA/JB unsigned.
+map:
+################
+#@..P....>>>..S#
+#.############.#
+#..P....S......#
+#.##.#######.#.#
+#...P..vv...S..#
+################
+################
+################
+################
