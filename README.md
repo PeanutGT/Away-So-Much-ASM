@@ -78,6 +78,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\AwaySoMuch.exe --shot shot.png select   # 選關畫面；title = 標題畫面；select:menu = 拉出側邊欄
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 5:intro:2  # 第 5 關的關卡簡報，選第 3 個新指令（其他截圖不會開簡報）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png skills     # 技能樹（照目前進度；skills:all = 假裝全部破完）
+.\bin\Debug\AwaySoMuch.exe --shot shot.png 3 --type "j"   # 打字後截補全清單（\t = Tab：清單開著就補完）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 5:skills   # 從第 5 關打開技能樹（5:skills:detail = 打開說明）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 1:end --type "call Forward\ncall Forward"
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
@@ -110,6 +111,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | F12 | 選關畫面：解鎖全部關卡（開發用） |
 | 點程式區最左邊 | 設 / 取消中斷點 |
 | **程式區** | 直接打字。Enter 換行（自動縮排）、Tab / Shift+Tab 縮排、方向鍵、Home / End、PageUp / PageDown、點滑鼠放游標 |
+| 自動補全 | 打一個字的開頭就跳出候選清單（只列這關能用的）：**Tab** 補完、↑↓ 選、Esc 關掉、Enter 照常換行、點一項也能補完。補完可以 Ctrl+Z 復原 |
 | Ctrl+Z / Ctrl+Y | 復原 / 重做 |
 | Ctrl+S | 存檔（停止打字 2 秒、按 Run / Step、離開關卡、關視窗也都會自動存到 `saves/levelNN.asm`） |
 | Ctrl+C / Ctrl+X / Ctrl+V | 複製整行 / 剪下整行 / 貼上（可以貼好幾行） |
@@ -151,6 +153,7 @@ src/                   C++ 外殼（不做任何規則判定）
   editor.cpp           程式區：文字編輯器、中斷點、執行位置（之後可以加積木模式）
   briefing.cpp         關卡簡報：進關卡時顯示任務說明、新指令和範例
   skilltree.cpp        技能樹：所有指令排成一棵樹，學過的點亮（F2）
+  complete.cpp         程式區的 Tab 自動補全
   reference.h/.cpp     讀 levels/reference.txt（指令說明；CoreTest 也用）
   ui.h                 配色、按鈕、面板
   names.cpp            錯誤名稱、格子名稱、契約檢查

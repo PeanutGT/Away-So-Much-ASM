@@ -48,6 +48,12 @@ int LookupMnemonic(const std::string& lowerName) {
     return m ? m->op : -1;
 }
 
+std::vector<std::string> MnemonicNames() {
+    std::vector<std::string> out;
+    for (const auto& m : kMnemonics) out.push_back(m.name);
+    return out;
+}
+
 int LookupBuiltin(const std::string& name) {
     std::string l = Lower(name);
     for (int i = 0; i < BI_COUNT; i++)

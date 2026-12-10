@@ -53,5 +53,7 @@ std::string DefaultProgramText();       // 新關卡的預設程式
 
 // 由指令名稱（含別名，例如 jz、movsb）查 opcode；找不到回傳 -1
 int  LookupMnemonic(const std::string& lowerName);
+// 所有指令寫法（含別名 jz、jc…），照表的順序；Tab 補全用
+std::vector<std::string> MnemonicNames();
 // 由名稱查機器人內建程序（不分大小寫）；找不到回傳 -1
 int  LookupBuiltin(const std::string& name);

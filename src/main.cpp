@@ -152,6 +152,7 @@ void EnterLevel(App& a, int index) {
     a.showHints = false;
     a.showBrief = false;
     a.showSkills = false;
+    a.comp = Completion{};
     LoadProgramFile(a, SavePath(a.levels[index].number), true);
     OpenBriefing(a);                    // 任務說明 + 這關的新指令和範例
 }
@@ -165,7 +166,8 @@ static bool IsBreakpoint(const App& a, int ip) {
 
 static void UpdateLevel(App& a) {
     // ---- 快捷鍵 ----
-    if (IsKeyPressed(KEY_ESCAPE)) { SaveIfDirty(a); a.screen = Screen::LevelSelect; a.running = false; return; }
+    // Esc：補全清單開著時只關清單（EditorKeyboard 裡處理），不離開關卡
+    if (IsKeyPressed(KEY_ESCAPE) && !a.comp.open) { SaveIfDirty(a); a.screen = Screen::LevelSelect; a.running = false; return; }
 
     // ---- 程式區打字（沒有用字母當快捷鍵，所以編輯器一直有鍵盤焦點）----
     EditorKeyboard(a);
@@ -364,6 +366,8 @@ static void DrawLevel(App& a) {
     DrawRegisterPanel(a, RECT_REGS);
     DrawMemoryPanel(a, RECT_MEMORY);
     DrawControls(a);
+    if (!a.showResult && !a.showBrief && !a.showHints) DrawCompletion(a);
+    else a.comp.open = false;
     if (a.showResult) DrawResult(a);
     else if (a.showBrief) DrawBriefing(a);
     else if (a.showHints) DrawHintBook(a);
