@@ -107,6 +107,43 @@ sum3: add  al, bytes[si]
     mov  al, minus
     mov  ah, 0
     call WriteInt               ; 255
+    ; 18. DIV 16 位元：AX = DX:AX / x，DX = 餘數
+    mov  dx, 0
+    mov  ax, 100
+    mov  bx, 7
+    div  bx
+    call WriteInt               ; 商 14
+    mov  ax, dx
+    call WriteInt               ; 餘數 2
+    ; 19. DIV 8 位元：AL = AX / x，AH = 餘數
+    mov  ax, 100
+    mov  bl, 7
+    div  bl
+    call WriteInt               ; AH = 2、AL = 14 → 020Eh = 526
+    ; 20. DIV 會用到 DX：DX:AX = 0001:0000h = 65536
+    mov  dx, 1
+    mov  ax, 0
+    mov  cx, 4
+    div  cx
+    call WriteInt               ; 16384
+    ; 21. MUL 16 位元：DX:AX = AX * x，放不進 AX 時 CF = 1
+    mov  ax, 300
+    mov  bx, 300
+    mul  bx                     ; 90000 = 0001:5F90h
+    mov  si, dx
+    mov  di, 0
+    adc  di, 0                  ; DI = CF
+    call WriteInt               ; AX = 5F90h = 24464
+    mov  ax, si
+    call WriteInt               ; DX = 1
+    mov  ax, di
+    call WriteInt               ; CF = 1
+    ; 22. MUL 8 位元：AX = AL * x
+    mov  ax, 0
+    mov  al, 20
+    mov  bl, 13
+    mul  bl
+    call WriteInt               ; 260
     exit
 main ENDP
 

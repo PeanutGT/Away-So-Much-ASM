@@ -4,7 +4,7 @@ title: Reverse
 text: Earth's signal arrived backwards. Write the numbers in reverse. Wormholes (O) warp you.
 goal: output
 dir: right
-stars: 16 80          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 16 60          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 3 1 4 1 5
 output: 5 1 4 1 3
