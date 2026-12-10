@@ -17,7 +17,7 @@
 #   - 每關 new: 列的東西都要有條目。改完跑 CoreTest --check（build.ps1 會自動跑）。
 #   - 指令的實際行為以 asm/ 的實作為準。
 
-# ---------------------------------------------------------------- 第 0、1 關：走路
+# ---------------------------------------------------------------- M0 main/tutorial、M1 main/boot：走路
 [Forward]
 kind: call
 syntax: call Forward
@@ -58,7 +58,7 @@ example:     call TurnRight     ; again: now facing back
 example:     call Forward
 see: TurnLeft
 
-# ---------------------------------------------------------------- 第 2 關：暫存器和迴圈
+# ---------------------------------------------------------------- M2 main/long-bus：暫存器和迴圈
 [mov]
 kind: op
 syntax: mov dest, source
@@ -81,7 +81,7 @@ example:     call TurnLeft
 example:     loop spin          ; CX = 2, 1, 0: stops at 0
 see: mov loopz loopnz
 
-# ---------------------------------------------------------------- 第 3 關：看前面、比較、跳躍
+# ---------------------------------------------------------------- M3 main/follow-wall：看前面、比較、跳躍
 [Scan]
 kind: call
 syntax: call Scan
@@ -154,7 +154,7 @@ see: je cmp
 [jnz]
 alias: jne
 
-# ---------------------------------------------------------------- 第 4 關：撿東西、加減 1、變數
+# ---------------------------------------------------------------- U1 user/bit-collector：撿東西、加減 1、變數（D1 dev/packet-mover、E2 earth/reverse 也會教一部分）
 [Pick]
 kind: call
 syntax: call Pick
@@ -203,7 +203,7 @@ example:     inc steps          ; steps = 4 (in memory)
 example:     exit
 example: main ENDP
 
-# ---------------------------------------------------------------- 第 5 關：放下、無號 / 有號比較
+# ---------------------------------------------------------------- D1 dev/packet-mover：放下、無號 / 有號比較
 [Drop]
 kind: call
 syntax: call Drop
@@ -322,18 +322,17 @@ example: okay:
 example:     call Forward
 see: jl jg
 
-# ---------------------------------------------------------------- 第 6 關：輸入輸出、加法、除法
+# ---------------------------------------------------------------- M4 main/io-port：輸入輸出；D2 dev/adder：加法、除法
 [ReadInt]
 kind: call
 syntax: call ReadInt
 short: AX = next input number
 text: Stand on the input port (I). Puts the next input number into AX and sets CF = 0.
 text: When no numbers are left it sets CF = 1 instead, so a jc right after ReadInt finds the end of the input.
-example:     mov bx, 0          ; BX counts the numbers
 example: next:
 example:     call ReadInt       ; AX = next number
 example:     jc done            ; CF = 1: nothing left
-example:     inc bx
+example:     mov bx, ax         ; keep it in BX
 example:     jmp next
 example: done:
 example:     call TurnLeft
@@ -344,9 +343,10 @@ kind: call
 syntax: call WriteInt
 short: output the number in AX
 text: Stand on the output port (U). Writes AX as a signed number. It must be the next expected output, or the program stops with Wrong Output.
-example:     mov ax, 40
-example:     add ax, 2
+example:     mov ax, 42
 example:     call WriteInt      ; outputs 42
+example:     mov ax, -7
+example:     call WriteInt      ; outputs -7
 see: ReadInt
 
 [add]
@@ -378,15 +378,15 @@ syntax: jc label
 short: jump if carry (CF = 1)
 text: Jumps if CF = 1. ReadInt sets CF = 1 when the input is over, and add sets it when an unsigned result does not fit.
 text: jc is the same instruction as jb. jnc jumps when CF = 0.
-example:     mov al, 200
-example:     add al, 100        ; 300 does not fit in AL: CF = 1
+example:     mov al, 3
+example:     cmp al, 5          ; 3 - 5 needs a borrow: CF = 1
 example:     jc overflow
 example:     call TurnLeft      ; skipped
 example: overflow:
 example:     call Forward
 see: ReadInt jb
 
-# ---------------------------------------------------------------- 第 7 關：test、有條件的 loop
+# ---------------------------------------------------------------- D3 dev/firewall：test、有條件的 loop
 [test]
 kind: op
 syntax: test a, b
@@ -435,7 +435,7 @@ see: loop loopz
 [loopne]
 alias: loopnz
 
-# ---------------------------------------------------------------- 第 8 關：密碼鎖、位元運算、乘法
+# ---------------------------------------------------------------- E1 earth/encrypted-gate：密碼鎖、位元運算、乘法
 [ReadLock]
 kind: call
 syntax: call ReadLock
@@ -453,7 +453,7 @@ short: try AX as the password
 text: Face the encrypted gate (L). If AX is the right password the gate opens and you can walk through. A wrong password stops the program with Access Denied.
 text: The level text tells you how the password is made from the lock value.
 example:     call ReadLock      ; AX = lock value
-example:     add ax, 1          ; (a made-up rule)
+example:     xor ax, 0F0Fh      ; (a made-up rule)
 example:     call Unlock        ; AX is the password
 example:     call Forward       ; walk through the gate
 see: ReadLock
@@ -531,7 +531,7 @@ example:     mov bx, 7
 example:     mul bx             ; DX:AX = 2100 (DX = 0)
 see: div shl
 
-# ---------------------------------------------------------------- 第 9 關：堆疊
+# ---------------------------------------------------------------- E2 earth/reverse：堆疊
 [push]
 kind: op
 syntax: push source
@@ -557,7 +557,7 @@ example:     mov cx, 10         ; use CX for something else
 example:     pop cx             ; CX = 3 again
 see: push
 
-# ---------------------------------------------------------------- 第 10 關：自己寫 PROC、電池
+# ---------------------------------------------------------------- E3 earth/dark-core：自己寫 PROC、電池
 [PROC]
 kind: syntax
 syntax: name PROC  ...  ret  ...  name ENDP
@@ -605,7 +605,7 @@ example: empty:
 example:     exit
 see: Forward
 
-# ---------------------------------------------------------------- 第 11 關：負數
+# ---------------------------------------------------------------- D4 dev/absolute-signal：負數
 [neg]
 kind: op
 syntax: neg dest
@@ -635,14 +635,15 @@ kind: op
 syntax: jns label
 short: jump if not sign (SF = 0)
 text: Jumps if SF = 0: the last result is 0 or positive as a signed number.
-example:     mov ax, 2          ; counts 2, 1, 0
-example: again:
+example:     mov ax, -5
+example:     neg ax             ; AX = 5, SF = 0
+example:     jns positive       ; not negative: jump
+example:     call TurnLeft      ; skipped
+example: positive:
 example:     call Forward
-example:     dec ax             ; 1, 0, then -1
-example:     jns again          ; repeat while AX >= 0
 see: js
 
-# ---------------------------------------------------------------- 第 12 關：有號位移
+# ---------------------------------------------------------------- D5 dev/signed-ranking：有號位移
 [sar]
 kind: op
 syntax: sar dest, count
@@ -650,11 +651,11 @@ short: shift right, keep the sign (signed / 2)
 text: Like shr, but the top bit (the sign) is copied in instead of 0, so negative numbers stay negative. sar ax, 1 divides a signed number by 2, rounding down.
 example:     mov ax, -8
 example:     sar ax, 1          ; AX = -4
-example:     mov bx, -8
-example:     shr bx, 1          ; BX = 7FFCh (lost the sign)
+example:     mov bx, 7
+example:     sar bx, 1          ; BX = 3
 see: shr
 
-# ---------------------------------------------------------------- 第 13 關：帶進位加法
+# ---------------------------------------------------------------- D6 dev/bit-counter：帶進位加法
 [adc]
 kind: op
 syntax: adc dest, source

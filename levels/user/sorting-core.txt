@@ -1,0 +1,26 @@
+# AwaySoMuch user/sorting-core
+title: Sorting Core
+text: Centuries shuffled the old records. Read them all, then write them back sorted, low first.
+goal: output
+dir: right
+stars: 30 239          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+input: 42 -7 19 0 -7 88 3
+output: -7 -7 0 3 19 42 88
+new: ADD JLE PUSH POP
+hint: You need all the numbers before you can write the first one, so store them: arr WORD 16 DUP(0) in .data.
+hint: Read with MOV arr[si], AX and ADD SI, 2 (a WORD is 2 bytes). Count them in a .data variable.
+hint: Bubble sort: walk the array comparing arr[si] with arr[si+2] and swap when the left one is bigger. Repeat count-1 times.
+hint: The numbers are signed: use JLE / JG, not JBE / JA. A swap needs a spare register: MOV BX, arr[si+2] first.
+hint: Both loops can use CX if you PUSH CX before the inner loop and POP CX after it.
+map:
+################
+################
+################
+################
+##@IU###########
+################
+################
+################
+################
+################

@@ -93,4 +93,9 @@ inline void Star(Vector2 c, float r, bool filled) {
     for (int i = 0; i < 10; i++) Tri(c, p[(i + 1) % 10], p[i], col);
 }
 
+// 系列主色（series.txt 的 color:，0xRRGGBB）
+inline Color SeriesColor(unsigned rgb) {
+    return { (unsigned char)(rgb >> 16), (unsigned char)(rgb >> 8), (unsigned char)rgb, 255 };
+}
+
 } // namespace ui

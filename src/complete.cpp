@@ -78,7 +78,7 @@ static std::string RefDesc(const App& a, const std::string& name, bool* isNew) {
     const RefEntry* e = a.ref.Find(name);
     if (isNew && e) {
         *isNew = false;
-        for (const auto& item : a.levels[a.cur].newItems) if (a.ref.Find(item) == e) *isNew = true;
+        for (const auto& item : a.set.levels[a.cur].newItems) if (a.ref.Find(item) == e) *isNew = true;
     }
     if (it != a.ref.entries.end() && !it->second.alias.empty()) return "same as " + it->second.alias;
     return e ? e->brief : "";
@@ -95,7 +95,7 @@ static bool TakesOperands(const App& a, const std::string& name) {
 }
 
 static std::vector<CompItem> Candidates(const App& a, int line, int start, const std::string& prefix) {
-    const LevelInfo& lv = a.levels[a.cur];
+    const LevelInfo& lv = a.set.levels[a.cur];
     const std::string& s = a.src[line];
     std::vector<CompItem> out;
     auto add = [&](const std::string& text, const std::string& desc, bool isNew = false, bool space = false) {

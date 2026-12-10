@@ -57,7 +57,7 @@ struct EditSnap {
 
 struct App {
     Screen screen = Screen::Title;
-    std::vector<LevelInfo> levels;
+    LevelSet set;                       // levels/series.txt：系列和所有關卡
     Reference ref;                      // levels/reference.txt（關卡簡報的指令說明和範例）
     std::string refError;               // 讀不到就留著錯誤訊息，簡報裡顯示，遊戲照常玩
     SkillTree tree;                     // levels/skilltree.txt（技能樹的排法）
@@ -67,7 +67,8 @@ struct App {
     bool noSave = false;                // 截圖模式：過關不寫存檔
 
     // ---- 目前關卡 ----
-    int cur = 0;                        // 0–15（= 關卡編號）
+    int cur = 0;                        // set.levels 的 index
+    std::string progressNote;           // 舊進度轉換成新格式時的訊息（顯示在選關畫面）
     Program prog;
     std::string progSource;             // 程式是從哪個檔案讀的（顯示用）
     bool prepared = false;              // 已經組譯成功並 Reset
@@ -129,7 +130,7 @@ void SetProgramText(App& a, const std::string& text, bool undoable = false);  //
 void ReparseProgram(App& a);            // src → prog：重新切積木、套上中斷點
 void EditorKeyboard(App& a);            // 每幀：打字、方向鍵、Ctrl 快捷鍵
 void EditorTypeScript(App& a, const std::string& keys);  // 截圖模式用：模擬打字（\n = Enter，\b = Backspace）
-void SaveProgram(App& a);               // 寫 saves/levelNN.asm
+void SaveProgram(App& a);               // 寫 saves/<系列>/<名稱>.asm
 void SaveIfDirty(App& a);
 void EditorAutosave(App& a);            // 停止打字 2 秒後自動存檔
 void ProgramPanel(App& a, Rectangle r);
