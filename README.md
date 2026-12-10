@@ -7,7 +7,13 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 設計細節見組內的「組語解謎遊戲 — 遊戲設計架構」文件；這份 README 說明 **程式怎麼組織、怎麼建置、誰該改哪裡**。
 
 > **這是骨架範例。** 關卡（包括第 1 關）、說明文字、新手教學、畫面都會照我們的設計重做；
-> 要保留的是架構（規則寫在組語、C++ 負責畫面、CoreTest 自動測試）。**四個人的分工和時程草案見 [docs/分工.md](docs/分工.md)**（誰負責哪一份寫在 [docs/plan.md](docs/plan.md)）。
+> 要保留的是架構（規則寫在組語、C++ 負責畫面、CoreTest 自動測試）。分工見 [docs/分工.md](docs/分工.md)（待全組討論）。
+
+| 可以直接改 | 改之前先在群組講 | 建議保留 |
+|---|---|---|
+| 所有關卡（包括第 1 關）、地圖、說明文字、提示、星等門檻 | 契約：`asm/core.inc` ⇔ `src/shared.h`（兩邊要一起改） | 規則全部寫在組語、C++ 只負責畫面和輸入 |
+| 關卡數量、每關教哪個指令、新手教學流程 | 關卡檔格式（`src/level.cpp` 要跟著改） | `CoreTest` 自動測試 |
+| 畫面配置、配色、美術、音效、按鍵 | 執行規則（一塊積木 = 1 時脈、記憶體大小、地圖大小） | 每關都有參考解答（`solutions/`） |
 
 ---
 
@@ -15,8 +21,8 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 
 | 項目 | 狀態 |
 |---|---|
-| 組語核心：組譯器、CPU 主迴圈、MOV / ADD…XOR / 位移旋轉 / JMP / Jcc / LOOP / PUSH / POP / CALL / RET | ✅ 可用，`tests/cpu_test.asm` 15 項全過 |
-| 機器人：Forward、TurnLeft、TurnRight、Scan、Pick、Drop、ReadInt、WriteInt、Battery | ✅ |
+| 組語核心：組譯器、CPU 主迴圈、MOV / ADD…XOR / 位移旋轉 / JMP / Jcc / LOOP / PUSH / POP / CALL / RET | ✅ 可用，`tests/cpu_test.asm` 17 項全過（`build.ps1` 每次都會跑） |
+| 機器人內建程序 11 個（`BI_COUNT`）：Forward、TurnLeft、TurnRight、Scan、Pick、Drop、ReadInt、WriteInt、Battery、ReadLock、Unlock | ✅ 前 9 個可用；⏳ ReadLock / Unlock 還沒做 |
 | 錯誤：Collision、Stack Fault、Invalid Memory、Timeout、Wrong Output… | ✅ 會停在出錯的那塊積木 |
 | 星等判定 | ✅ |
 | 圖形介面：標題、選關、地圖、程式區、暫存器 / 旗標、記憶體、Run / Step / Step Back / 中斷點 | ✅ 可以玩 |
@@ -33,7 +39,18 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 ## 建置與執行
 
 需要：**Visual Studio 2022**，安裝「使用 C++ 的桌面開發」（裡面就有 MASM `ml.exe`）。
-raylib 和 Irvine32 已經放在專案裡（`third_party/`、`irvine/`），不用另外裝。
+raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
+
+**Irvine32 要自己準備**（課本附的函式庫，不確定能不能公開轉載，所以沒有放進 repo）。
+從上課的 lab 或 [asmirvine.com](https://asmirvine.com/) 拿到 `Irvine32.inc`、`Irvine32.lib`、`SmallWin.inc` 等檔案，用下面任一種方式放好
+（建置時依序找，找不到會直接說找不到 Irvine32）：
+
+1. 複製到專案裡的 `irvine\` 資料夾（已經被 `.gitignore` 排除，不會被提交）
+2. 放在任意資料夾，再設定環境變數 `IRVINE`（設完重開 Visual Studio）：
+   ```powershell
+   setx IRVINE D:\你的路徑\Irvine
+   ```
+3. 放在 `C:\Irvine`（不用任何設定）
 
 ### 用 Visual Studio
 1. 打開 `CodeBot.sln`
@@ -43,7 +60,7 @@ raylib 和 Irvine32 已經放在專案裡（`third_party/`、`irvine/`），不�
 
 ### 用命令列
 ```powershell
-.\build.ps1              # 建置整個方案，然後跑 CoreTest --all
+.\build.ps1              # 建置整個方案，然後跑 CPU 語意測試和 CoreTest --all（語意測試沒過就回傳失敗）
 .\build.ps1 -Release     # Release 版（沒有主控台視窗）
 .\build.ps1 -NoTest      # 只建置
 ```
@@ -106,7 +123,7 @@ CoreTest.vcxproj       測試：asm/*.asm + src/coretest.cpp（不開視窗）
 build/common.props     兩個專案共用的編譯設定（ml.exe 參數、/utf-8、/SAFESEH:NO…）
 build.ps1              命令列建置 + 測試
 build.bat              同上，給習慣命令提示字元的人（build.bat run = 建置後開遊戲）
-docs/                  企劃、分工（plan.md、分工.md）、報告資料
+docs/                  企劃（plan.md）、分工（分工.md，待定）、報告資料
 
 asm/                   ★ 組語核心（遊戲規則全部在這裡）
   core.inc             常數、STRUCT、PROTO、巨集 —— 跟 src/shared.h 是同一份契約
@@ -135,7 +152,7 @@ src/                   C++ 外殼（不做任何規則判定）
 levels/                關卡檔（格式見 levels/README.md）
 solutions/             每關的參考解答（星等目標就是用它的積木數和時脈數）
 tests/                 CPU 語意測試
-irvine/                Irvine32（從上課的 lab 複製）
+irvine/                （選用）自己複製進來的 Irvine32，不進版控
 third_party/raylib/    raylib 6.2（win32、msvc，zlib 授權）
 saves/                 玩家進度和程式（執行時產生，不進版控）
 ```
@@ -185,7 +202,7 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 
 ---
 
-## 分工對照（對應設計文件的函式分工表）
+## 設計文件和程式檔案對照（對應設計文件的函式分工表）
 
 | 設計文件 | 檔案 | 狀態 |
 |---|---|---|
@@ -267,7 +284,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 | 17 | 程式區先做成 **直接打 MASM 的文字編輯器**，拖拉積木之後再加 | 馬上可以玩、可以測；玩家寫的就是真的 MASM，跟課本一致。一行 = 一塊積木，所以之後的積木模式可以直接沿用 | `editor.cpp` |
 | 18 | Debug 版有主控台視窗、Release 沒有 | Debug 要看 F11 印出的 CPU 狀態（Irvine32 輸出）；demo 用 Release 比較乾淨 | `CodeBot.vcxproj` |
 | 19 | 保留開發用按鍵：F8 載入解答、F12 解鎖全部關卡 | demo 時可以直接示範；正式交件前可以決定要不要拿掉 | `main.cpp` |
-| 20 | Irvine32 **直接放在專案的 `irvine/`**（從上課 lab 複製），不用另外設 `IRVINE` 環境變數 | clone 下來就能建置，每個人的設定一致 | `build/common.props` 的路徑 |
+| 20 | Irvine32 **不放進 repo**，依序找專案的 `irvine/`、環境變數 `IRVINE`、`C:\Irvine` | 課本附的函式庫，不確定能不能公開轉載（repo 是公開的）；`C:\Irvine` 跟原本 `build.bat` 的預設一樣 | `build/common.props` 的 `IrvineDir` |
 | 21 | 程式 **自動存檔**（停止打字 2 秒、Run / Step、離開關卡、關視窗） | 不會因為忘記存檔弄丟程式；F8 載入解答也可以 Ctrl+Z 回到自己的程式 | `editor.cpp` 的 `AUTOSAVE_DELAY` |
 
 ---

@@ -15,6 +15,7 @@
 #include "raylib.h"
 #include <string>
 #include <vector>
+#include <deque>
 
 constexpr int SCREEN_W = 1280;
 constexpr int SCREEN_H = 800;
@@ -52,7 +53,7 @@ struct App {
     int  speed = 0;                     // 0–3 → 1x 2x 4x 8x
     float stepTimer = 0;
     bool skipBreakpointOnce = false;    // 從中斷點按 Run 時，第一步不要又停住
-    std::vector<GameState> history;     // Step Back 用：每一步執行前的整個 GameState
+    std::deque<GameState> history;      // Step Back 用：每一步執行前的整個 GameState（滿了丟最舊的，所以用 deque）
     int hintsShown = 0;
     bool showResult = false;
     bool showHints = false;             // 提示書視窗（Hint 按鈕 / F1）

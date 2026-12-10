@@ -23,6 +23,9 @@ x64/
 # 玩家進度和程式（每個人自己的）
 saves/
 
+# Irvine32：課本附的函式庫，不確定能不能公開轉載，各自放 C:\Irvine 或複製到這裡（見 README）
+irvine/
+
 # 截圖（docs/ 裡的報告用圖例外）
 *.png
 !docs/**/*.png
