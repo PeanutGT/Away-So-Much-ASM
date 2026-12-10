@@ -77,11 +77,14 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 ```powershell
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M3:40    # M3（main/follow-wall）、載入參考解答、執行 40 步後截圖
 .\bin\Debug\AwaySoMuch.exe --shot shot.png dev/adder:end   # 關卡也可以寫 id；執行到結束（會出現結算視窗）
-.\bin\Debug\AwaySoMuch.exe --shot shot.png select   # 選關畫面；title = 標題畫面；select:menu = 拉出側邊欄
+.\bin\Debug\AwaySoMuch.exe --shot shot.png map      # 世界地圖（照目前進度）；map:new = 新存檔、map:all = 全部破完、
+                                                 # map:zoom = 全部破完並縮小、map:D2 = CodeBot 站在 D2；select:menu = 拉出側邊欄；title = 標題畫面
 .\bin\Debug\AwaySoMuch.exe --shot shot.png D1:intro:2  # D1 的關卡簡報，選第 3 個新指令（其他截圖不會開簡報）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png skills     # 技能樹（照目前進度；skills:all = 假裝全部破完）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M3 --type "j"   # 打字後截補全清單（\t = Tab：清單開著就補完）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png D1:skills   # 從 D1 打開技能樹（D1:skills:detail = 打開說明）
+.\bin\Debug\AwaySoMuch.exe --shot shot.png series:dev # dev 的系列標題過場（停在標題打完的樣子）
+.\bin\Debug\AwaySoMuch.exe --shot shot.png ending:dev # dev 的破關台詞（不管有沒有破完）；opening = 開場台詞
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M1:end --type "call Forward\ncall Forward"
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
 ```
@@ -99,6 +102,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 
 | 按鍵 | 功能 |
 |---|---|
+| **世界地圖**（選關畫面） | 方向鍵 / WASD 沿銅線走到下一個節點、點節點自動走過去（再點一次 = 進關）、Enter 進關、I 重看這個系列的過場、M 縮小看全圖、Esc 回標題 |
 | F5 | Run / Pause |
 | F10 | Step（執行一塊積木） |
 | F9 | Step Back（倒退一步） |
@@ -119,6 +123,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | Ctrl+C / Ctrl+X / Ctrl+V | 複製整行 / 剪下整行 / 貼上（可以貼好幾行） |
 | 滑鼠停在地圖格子上 | 顯示座標和格子代碼（跟 `call Scan` 回傳的值一樣） |
 | Esc | 回上一頁 |
+| 過場（系列標題、破關台詞、開場） | 任意鍵或點滑鼠跳過；不按的話台詞顯示夠久會自己關掉 |
 
 ---
 
@@ -155,9 +160,10 @@ src/                   C++ 外殼（不做任何規則判定）
   editor.cpp           程式區：文字編輯器、中斷點、執行位置（之後可以加積木模式）
   briefing.cpp         關卡簡報：進關卡時顯示任務說明、新指令和範例
   skilltree.cpp        技能樹：所有指令排成一棵樹，學過的點亮（F2）
+  cutscene.cpp         過場：系列標題（intro:）、系列破關（ending:）、開場台詞
   complete.cpp         程式區的 Tab 自動補全
   reference.h/.cpp     讀 levels/reference.txt（指令說明；CoreTest 也用）
-  ui.h                 配色、按鈕、面板
+  ui.h                 配色（含系列主題 SetTheme / ResetTheme）、按鈕、面板
   names.cpp            錯誤名稱、格子名稱、契約檢查
   coretest.cpp         CoreTest 主程式
 
@@ -291,7 +297,10 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 | 21 | 程式 **自動存檔**（停止打字 2 秒、Run / Step、離開關卡、關視窗） | 不會因為忘記存檔弄丟程式；F8 載入解答也可以 Ctrl+Z 回到自己的程式 | `editor.cpp` 的 `AUTOSAVE_DELAY` |
 | 22 | **每次進關卡都打開關卡簡報**：任務說明 + 這關 `new:` 的指令，每個都有用法、說明、範例 | 玩家不知道有哪些指令可以用；頂端的任務說明太長會被截掉。範例用別的情境示範，不直接寫出那關的解法 | `briefing.cpp`、`levels/reference.txt` |
 | 24 | **技能樹只是畫面，不是另一套解鎖系統**：破關點亮那關教的指令，關卡裡打開時點亮「這關能用的」 | 關卡和解鎖照系列分支計畫不用改；指令之間的依賴本來就是「固定主幹 + 分支」，另外做花星星買技能會跟世界地圖的解鎖打架。之後的指令百科（Docs）用同一個畫面 | `skilltree.cpp`、`levels/skilltree.txt` |
-| 25 | 關卡改成 **系列**（`levels/series.txt`），關卡 id = `<系列>/<名稱>`；世界地圖做好之前，選關畫面先一個系列一排，解鎖暫時用 `after:`（主幹照順序，主幹破完三個系列同時開） | 照 docs/系列分支計畫.md 的 A、B、C、G；地圖（D）做好後解鎖改看地圖連線，其他不用改 | `src/level.cpp`、`levels/series.txt` |
+| 25 | 關卡改成 **系列**（`levels/series.txt`），關卡 id = `<系列>/<名稱>`，指令照系列開放 | 照 docs/系列分支計畫.md 的 A、B、C、G | `src/level.cpp`、`levels/series.txt` |
+| 26 | **系列配色**：關卡畫面的強調色、地圖底色、電路線跟著關卡所屬系列換（`color:` 原色 / 調暗到 20% / 35%）；主幹、標題、選關維持原本的青色和綠色電路板。格子圖示、機器人、編輯器的語法顏色、紅黃綠狀態色不換 | 一看就知道在哪個系列；圖示和語法顏色不換才不會看不清楚、也不用每個系列重新挑一組 | `ui.h` 的 `SetTheme`、`main.cpp` 的 `ApplyTheme` |
+| 27 | **過場是蓋在畫面上的一層**（`App::cut`），不是另一個 `Screen`：先切好底下的畫面（進關卡、回選關…）再打開過場，關掉後直接就是那個畫面 | 系列標題（第一次進某系列的關卡，記 `seen <系列>`）、破關台詞（系列最後一關按結算按鈕、整個系列都破了）、開場（新存檔第一次按 ENTER，記 `seen opening`）都不用記「播完要去哪」；世界地圖要重看也只要呼叫 `OpenSeriesIntro` | `cutscene.cpp` |
+| 28 | **世界地圖取代選關畫面**（`levels/map.txt`）：沿銅線**一格一格走**、一整張大地圖、不設星星門檻（計畫的預設）；解鎖看地圖連線：起點和它旁邊一開始開，其他 = 銅線連到破了的關卡（經過開放的分歧點和門） | 新增關卡只要改 `series.txt` 和 `map.txt`；`CoreTest --check` 會模擬進度，確認地圖接線跟系列順序一致（每關在前面都破了時開放、少破一關就不開放） | `mapdata.cpp`（讀檔、解鎖、找路，CoreTest 也用）、`worldmap.cpp`（畫面） |
 | 23 | 指令說明放在 **`levels/reference.txt`**，不寫死在 C++ | 改字不用重新編譯；之後的指令百科、Tab 補全（docs/編輯器輔助計畫.md）用同一份。`CoreTest --check` 保證每關 `new:` 都有說明、範例組譯得過、只用那關開放的指令 | `src/reference.cpp`、`coretest.cpp` |
 
 ---

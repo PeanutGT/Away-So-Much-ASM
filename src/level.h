@@ -49,6 +49,7 @@ struct LevelSet {
     int Find(const std::string& idOrCode) const;
     // 下一關：同系列的下一關；系列最後一關回傳 -1
     int Next(int index) const;
+    const struct WorldMap* map = nullptr;   // 世界地圖（levels/map.txt）；有的話解鎖看地圖連線
 };
 
 bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
@@ -80,9 +81,11 @@ bool LoadProgress(const std::string& path, const LevelSet& set, Progress& out, s
 // 舊的關卡編號 0–15 → 新的關卡 id（找不到回傳空字串）
 std::string OldLevelId(int number);
 bool SaveProgress(const std::string& path, const Progress& p);
-// 能不能玩（世界地圖做好之前的暫時規則）：沒有 after: 的系列前兩關一開始就開放（教學可以跳過），
-// 其他關卡 = 同系列前一關破了；系列第一關 = after: 的系列每一關都破了
+// 能不能玩：有世界地圖（set.map）就看地圖連線（mapdata.cpp）——起點和跟起點相連的關卡一開始就開放，
+// 其他關卡 = 銅線連到一個破了的關卡（中間可以經過開放的分歧點和門）。
+// 沒有地圖時（只讀關卡的工具）：同系列照順序，系列第一關 = after: 的系列全部破完
 bool IsUnlocked(const Progress& p, const LevelSet& set, int index);
+bool IsUnlockedOnMap(const struct WorldMap& m, const LevelSet& set, const Progress& p, int level);
 bool SeriesCleared(const Progress& p, const LevelSet& set, int series);
 int  TotalStars(const Progress& p, const LevelSet& set);   // 只算清單裡還有的關卡
 // 過關時更新紀錄（星星、積木數、時脈數各自取最好）

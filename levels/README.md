@@ -141,9 +141,41 @@ levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
 系列之間互相看不到：dev 開放的 `DIV`，earth 不能用，除非 earth 自己的關卡也寫在 `new:`。
 所以同一個指令可以在不同系列各寫一次 `new:`（例如 `INC` 在 U1、D1、E2 都有）。
 
+## 世界地圖 map.txt
+
+選關畫面是一張電路板地圖，用文字畫，每個字元一格：
+
+```
+start: A
+node: A main/tutorial
+node: F main/io-port
+junction: J
+node: d dev/packet-mover
+soon: 2 earth
+gate: Z user dev earth
+map:
+..............d
+..............|
+..A--B--C--D--F
+```
+
+| 字元 / key | 意思 |
+|---|---|
+| `.` 或空白 | 空的電路板，不能走 |
+| `-`、`\|`、`+` | 銅線，可以走。程式只看「上下左右有沒有相鄰的銅線或節點」，三種字元只是給人看的 |
+| `node: <字元> <關卡 id>` | 關卡節點 |
+| `junction: <字元>` | 分歧點：可以走過，不是關卡 |
+| `soon: <字元> <系列>` | 預告節點（虛線 `+`），可以走上去但不能進 |
+| `gate: <字元> <系列…>` | 門：列的系列全部破完才開 |
+| `start: <字元>` | 新存檔 CodeBot 站的位置 |
+
+- **解鎖**：起點和跟起點相連的節點一開始就開放；其他節點 = 銅線連到一個破了的關卡（中間可以經過開放的分歧點和門）。所以「照順序玩」「主幹破完三個系列同時開」都是由**怎麼接線**決定的。
+- **讀檔時檢查**（錯了在標題畫面顯示）：每個 `series.txt` 的關卡恰好在地圖上出現一次、字元沒有重複定義、每格銅線都接到節點、每個節點都能從起點走到。
+- `CoreTest --check` 另外**模擬進度**：每一關在「前面該破的都破了」時要開放、少破一關就不能開放，接錯線會告訴你是哪一關。
+
 ## 做新關卡的流程
 
-1. 在 `levels/<系列>/` 新增 `<名稱>.txt`，再把名稱加進 `series.txt` 那個系列的 `levels:`
+1. 在 `levels/<系列>/` 新增 `<名稱>.txt`，再把名稱加進 `series.txt` 那個系列的 `levels:`，然後在 `map.txt` 畫一個節點、接一段銅線、寫 `node:`
 2. `new:` 有新指令的話，在 `reference.txt` 加條目，再把名字加進 `skilltree.txt` 的某一排
 3. 在 `solutions/<系列>/<名稱>.asm` 寫參考解答
 4. `.\bin\Debug\CoreTest.exe dev/adder solutions\dev\adder.asm -v` 一步一步看（關卡也可以寫編號，例如 `D2`）

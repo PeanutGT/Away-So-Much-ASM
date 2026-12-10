@@ -14,6 +14,7 @@
 #include "level.h"
 #include "util.h"
 #include "reference.h"
+#include "worldmap.h"
 #include <set>
 #include <cstdio>
 #include <cstring>
@@ -197,19 +198,66 @@ static int CheckReference(const LevelSet& set) {
         std::string tmp;
         if (!ReadTextFile(SolutionPath(lv), tmp)) fail(lv.id, "has no reference solution " + SolutionPath(lv));
     }
-    // 5. 解鎖：跳過教學關、主幹其他關都破了的玩家，每個系列的第一關都要能開
-    {
-        Progress skip;
-        const SeriesInfo& trunk = set.series[0];
-        for (size_t k = 1; k < trunk.levels.size(); k++) skip.rec[levels[trunk.levels[k]].id].stars = 1;
-        for (auto& ser : set.series) {
-            if (ser.levels.empty() || ser.after.size() != 1 || ser.after[0] != trunk.id) continue;
-            if (!IsUnlocked(skip, set, ser.levels[0]))
-                fail(levels[ser.levels[0]].id, "stays locked for a player who skipped the tutorial and cleared the rest of " + trunk.id);
+    // 5. 解鎖：跳過教學關、主幹其他關都破了的玩家，每個系列的第一關都要能開（沒有地圖時的規則；地圖版在 6.）
+    Progress skipTutorial;
+    const SeriesInfo& trunk = set.series[0];
+    for (size_t k = 1; k < trunk.levels.size(); k++) skipTutorial.rec[levels[trunk.levels[k]].id].stars = 1;
+    std::vector<int> firstOfSeries;
+    for (auto& ser : set.series)
+        if (!ser.levels.empty() && ser.after.size() == 1 && ser.after[0] == trunk.id) firstOfSeries.push_back(ser.levels[0]);
+    for (int li : firstOfSeries)
+        if (!IsUnlocked(skipTutorial, set, li))
+            fail(levels[li].id, "stays locked for a player who skipped the tutorial and cleared the rest of " + trunk.id);
+    // 6. 世界地圖：讀得到、每關都在圖上（LoadWorldMap 會檢查），而且銅線接法跟系列順序一致：
+    //    新存檔只有起點和它旁邊開放；每一關在「它前面該破的都破了」的時候開放、在那之前不開放
+    WorldMap wm;
+    if (!LoadWorldMap("levels/map.txt", set, wm, err)) fail("levels/map.txt", err);
+    else {
+        auto openList = [&](const Progress& pr) {
+            std::string out;
+            for (int i = 0; i < (int)levels.size(); i++) if (IsUnlockedOnMap(wm, set, pr, i)) out += " " + levels[i].code;
+            return out;
+        };
+        Progress fresh;
+        std::printf("  map: new save opens%s\n", openList(fresh).c_str());
+        for (int li : firstOfSeries)
+            if (!IsUnlockedOnMap(wm, set, skipTutorial, li))
+                fail(levels[li].id, "stays locked on the map for a player who skipped the tutorial and cleared the rest of " + trunk.id);
+        for (int i = 0; i < (int)levels.size(); i++) {
+            const LevelInfo& lv = levels[i];
+            const SeriesInfo& ser = set.series[lv.series];
+            // 前面該破的：前置系列的每一關 + 同系列前面的關卡
+            Progress pr;
+            std::set<int> pre;
+            std::vector<int> todo;
+            for (auto& af : ser.after) for (int k = 0; k < (int)set.series.size(); k++) if (set.series[k].id == af) todo.push_back(k);
+            while (!todo.empty()) {
+                int k = todo.back(); todo.pop_back();
+                if (!pre.insert(k).second) continue;
+                for (auto& af : set.series[k].after) for (int j = 0; j < (int)set.series.size(); j++) if (set.series[j].id == af) todo.push_back(j);
+            }
+            for (int k : pre) for (int li : set.series[k].levels) pr.rec[levels[li].id].stars = 1;
+            for (int k = 0; k < lv.inSeries; k++) pr.rec[levels[ser.levels[k]].id].stars = 1;
+            if (!IsUnlockedOnMap(wm, set, pr, i))
+                fail(lv.id, "is still locked on the map after everything before it is cleared (check the copper lines in levels/map.txt)");
+            // 少破一關（同系列前一關，或前置系列的最後一關）就不該開放；起點和它旁邊的除外
+            bool besideStart = false;
+            for (int e : wm.nodes[wm.start].edges)
+                if (wm.edges[e].a == wm.levelNode[i] || wm.edges[e].b == wm.levelNode[i]) besideStart = true;
+            if (wm.levelNode[i] == wm.start || besideStart) continue;
+            int skip = lv.inSeries > 0 ? ser.levels[lv.inSeries - 1] : -1;
+            if (skip < 0 && !pre.empty()) {
+                for (int k : pre) if (!set.series[k].levels.empty() && set.series[k].after.empty()) skip = set.series[k].levels.back();
+            }
+            if (skip >= 0) {
+                pr.rec[levels[skip].id].stars = 0;
+                if (IsUnlockedOnMap(wm, set, pr, i))
+                    fail(lv.id, "opens on the map before " + levels[skip].id + " is cleared (check the copper lines in levels/map.txt)");
+            }
         }
     }
-    std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; %d problem(s)\n",
-                (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), problems);
+    std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; %d problem(s)\n",
+                (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), (int)wm.nodes.size(), problems);
     return problems ? 1 : 0;
 }
 
