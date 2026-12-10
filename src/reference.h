@@ -33,6 +33,24 @@ std::string RefKey(const std::string& name);
 // 讀 levels/reference.txt；失敗時 err 有英文訊息（含行號）
 bool LoadReference(const std::string& path, Reference& out, std::string& err);
 
+// ---------------------------------------------------------------- 技能樹
+// levels/skilltree.txt：每個指令放在樹的哪裡（說明還是在 reference.txt）
+struct SkillBranch {
+    std::string title;                  // 分支標題（英文）；主幹是空字串
+    unsigned color = 0;                 // 0xRRGGBB
+    std::vector<std::string> names;     // reference.txt 的名稱（照條目的寫法）
+    int line = 0;
+};
+struct SkillTree {
+    SkillBranch trunk;                  // 最上面一排
+    std::vector<SkillBranch> branches;  // 主幹下面一欄一欄
+};
+constexpr int SKILL_MAX_TRUNK = 11;     // 一排放得下的數量（畫面寬 1280）
+constexpr int SKILL_MAX_BRANCHES = 11;  // 欄數上限；每欄的長度不限（太長會捲動）
+
+// 讀 levels/skilltree.txt；名稱一定要在 ref 裡找得到、不能重複
+bool LoadSkillTree(const std::string& path, const Reference& ref, SkillTree& out, std::string& err);
+
 // 把範例變成可以組譯的程式：片段（沒有 PROC）會包進 main PROC … main ENDP
 // lineOffset = 範例第 1 行在程式裡的前面多了幾行（包起來時是 1）
 std::string ExampleProgram(const RefEntry& e, int* lineOffset = nullptr);

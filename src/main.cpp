@@ -151,6 +151,7 @@ void EnterLevel(App& a, int index) {
     a.speed = 0;
     a.showHints = false;
     a.showBrief = false;
+    a.showSkills = false;
     LoadProgramFile(a, SavePath(a.levels[index].number), true);
     OpenBriefing(a);                    // 任務說明 + 這關的新指令和範例
 }
@@ -181,6 +182,7 @@ static void UpdateLevel(App& a) {
     if (IsKeyPressed(KEY_F8)) LoadProgramFile(a, SolutionPath(a.levels[a.cur].number), false);
     if (IsKeyPressed(KEY_F11)) { std::fflush(stdout); Core_DumpState(); }
     if (IsKeyPressed(KEY_F1)) OpenHints(a);
+    if (IsKeyPressed(KEY_F2)) OpenSkillTree(a, true);
 
     // ---- Run：依速度每秒執行固定步數，遇到中斷點停下 ----
     if (a.running) {
@@ -236,6 +238,7 @@ static void DrawControls(App& a) {
     if (btn(speed, 56)) a.speed = (a.speed + 1) % 4;
     if (btn("Intro", 70)) OpenBriefing(a);
     if (btn("Hint", 70)) OpenHints(a);
+    if (btn("Skills", 76)) OpenSkillTree(a, true);
     if (btn("Menu", 70)) { SaveIfDirty(a); a.screen = Screen::LevelSelect; a.running = false; }
 
     // 訊息
@@ -354,6 +357,7 @@ static void DrawResult(App& a) {
 }
 
 static void DrawLevel(App& a) {
+    if (a.showSkills) { DrawSkillTree(a); return; }
     DrawTopBar(a);
     DrawMapPanel(a, RECT_MAP);
     ProgramPanel(a, RECT_PROGRAM);
@@ -385,7 +389,74 @@ static void DrawTitle(App& a) {
     if (IsKeyPressed(KEY_ENTER) || IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) a.screen = Screen::LevelSelect;
 }
 
+// ============================================================================
+//  側邊欄：選關畫面左上角的三條槓（或 Tab）打開，從左邊滑出來
+//  要加新功能：寫一個 void MenuXxx(App&)，在 SIDE_ITEMS 加一行就好
+// ============================================================================
+struct SideItem { const char* label; const char* key; void (*run)(App&); };
+static void MenuSkillTree(App& a) { OpenSkillTree(a, false); }
+static void MenuTitle(App& a) { a.screen = Screen::Title; }
+static const SideItem SIDE_ITEMS[] = {
+    { "Skill Tree",   "F2",  MenuSkillTree },
+    { "Title Screen", "",    MenuTitle },
+};
+constexpr float SIDE_W = 320;
+constexpr Rectangle HAMBURGER = { 20, 20, 48, 42 };
+
+static void CloseSideMenu(App& a) { a.sideMenu = false; }
+
+// 三條槓按鈕；按下去回傳 true
+static bool Hamburger(bool open) {
+    bool hover = ui::Hover(HAMBURGER);
+    Color c = hover || open ? ui::ACCENT : ui::TEXT;
+    if (hover) DrawRectangleRec(HAMBURGER, ui::PANEL_HI);
+    for (int i = 0; i < 3; i++)
+        DrawRectangle((int)HAMBURGER.x + 10, (int)HAMBURGER.y + 10 + i * 10, 28, 4, c);
+    return hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+}
+
+// 畫側邊欄並處理它的輸入；回傳 true = 側邊欄擋住了選關畫面的滑鼠
+static bool DrawSideMenu(App& a) {
+    // 動畫：往目標慢慢靠近，畫的位置用 ease-out（一開始快、最後慢下來）
+    float target = a.sideMenu ? 1.0f : 0.0f, dt = GetFrameTime();
+    float step = dt / 0.18f;                                    // 0.18 秒拉完
+    a.sideMenuT = a.sideMenuT < target ? std::fmin(target, a.sideMenuT + step) : std::fmax(target, a.sideMenuT - step);
+    float t = a.sideMenuT, e = 1 - (1 - t) * (1 - t) * (1 - t);
+    if (t > 0) {
+        DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.5f * e));
+        float x = -SIDE_W * (1 - e);
+        DrawRectangle((int)x, 0, (int)SIDE_W, SCREEN_H, ui::PANEL);
+        DrawRectangle((int)(x + SIDE_W) - 2, 0, 2, SCREEN_H, ui::ACCENT);
+        DrawText("MENU", (int)x + 84, 30, 30, ui::ACCENT);
+        float y = 96;
+        for (const auto& it : SIDE_ITEMS) {
+            Rectangle r = { x + 16, y, SIDE_W - 32, 50 };
+            bool hover = a.sideMenu && ui::Hover(r);
+            DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::BG);
+            DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
+            DrawText(it.label, (int)r.x + 16, (int)r.y + 15, ui::FONT, ui::TEXT);
+            if (it.key[0]) DrawText(it.key, (int)(r.x + r.width - 16 - MeasureText(it.key, ui::FONT)), (int)r.y + 15, ui::FONT, ui::DIM);
+            if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+                CloseSideMenu(a);
+                a.sideMenuT = 0;                                // 換畫面了，回來時是收起來的
+                it.run(a);
+                return true;
+            }
+            y += 60;
+        }
+        DrawText("More coming soon", (int)x + 32, (int)y + 10, ui::FONT, ui::DIM);
+    }
+    if (Hamburger(a.sideMenu)) { a.sideMenu = !a.sideMenu; return true; }
+    if (!a.sideMenu) return t > 0;
+    // 點側邊欄外面、Esc、Tab：收起來
+    if ((IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && GetMouseX() > SIDE_W) ||
+        IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_TAB)) CloseSideMenu(a);
+    return true;
+}
+
 static void DrawLevelSelect(App& a) {
+    if (a.showSkills) { DrawSkillTree(a); return; }
+    bool menuBlocks = a.sideMenu || a.sideMenuT > 0;           // 側邊欄開著：關卡卡片不接受點擊
     ui::TextCentered("SELECT LEVEL", SCREEN_W / 2, 60, 40, ui::ACCENT);
     for (int i = 0; i < LEVEL_COUNT && i < (int)a.levels.size(); i++) {
         // 一排 6 張、每張 180×125：16 關排三排，最後一排結束在 y = 535，不會蓋到下面的星星總數
@@ -393,7 +464,7 @@ static void DrawLevelSelect(App& a) {
         float x = 50 + (i % 6) * (w + 20), y = 140 + (i / 6) * (h + 10);
         Rectangle r = { x, y, w, h };
         bool open = IsUnlocked(a.progress, i);
-        bool hover = open && ui::Hover(r);
+        bool hover = open && !menuBlocks && ui::Hover(r);
         DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::PANEL);
         DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
         char num[8];
@@ -431,7 +502,12 @@ static void DrawLevelSelect(App& a) {
     char total[64];
     std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress), LEVEL_COUNT * 3);
     ui::TextCentered(total, SCREEN_W / 2, 640, 30, ui::C_YELLOW);
-    ui::TextCentered("Esc: title    F12: unlock all levels (dev)", SCREEN_W / 2, 700, ui::FONT, ui::DIM);
+    ui::TextCentered("Tab: menu    F2: skill tree    Esc: title    F12: unlock all levels (dev)", SCREEN_W / 2, 700, ui::FONT, ui::DIM);
+    bool wasOpen = a.sideMenu;
+    DrawSideMenu(a);                                            // 最後畫：蓋在卡片上面
+    if (wasOpen || a.screen != Screen::LevelSelect || a.showSkills) return;   // 側邊欄自己處理了按鍵
+    if (IsKeyPressed(KEY_TAB)) { a.sideMenu = true; return; }
+    if (IsKeyPressed(KEY_F2)) { OpenSkillTree(a, false); return; }
     if (IsKeyPressed(KEY_F12)) a.progress.unlockAll = !a.progress.unlockAll;
     if (IsKeyPressed(KEY_ESCAPE)) a.screen = Screen::Title;
 }
@@ -449,12 +525,14 @@ static void DrawEnding(App& a) {
 // ============================================================================
 //  截圖模式（開發／寫報告用）
 //    AwaySoMuch.exe --shot out.png title          標題畫面
-//    AwaySoMuch.exe --shot out.png select         選關畫面
+//    AwaySoMuch.exe --shot out.png select         選關畫面（select:menu = 拉出側邊欄）
 //    AwaySoMuch.exe --shot out.png 3              第 3 關，載入 solutions/level03.asm
 //    AwaySoMuch.exe --shot out.png 3:20           同上，先執行 20 步
 //    AwaySoMuch.exe --shot out.png 3:end          同上，一路執行到結束（會出現結算視窗）
 //    AwaySoMuch.exe --shot out.png 0:hints        第 0 關（教學），打開提示書並翻開全部提示
 //    AwaySoMuch.exe --shot out.png 5:intro        第 5 關的關卡簡報（5:intro:3 = 選第 4 個新指令）
+//    AwaySoMuch.exe --shot out.png skills         技能樹（照目前進度；skills:all = 假裝全部破完）
+//    AwaySoMuch.exe --shot out.png 5:skills       從第 5 關打開技能樹（5:skills:detail = 打開選中指令的說明）
 //    AwaySoMuch.exe --shot out.png 1 --type "call Forward\n"
 //                                              從預設程式開始，模擬在編輯器打字（\n = Enter、\b = Backspace）
 //  畫幾幀之後把畫面存成 PNG 就結束程式。截圖模式不會寫入任何存檔。
@@ -483,6 +561,13 @@ static void SetupShot(App& a, const ShotMode& s) {
     if (s.what == "title") return;
     a.screen = Screen::LevelSelect;
     if (s.what == "select") return;
+    if (s.what == "select:menu") { a.sideMenu = true; a.sideMenuT = 1; return; }
+    if (s.what.rfind("skills", 0) == 0) {   // skills = 照目前進度；skills:all = 假裝全部破完
+        a.progress.unlockAll = false;       // 照真的進度顯示哪些「下一步可以學」
+        if (s.what == "skills:all") for (auto& r : a.progress.rec) r.stars = 3;
+        OpenSkillTree(a, false);
+        return;
+    }
     int level = std::atoi(s.what.c_str());
     if (level < 0 || level >= (int)a.levels.size()) return;
     EnterLevel(a, level);
@@ -500,6 +585,11 @@ static void SetupShot(App& a, const ShotMode& s) {
     if (steps.rfind("intro", 0) == 0) {     // intro 或 intro:N
         OpenBriefing(a);
         if (steps.size() > 6) a.briefSel = std::atoi(steps.c_str() + 6);
+        return;
+    }
+    if (steps.rfind("skills", 0) == 0) {    // skills 或 skills:detail（打開選中指令的說明）
+        OpenSkillTree(a, true);
+        a.skillDetail = steps == "skills:detail";
         return;
     }
     if (steps == "hints") {                 // 打開提示書，全部提示都翻開
@@ -538,6 +628,8 @@ int main(int argc, char** argv) {
     std::string err;
     if (a.fatal.empty() && !LoadAllLevels("levels", a.levels, err)) a.fatal = err;
     if (!LoadReference("levels/reference.txt", a.ref, err)) a.refError = err;
+    if (!a.refError.empty()) a.treeError = a.refError;
+    else if (!LoadSkillTree("levels/skilltree.txt", a.ref, a.tree, err)) a.treeError = err;
     LoadProgress(PROGRESS_PATH, a.progress);
 
     SetTraceLogLevel(LOG_WARNING);          // 主控台只留警告，F11 的 CPU 狀態才看得清楚
@@ -550,6 +642,8 @@ int main(int argc, char** argv) {
     while (!WindowShouldClose()) {
         if (shot.on) {
             // 截圖模式不處理輸入
+        } else if (a.screen == Screen::Level && a.showSkills) {
+            // 技能樹開著：按鍵交給 DrawSkillTree
         } else if (a.screen == Screen::Level && (a.showHints || a.showBrief) && !a.showResult) {
             // 提示書或關卡簡報開著：按鍵交給 DrawHintBook / DrawBriefing（Esc 關閉）
         } else if (a.screen == Screen::Level && !a.showResult) UpdateLevel(a);

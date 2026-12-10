@@ -4,6 +4,8 @@
 //    main.cpp    主迴圈、畫面切換、Run / Step / Step Back / Reset 的控制邏輯
 //    render.cpp  地圖、暫存器面板、記憶體面板（DrawMap / DrawPanels）
 //    editor.cpp  程式區：文字編輯器、中斷點、執行位置；之後可以加拖曳積木（BlockEditor）
+//    briefing.cpp  進關卡時的關卡簡報
+//    skilltree.cpp 技能樹（所有指令排成一棵樹，學過的點亮）
 //    ui.h        按鈕、面板、配色
 //
 //  注意：raylib.h 不能跟 windows.h 一起 include。
@@ -43,6 +45,8 @@ struct App {
     std::vector<LevelInfo> levels;
     Reference ref;                      // levels/reference.txt（關卡簡報的指令說明和範例）
     std::string refError;               // 讀不到就留著錯誤訊息，簡報裡顯示，遊戲照常玩
+    SkillTree tree;                     // levels/skilltree.txt（技能樹的排法）
+    std::string treeError;
     Progress progress;
     std::string fatal;                  // 啟動就失敗（契約不一致、關卡檔壞掉）
     bool noSave = false;                // 截圖模式：過關不寫存檔
@@ -62,6 +66,15 @@ struct App {
     bool showHints = false;             // 提示書視窗（Hint 按鈕 / F1）
     bool showBrief = false;             // 關卡簡報（進關卡時自動打開、Intro 按鈕）
     int briefSel = 0;                   // 簡報裡選中第幾個新指令
+    // ---- 技能樹（skilltree.cpp）：選關畫面和關卡畫面都能打開（F2）----
+    bool showSkills = false;
+    bool skillFromLevel = false;        // 從關卡打開：點亮 = 這關能用
+    bool skillDetail = false;           // 選中指令的完整說明和範例
+    std::string skillSel;               // 選中的指令名稱
+    float skillScroll = 0;
+    // ---- 選關畫面的側邊欄（左上角三條槓）----
+    bool sideMenu = false;
+    float sideMenuT = 0;                // 0 = 收起來、1 = 完全拉出（動畫用）
     std::string message;                // 控制列右邊的訊息
     bool messageError = false;
     int progScroll = 0;                 // 程式區捲到第幾行
@@ -108,3 +121,7 @@ void DrawAsmLine(const std::string& s, float x, float y);   // 一行組語，�
 // briefing.cpp
 void OpenBriefing(App& a);              // 關卡簡報：任務說明 + 這關新開放的指令和範例
 void DrawBriefing(App& a);              // 畫簡報並處理它的按鍵（開著時鍵盤交給它）
+void DrawRefEntry(const RefEntry& e, int x, int y, int w, int bottom);   // 一個指令的用法、說明、範例（技能樹也用）
+// skilltree.cpp
+void OpenSkillTree(App& a, bool fromLevel);
+void DrawSkillTree(App& a);             // 畫技能樹並處理它的按鍵（開著時鍵盤交給它）
