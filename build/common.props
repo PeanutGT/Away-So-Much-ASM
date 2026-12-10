@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  CodeBot 和 CoreTest 共用的建置設定。
+  - 一律 32 位元 (Win32)，跟課本 / Irvine32 一樣
+  - C++ 用 /MD（跟 raylib.lib 一樣），Debug 也不用 debug CRT，避免連結衝突
+  - Irvine32.lib 沒有 SAFESEH 資訊，所以要 /SAFESEH:NO（lab 也是這樣設）
+  - Irvine32 不放進 repo（課本附的函式庫，不確定能不能公開轉載）。依序找：
+      1. 專案裡的 irvine\（自己複製進來，.gitignore 已排除）
+      2. 環境變數 IRVINE（例如 setx IRVINE C:\Irvine）
+      3. C:\Irvine
+  - 路徑一律用「相對於專案資料夾」的寫法，讓 ml.exe 的命令列只有英文字元
+    （專案資料夾路徑有中文也沒關係）。所以 .vcxproj 必須放在專案根目錄。
+-->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <OutDir>bin\$(Configuration)\</OutDir>
+    <IntDir>obj\$(ProjectName)\$(Configuration)\</IntDir>
+    <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
+  </PropertyGroup>
+  <PropertyGroup>
+    <IrvineDir Condition="'$(IrvineDir)'=='' and Exists('$(MSBuildProjectDirectory)\irvine\Irvine32.inc')">irvine</IrvineDir>
+    <IrvineDir Condition="'$(IrvineDir)'=='' and '$(IRVINE)'!=''">$(IRVINE)</IrvineDir>
+    <IrvineDir Condition="'$(IrvineDir)'==''">C:\Irvine</IrvineDir>
+    <!-- 去掉結尾的 \：/I"C:\Irvine\" 的 \" 會被命令列當成跳脫的引號 -->
+    <IrvineDir Condition="HasTrailingSlash('$(IrvineDir)')">$(IrvineDir.Substring(0, $([MSBuild]::Subtract($(IrvineDir.Length), 1))))</IrvineDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>true</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>src;third_party\raylib\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <!-- .asm 用跟 lab 一樣的 CustomBuild 呼叫 ml.exe（VS 內建的 MASM 任務在「系統語系 = UTF-8」的電腦上會壞） -->
+    <CustomBuild>
+      <Command>ml.exe /c /nologo /Zi /W3 /I"$(IrvineDir)" /Iasm /Fo"$(IntDir)%(Filename).obj" "%(Identity)"</Command>
+      <Message>Assembling %(Filename)%(Extension)</Message>
+      <Outputs>$(IntDir)%(Filename).obj</Outputs>
+      <AdditionalInputs>asm\core.inc;%(AdditionalInputs)</AdditionalInputs>
+      <LinkObjects>true</LinkObjects>
+    </CustomBuild>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <ImageHasSafeExceptionHandlers>false</ImageHasSafeExceptionHandlers>
+      <AdditionalLibraryDirectories>$(IrvineDir);third_party\raylib\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>Irvine32.lib;kernel32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
+    <ClCompile>
+      <Optimization>Disabled</Optimization>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <ClCompile>
+      <Optimization>MaxSpeed</Optimization>
+      <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <!-- 找不到 Irvine32 就直接講清楚，不要讓 ml.exe 報一堆看不懂的錯 -->
+  <Target Name="CheckIrvine" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(IrvineDir)\Irvine32.inc') or !Exists('$(IrvineDir)\Irvine32.lib')"
+           Text="Irvine32 not found in '$(IrvineDir)'. Put Irvine32.inc / Irvine32.lib (from the course lab or asmirvine.com) in C:\Irvine, or set the IRVINE environment variable, or copy them into the project's irvine\ folder. See README." />
+  </Target>
+</Project>

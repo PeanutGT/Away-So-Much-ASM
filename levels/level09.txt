@@ -1,0 +1,23 @@
+# CodeBot level 9
+title: Reverse
+text: Read the numbers, then write them in reverse order. Jump pointers (O) teleport you to their partner.
+goal: output
+dir: right
+stars: 16 80          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 3 1 4 1 5
+output: 5 1 4 1 3
+new: PUSH POP
+hint: The stack is last-in, first-out: PUSH while reading, POP while writing.
+hint: LOOP uses CX, so save the count somewhere else while you walk.
+map:
+################
+################
+##@I..O#########
+################
+######O..U######
+################
+################
+################
+################
+################

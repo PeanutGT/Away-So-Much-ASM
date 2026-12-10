@@ -1,0 +1,99 @@
+// =============================================================================
+//  game.h — 遊戲本體（raylib）的共用狀態與各模組的入口
+//
+//    main.cpp    主迴圈、畫面切換、Run / Step / Step Back / Reset 的控制邏輯
+//    render.cpp  地圖、暫存器面板、記憶體面板（DrawMap / DrawPanels）
+//    editor.cpp  程式區：文字編輯器、中斷點、執行位置；之後可以加拖曳積木（BlockEditor）
+//    ui.h        按鈕、面板、配色
+//
+//  注意：raylib.h 不能跟 windows.h 一起 include。
+// =============================================================================
+#pragma once
+#include "shared.h"
+#include "program.h"
+#include "level.h"
+#include "raylib.h"
+#include <string>
+#include <vector>
+#include <deque>
+
+constexpr int SCREEN_W = 1280;
+constexpr int SCREEN_H = 800;
+
+// 關卡畫面的配置（左上地圖、右上程式、左下暫存器、右下記憶體、最下面按鈕）
+constexpr Rectangle RECT_TOPBAR   = {   0,   0, 1280,  44 };
+constexpr Rectangle RECT_MAP      = {  16,  52,  704, 440 };
+constexpr Rectangle RECT_PROGRAM  = { 736,  52,  528, 440 };
+constexpr Rectangle RECT_REGS     = {  16, 504,  704, 228 };
+constexpr Rectangle RECT_MEMORY   = { 736, 504,  528, 228 };
+constexpr Rectangle RECT_CONTROLS = {  16, 742, 1248,  46 };
+
+enum class Screen { Title, LevelSelect, Level, Ending };
+
+// 編輯器的 undo 快照
+struct EditSnap {
+    std::vector<std::string> src;
+    std::vector<char> brk;
+    int line = 0, col = 0;
+};
+
+struct App {
+    Screen screen = Screen::Title;
+    std::vector<LevelInfo> levels;
+    Progress progress;
+    std::string fatal;                  // 啟動就失敗（契約不一致、關卡檔壞掉）
+    bool noSave = false;                // 截圖模式：過關不寫存檔
+
+    // ---- 目前關卡 ----
+    int cur = 0;                        // 0–9
+    Program prog;
+    std::string progSource;             // 程式是從哪個檔案讀的（顯示用）
+    bool prepared = false;              // 已經組譯成功並 Reset
+    bool running = false;               // Run 中
+    int  speed = 0;                     // 0–3 → 1x 2x 4x 8x
+    float stepTimer = 0;
+    bool skipBreakpointOnce = false;    // 從中斷點按 Run 時，第一步不要又停住
+    std::deque<GameState> history;      // Step Back 用：每一步執行前的整個 GameState（滿了丟最舊的，所以用 deque）
+    int hintsShown = 0;
+    bool showResult = false;
+    std::string message;                // 控制列右邊的訊息
+    bool messageError = false;
+    int progScroll = 0;                 // 程式區捲到第幾行
+    int memScroll = 0;                  // 記憶體視窗捲到第幾列
+
+    // ---- 程式編輯器（editor.cpp）----
+    // src 是唯一的「正本」：每次修改後重新切成 prog（ReparseProgram），執行前再 BuildProgram。
+    std::vector<std::string> src;       // 程式原始碼，一行一個字串
+    std::vector<char> srcBreak;         // 每一行有沒有中斷點（跟著 src 一起插入 / 刪除）
+    int curLine = 0, curCol = 0;        // 游標（curCol 是 byte 位置，會停在 UTF-8 字元的邊界）
+    int goalCol = 0;                    // 上下移動時想回到的欄
+    bool dirty = false;                 // 改過還沒存檔
+    double editTime = 0;                // 最後一次修改或移動游標的時間（自動存檔、游標閃爍）
+    bool scrollToCursor = false;
+    std::vector<EditSnap> undo, redo;
+    int lastEdit = 0, lastEditLine = -1;  // 連續打字合併成一次 undo
+};
+
+// main.cpp
+void SetMessage(App& a, const std::string& msg, bool error = false);
+void EnterLevel(App& a, int index);
+bool PrepareProgram(App& a);            // Build + CheckAllowed + Upload(Core_Assemble) + Core_Reset
+void StepOnce(App& a);
+void StepBack(App& a);
+void ResetRun(App& a);
+void ProgramChanged(App& a);            // 程式被改了：停止執行、地圖回到初始狀態
+
+// render.cpp
+void DrawMapPanel(const App& a, Rectangle r);
+void DrawRegisterPanel(const App& a, Rectangle r);
+void DrawMemoryPanel(App& a, Rectangle r);
+
+// editor.cpp
+void SetProgramText(App& a, const std::string& text, bool undoable = false);  // 換掉整個程式（讀檔、F8）
+void ReparseProgram(App& a);            // src → prog：重新切積木、套上中斷點
+void EditorKeyboard(App& a);            // 每幀：打字、方向鍵、Ctrl 快捷鍵
+void EditorTypeScript(App& a, const std::string& keys);  // 截圖模式用：模擬打字（\n = Enter，\b = Backspace）
+void SaveProgram(App& a);               // 寫 saves/levelNN.asm
+void SaveIfDirty(App& a);
+void EditorAutosave(App& a);            // 停止打字 2 秒後自動存檔
+void ProgramPanel(App& a, Rectangle r);

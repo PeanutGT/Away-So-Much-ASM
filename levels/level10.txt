@@ -1,0 +1,23 @@
+# CodeBot level 10  —  DRAFT: map and numbers still to be designed
+title: Dark Core
+text: The map is hidden and your battery is limited. Find the CPU socket.
+goal: exit
+dir: right
+stars: 30 600          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+battery: 40
+flags: hidden
+new: PROC RET Battery
+hint: Write a PROC that scans and decides, then call it in a loop.
+hint: call Battery puts the remaining charge into AX.
+map:
+################
+#@.....#.......#
+#.####.#.#####.#
+#.#....#.#...#.#
+#.#.####.#.#.#.#
+#.#......#.#...#
+#.########.###.#
+#..........#..E#
+################
+################

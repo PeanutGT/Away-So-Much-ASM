@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{A22F6AA2-EFEE-43F1-9787-A88234D98D86}</ProjectGuid>
+    <RootNamespace>CodeBot</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="build\common.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <Link>
+      <AdditionalDependencies>raylib.lib;winmm.lib;gdi32.lib;opengl32.lib;shell32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <!-- 4099：官方 raylib.lib 沒附 .pdb，不影響 -->
+      <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
+    </Link>
+  </ItemDefinitionGroup>
+  <!-- Release 不開主控台視窗；Debug 留著，看得到 F11 的 Core_DumpState 輸出 -->
+  <ItemDefinitionGroup Condition="'$(Configuration)'=='Release'">
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
+    </Link>
+  </ItemDefinitionGroup>
+  <!-- 組語核心（新增 .asm 檔時，CoreTest.vcxproj 也要加） -->
+  <ItemGroup>
+    <CustomBuild Include="asm\state.asm" />
+    <CustomBuild Include="asm\cpu.asm" />
+    <CustomBuild Include="asm\exec_data.asm" />
+    <CustomBuild Include="asm\exec_alu.asm" />
+    <CustomBuild Include="asm\exec_flow.asm" />
+    <CustomBuild Include="asm\assemble.asm" />
+    <CustomBuild Include="asm\robot.asm" />
+    <CustomBuild Include="asm\world.asm" />
+    <CustomBuild Include="asm\goal.asm" />
+    <CustomBuild Include="asm\debug.asm" />
+    <None Include="asm\core.inc" />
+  </ItemGroup>
+  <!-- C++ 外殼 -->
+  <ItemGroup>
+    <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\render.cpp" />
+    <ClCompile Include="src\editor.cpp" />
+    <ClCompile Include="src\program.cpp" />
+    <ClCompile Include="src\level.cpp" />
+    <ClCompile Include="src\names.cpp" />
+    <ClCompile Include="src\paths.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\shared.h" />
+    <ClInclude Include="src\game.h" />
+    <ClInclude Include="src\ui.h" />
+    <ClInclude Include="src\program.h" />
+    <ClInclude Include="src\level.h" />
+    <ClInclude Include="src\util.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" />
+    <None Include="docs\分工.md" />
+    <None Include="docs\plan.md" />
+    <None Include="levels\README.md" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

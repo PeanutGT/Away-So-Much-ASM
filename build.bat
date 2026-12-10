@@ -1,11 +1,14 @@
 @echo off
+REM 建置整個方案並跑 CoreTest（實際工作在 build.ps1）
+REM   build.bat            Debug 建置 + CoreTest --all
+REM   build.bat run        建置後直接開遊戲
+REM   build.bat -Release   Release 建置
+REM 一般的命令提示字元就可以執行，不需要 Developer Command Prompt。
 setlocal
-REM 在 "x86 Native Tools Command Prompt for VS" 中執行
-if "%IRVINE%"=="" set IRVINE=C:\Irvine
-if not exist build mkdir build
-
-ml /nologo /c /coff /Zi /I"%IRVINE%" /Fo"build\\" src\*.asm || exit /b 1
-link /nologo /DEBUG /SUBSYSTEM:CONSOLE /LIBPATH:"%IRVINE%" /OUT:build\main.exe build\*.obj Irvine32.lib kernel32.lib user32.lib || exit /b 1
-
-echo Build OK: build\main.exe
-if /i "%1"=="run" build\main.exe
+cd /d "%~dp0"
+if /i "%1"=="run" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 -NoTest || exit /b 1
+    start "" bin\Debug\CodeBot.exe
+    exit /b 0
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 %*

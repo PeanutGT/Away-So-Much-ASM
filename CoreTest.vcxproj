@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <ProjectGuid>{3455172F-0B8D-410A-8A2E-D8FE3AD58AB9}</ProjectGuid>
+    <RootNamespace>CoreTest</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>MultiByte</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="build\common.props" />
+  </ImportGroup>
+  <PropertyGroup>
+    <LocalDebuggerCommandArguments>--all</LocalDebuggerCommandArguments>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <!-- 組語核心（新增 .asm 檔時，CodeBot.vcxproj 也要加） -->
+  <ItemGroup>
+    <CustomBuild Include="asm\state.asm" />
+    <CustomBuild Include="asm\cpu.asm" />
+    <CustomBuild Include="asm\exec_data.asm" />
+    <CustomBuild Include="asm\exec_alu.asm" />
+    <CustomBuild Include="asm\exec_flow.asm" />
+    <CustomBuild Include="asm\assemble.asm" />
+    <CustomBuild Include="asm\robot.asm" />
+    <CustomBuild Include="asm\world.asm" />
+    <CustomBuild Include="asm\goal.asm" />
+    <CustomBuild Include="asm\debug.asm" />
+    <None Include="asm\core.inc" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\coretest.cpp" />
+    <ClCompile Include="src\program.cpp" />
+    <ClCompile Include="src\level.cpp" />
+    <ClCompile Include="src\names.cpp" />
+    <ClCompile Include="src\paths.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\shared.h" />
+    <ClInclude Include="src\program.h" />
+    <ClInclude Include="src\level.h" />
+    <ClInclude Include="src\util.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

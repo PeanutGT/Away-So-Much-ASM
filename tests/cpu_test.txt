@@ -1,0 +1,18 @@
+# CPU 語意測試：機器人站上輸出台，每個 WriteInt 都要等於下面的 output
+title: CPU semantics test
+text: Every WriteInt must match the expected output list.
+goal: output
+dir: right
+new: all
+output: 30 70 3 1 2 3 29932 17 123 14 258 -4 1 7 -1 6 255
+map:
+@U##############
+################
+################
+################
+################
+################
+################
+################
+################
+################

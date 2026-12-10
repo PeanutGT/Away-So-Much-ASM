@@ -1,0 +1,22 @@
+# CodeBot level 2
+title: Long Bus
+text: Cross the 15-tile bus to the CPU socket using at most 6 blocks.
+goal: exit
+dir: right
+stars: 4 32          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+maxblocks: 6
+new: MOV LOOP
+hint: LOOP decrements CX and jumps back while CX is not zero.
+hint: mov cx, 15 / again: / call Forward / loop again / exit
+map:
+################
+################
+################
+################
+@..............E
+################
+################
+################
+################
+################

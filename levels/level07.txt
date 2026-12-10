@@ -1,0 +1,21 @@
+# CodeBot level 7  —  DRAFT: map and numbers still to be designed
+title: Firewall
+text: Step on the jumper switch (W) to open the gate (D), and avoid the virus.
+goal: exit
+dir: right
+stars: 30 300          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+new: TEST LOOPZ LOOPNZ
+hint: The virus moves one tile every 2 clocks.
+hint: Every block costs 1 clock, so you can wait with a small loop.
+map:
+################
+#@...W.....D..E#
+#.#########.####
+#.........X.####
+################
+################
+################
+################
+################
+################
