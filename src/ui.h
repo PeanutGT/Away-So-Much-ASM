@@ -2,6 +2,8 @@
 #pragma once
 #include "raylib.h"
 #include <cmath>
+#include <string>
+#include <vector>
 
 namespace ui {
 
@@ -51,6 +53,26 @@ inline bool Button(Rectangle r, const char* label, bool enabled = true, bool act
 
 inline void TextCentered(const char* text, int cx, int y, int size, Color c) {
     DrawText(text, cx - MeasureText(text, size) / 2, y, size, c);
+}
+
+// 依寬度把一段英文斷成好幾行（以空白為界）
+inline std::vector<std::string> WrapText(const std::string& text, int maxWidth, int size) {
+    std::vector<std::string> lines;
+    std::string line, word;
+    auto flush = [&]() {
+        if (word.empty()) return;
+        std::string tryLine = line.empty() ? word : line + " " + word;
+        if (!line.empty() && MeasureText(tryLine.c_str(), size) > maxWidth) { lines.push_back(line); line = word; }
+        else line = tryLine;
+        word.clear();
+    };
+    for (char c : text) {
+        if (c == ' ') flush();
+        else word += c;
+    }
+    flush();
+    if (!line.empty()) lines.push_back(line);
+    return lines;
 }
 
 // 三角形：raylib 只畫逆時針的那一面，兩個方向都畫就不用管頂點順序

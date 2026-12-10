@@ -4,6 +4,8 @@
 //    CoreTest --all                         跑 levels/levelNN.txt + solutions/levelNN.asm（回歸測試）
 //    CoreTest <level.txt> <program.asm>     跑一個程式
 //    CoreTest <level.txt> <program.asm> -v  每一步用 Irvine32 印出 CPU 狀態（Core_DumpState）
+//    CoreTest --check                       檢查 levels/reference.txt：每關 new: 的指令都有說明，
+//                                           範例組譯得過、只用到那一關開放的東西、放得進關卡簡報
 //
 //  push 之前先跑一次 --all，確定沒有把別人的關卡弄壞。
 // =============================================================================
@@ -11,6 +13,7 @@
 #include "program.h"
 #include "level.h"
 #include "util.h"
+#include "reference.h"
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -79,6 +82,85 @@ static bool RunLevel(const LevelInfo& lv, const std::string& progPath, bool verb
     return RunOne(lv, progPath, verbose, kSeeds);
 }
 
+// ---------------------------------------------------------------- --check
+// 關卡簡報的版面放得下多少（改 src/briefing.cpp 的版面時一起改）
+constexpr size_t REF_SHORT_MAX = 40;        // short: 的字數
+constexpr size_t REF_TEXT_MAX = 300;        // 全部 text: 加起來的字數
+constexpr size_t REF_EXAMPLE_LINES = 9;     // 範例最多幾行
+constexpr size_t REF_EXAMPLE_WIDTH = 56;    // 範例每行最多幾個字
+
+static bool IsAscii(const std::string& s) {
+    for (unsigned char c : s) if (c >= 128) return false;
+    return true;
+}
+
+static int CheckReference(const std::vector<LevelInfo>& levels) {
+    const char* path = "levels/reference.txt";
+    Reference ref;
+    std::string err;
+    if (!LoadReference(path, ref, err)) { std::printf("REFERENCE ERROR: %s\n", err.c_str()); return 1; }
+    int problems = 0;
+    auto fail = [&](const std::string& where, const std::string& what) {
+        std::printf("  %-28s %s\n", where.c_str(), what.c_str());
+        problems++;
+    };
+
+    // 1. 每個條目本身：欄位齊全、放得進簡報（遊戲字型只有英文，所以只能用 ASCII）
+    for (const auto& kv : ref.entries) {
+        const RefEntry& e = kv.second;
+        std::string w = "[" + e.name + "] line " + std::to_string(e.line);
+        if (!e.alias.empty()) {
+            if (!ref.Find(e.name)) fail(w, "alias: points to a missing entry '" + e.alias + "'");
+            continue;
+        }
+        if (e.syntax.empty()) fail(w, "missing syntax:");
+        if (e.brief.empty()) fail(w, "missing short:");
+        if (e.brief.size() > REF_SHORT_MAX) fail(w, "short: is longer than " + std::to_string(REF_SHORT_MAX) + " characters");
+        size_t textLen = 0;
+        for (auto& t : e.text) textLen += t.size() + 1;
+        if (textLen > REF_TEXT_MAX) fail(w, "text: is " + std::to_string(textLen) + " characters, the briefing fits " + std::to_string(REF_TEXT_MAX));
+        if (e.example.empty()) fail(w, "missing example:");
+        if (e.example.size() > REF_EXAMPLE_LINES) fail(w, "example: has more than " + std::to_string(REF_EXAMPLE_LINES) + " lines");
+        for (auto& l : e.example)
+            if (l.size() > REF_EXAMPLE_WIDTH) fail(w, "example line is longer than " + std::to_string(REF_EXAMPLE_WIDTH) + " characters: " + l);
+        bool ascii = IsAscii(e.syntax) && IsAscii(e.brief);
+        for (auto& t : e.text) ascii = ascii && IsAscii(t);
+        for (auto& l : e.example) ascii = ascii && IsAscii(l);
+        if (!ascii) fail(w, "non-ASCII text (the game font has English letters only)");
+    }
+
+    // 2. 每關 new: 的東西都有說明；範例組譯得過，而且只用到那一關開放的東西（不會用到還沒學的指令）
+    int items = 0;
+    for (const auto& lv : levels) {
+        char where[64];
+        std::snprintf(where, sizeof where, "level%02d %s", lv.number, lv.title.c_str());
+        if (lv.newItems.empty()) std::printf("  %-28s (no new: - the briefing shows the mission only)\n", where);
+        for (const auto& item : lv.newItems) {
+            items++;
+            const RefEntry* e = ref.Find(item);
+            if (!e) { fail(where, "no entry for '" + item + "' in " + path); continue; }
+            if (e->example.empty()) continue;
+            int offset = 0;
+            Program p;
+            LoadProgramText(ExampleProgram(*e, &offset), p);
+            std::string what = "example of [" + e->name + "]";
+            if (!BuildProgram(p)) {
+                fail(where, what + " line " + std::to_string(p.errorLine - offset) + ": " + p.error);
+                continue;
+            }
+            int eb;
+            std::string why = CheckAllowed(lv, p, eb);
+            if (!why.empty()) { fail(where, what + " uses something this level does not have: " + why); continue; }
+            g_level = lv.def;
+            if (UploadProgram(p) != ASM_OK)
+                fail(where, what + " line " + std::to_string(p.errorLine - offset) + ": " + p.error);
+        }
+    }
+    std::printf("\nreference.txt: %d entries, %d level items checked, %d problem(s)\n",
+                (int)ref.entries.size(), items, problems);
+    return problems ? 1 : 0;
+}
+
 int main(int argc, char** argv) {
     ChangeToProjectRoot();      // 從 bin/Debug 執行也找得到 levels 資料夾
     char msg[256];
@@ -106,6 +188,8 @@ int main(int argc, char** argv) {
         return total - won;
     }
 
+    if (argc >= 2 && std::strcmp(argv[1], "--check") == 0) return CheckReference(levels);
+
     if (argc >= 3) {
         bool verbose = argc >= 4 && std::strcmp(argv[3], "-v") == 0;
         LevelInfo lv;
@@ -121,6 +205,6 @@ int main(int argc, char** argv) {
         return RunLevel(lv, argv[2], verbose) ? 0 : 1;
     }
 
-    std::printf("usage:\n  CoreTest --all\n  CoreTest <level number | level.txt> <program.asm> [-v]\n");
+    std::printf("usage:\n  CoreTest --all\n  CoreTest --check\n  CoreTest <level number | level.txt> <program.asm> [-v]\n");
     return 2;
 }

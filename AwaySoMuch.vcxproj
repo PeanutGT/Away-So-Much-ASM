@@ -63,10 +63,12 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\render.cpp" />
     <ClCompile Include="src\editor.cpp" />
+    <ClCompile Include="src\briefing.cpp" />
     <ClCompile Include="src\program.cpp" />
     <ClCompile Include="src\level.cpp" />
     <ClCompile Include="src\names.cpp" />
     <ClCompile Include="src\paths.cpp" />
+    <ClCompile Include="src\reference.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\shared.h" />
@@ -75,6 +77,7 @@
     <ClInclude Include="src\program.h" />
     <ClInclude Include="src\level.h" />
     <ClInclude Include="src\util.h" />
+    <ClInclude Include="src\reference.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="README.md" />
