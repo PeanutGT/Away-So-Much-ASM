@@ -197,6 +197,17 @@ static int CheckReference(const LevelSet& set) {
         std::string tmp;
         if (!ReadTextFile(SolutionPath(lv), tmp)) fail(lv.id, "has no reference solution " + SolutionPath(lv));
     }
+    // 5. 解鎖：跳過教學關、主幹其他關都破了的玩家，每個系列的第一關都要能開
+    {
+        Progress skip;
+        const SeriesInfo& trunk = set.series[0];
+        for (size_t k = 1; k < trunk.levels.size(); k++) skip.rec[levels[trunk.levels[k]].id].stars = 1;
+        for (auto& ser : set.series) {
+            if (ser.levels.empty() || ser.after.size() != 1 || ser.after[0] != trunk.id) continue;
+            if (!IsUnlocked(skip, set, ser.levels[0]))
+                fail(levels[ser.levels[0]].id, "stays locked for a player who skipped the tutorial and cleared the rest of " + trunk.id);
+        }
+    }
     std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; %d problem(s)\n",
                 (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), problems);
     return problems ? 1 : 0;
@@ -241,7 +252,8 @@ int main(int argc, char** argv) {
     if (argc >= 2 && std::strcmp(argv[1], "--progress") == 0) {
         Progress pr;
         std::string note;
-        if (!LoadProgress("saves/progress.txt", set, pr, &note)) { std::printf("no saves/progress.txt\n"); return 1; }
+        // 只讀不寫：舊格式在記憶體裡換成新 id 給你看，真正的轉換（搬檔、改存檔）留給遊戲啟動時做
+        if (!LoadProgress("saves/progress.txt", set, pr, &note, false)) { std::printf("no saves/progress.txt\n"); return 1; }
         if (!note.empty()) std::printf("%s\n", note.c_str());
         for (auto& lv : levels) {
             auto it = pr.rec.find(lv.id);
