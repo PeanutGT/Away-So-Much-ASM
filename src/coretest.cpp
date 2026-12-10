@@ -198,7 +198,17 @@ static int CheckReference(const LevelSet& set) {
         std::string tmp;
         if (!ReadTextFile(SolutionPath(lv), tmp)) fail(lv.id, "has no reference solution " + SolutionPath(lv));
     }
-    // 5. 世界地圖：讀得到、每關都在圖上（LoadWorldMap 會檢查），而且銅線接法跟系列順序一致：
+    // 5. 解鎖：跳過教學關、主幹其他關都破了的玩家，每個系列的第一關都要能開（沒有地圖時的規則；地圖版在 6.）
+    Progress skipTutorial;
+    const SeriesInfo& trunk = set.series[0];
+    for (size_t k = 1; k < trunk.levels.size(); k++) skipTutorial.rec[levels[trunk.levels[k]].id].stars = 1;
+    std::vector<int> firstOfSeries;
+    for (auto& ser : set.series)
+        if (!ser.levels.empty() && ser.after.size() == 1 && ser.after[0] == trunk.id) firstOfSeries.push_back(ser.levels[0]);
+    for (int li : firstOfSeries)
+        if (!IsUnlocked(skipTutorial, set, li))
+            fail(levels[li].id, "stays locked for a player who skipped the tutorial and cleared the rest of " + trunk.id);
+    // 6. 世界地圖：讀得到、每關都在圖上（LoadWorldMap 會檢查），而且銅線接法跟系列順序一致：
     //    新存檔只有起點和它旁邊開放；每一關在「它前面該破的都破了」的時候開放、在那之前不開放
     WorldMap wm;
     if (!LoadWorldMap("levels/map.txt", set, wm, err)) fail("levels/map.txt", err);
@@ -210,6 +220,9 @@ static int CheckReference(const LevelSet& set) {
         };
         Progress fresh;
         std::printf("  map: new save opens%s\n", openList(fresh).c_str());
+        for (int li : firstOfSeries)
+            if (!IsUnlockedOnMap(wm, set, skipTutorial, li))
+                fail(levels[li].id, "stays locked on the map for a player who skipped the tutorial and cleared the rest of " + trunk.id);
         for (int i = 0; i < (int)levels.size(); i++) {
             const LevelInfo& lv = levels[i];
             const SeriesInfo& ser = set.series[lv.series];
@@ -287,7 +300,8 @@ int main(int argc, char** argv) {
     if (argc >= 2 && std::strcmp(argv[1], "--progress") == 0) {
         Progress pr;
         std::string note;
-        if (!LoadProgress("saves/progress.txt", set, pr, &note)) { std::printf("no saves/progress.txt\n"); return 1; }
+        // 只讀不寫：舊格式在記憶體裡換成新 id 給你看，真正的轉換（搬檔、改存檔）留給遊戲啟動時做
+        if (!LoadProgress("saves/progress.txt", set, pr, &note, false)) { std::printf("no saves/progress.txt\n"); return 1; }
         if (!note.empty()) std::printf("%s\n", note.c_str());
         for (auto& lv : levels) {
             auto it = pr.rec.find(lv.id);

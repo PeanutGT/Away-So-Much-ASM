@@ -436,6 +436,8 @@ bool LoadProgress(const std::string& path, const LevelSet& set, Progress& out, s
         WriteTextFile("saves/progress.old.txt", text);
         SaveProgress(path, out);
         if (note) *note = "Converted old progress (" + std::to_string(moved) + " programs moved, backup in saves/progress.old.txt)";
+    } else if (old && note) {
+        *note = "Old progress format (shown converted; the game converts the file when it starts)";
     }
     return true;
 }
@@ -467,9 +469,17 @@ bool IsUnlocked(const Progress& p, const LevelSet& set, int index) {
         if (s.after.empty() && lv.inSeries == 1) return true;  // 主幹第 2 關一開始就開放（教學可以跳過）
         return p.Stars(set.levels[s.levels[lv.inSeries - 1]].id) > 0;
     }
+    // 前置系列都破完才開。主幹的教學關（沒有 after: 的系列第一關）可以跳過，所以不算在內：
+    // 跳過教學、把 M1–M4 破完的玩家也要能開系列
     for (auto& a : s.after)
-        for (int k = 0; k < (int)set.series.size(); k++)
-            if (set.series[k].id == a && !SeriesCleared(p, set, k)) return false;
+        for (int k = 0; k < (int)set.series.size(); k++) {
+            if (set.series[k].id != a) continue;
+            const SeriesInfo& pre = set.series[k];
+            for (int j = 0; j < (int)pre.levels.size(); j++) {
+                if (pre.after.empty() && j == 0) continue;          // 可以跳過的教學關
+                if (p.Stars(set.levels[pre.levels[j]].id) == 0) return false;
+            }
+        }
     return true;
 }
 
