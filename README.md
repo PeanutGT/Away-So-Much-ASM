@@ -103,7 +103,8 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | F4 | Reset |
 | F1 | 顯示下一個提示 |
 | 選關畫面左上角三條槓 / Tab | 側邊欄（從左邊滑出來）：Skill Tree、回標題畫面。之後要加的功能都放這裡（`main.cpp` 的 `SIDE_ITEMS` 加一行） |
-| F2 / Skills 按鈕 | 技能樹：所有指令排成一棵樹。選關畫面打開 = 學過的點亮；關卡裡打開 = 這關能用的點亮、NEW = 這關新開放。Enter 看完整說明和範例 |
+| F2 / Skills 按鈕 | 技能樹：所有指令排成一棵樹。選關畫面打開 = 學過的點亮；關卡裡打開 = 這關能用的點亮、NEW = 這關新開放。Enter 看完整說明和範例。上方分頁（Tab 切換）還有 Registers、Flags、Syntax、Tiles（`call Scan` 回傳的格子號碼） |
+| Ctrl+F2 | 程式區游標停在一個字上：直接打開它的說明（指令、暫存器、旗標、`DUP` / `offset` 這類語法） |
 | Intro 按鈕 | 再打開關卡簡報（進關卡時會自動打開：任務說明 + 這關新開放的指令和範例；↑↓ 換指令、Enter 開始） |
 | F6 | 重新讀程式檔（放棄還沒存的修改；可以 Ctrl+Z 回來） |
 | F8 | 載入參考解答 `solutions/levelNN.asm`（demo 用） |

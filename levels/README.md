@@ -88,6 +88,8 @@ see: mov loopz loopnz
 - 只能用英文（遊戲字型沒有中文）。`short:` 40 字內、`text:` 合計 300 字內、範例最多 9 行、每行 56 字內，超過簡報就放不下。
 - **範例不要直接寫出那一關的解法**：用別的情境示範指令怎麼用。
 - `CoreTest --check`（`build.ps1` 會自動跑）會檢查：每關 `new:` 都有條目、範例組譯得過、範例 **只用到那一關已經開放的指令**、長度放得進簡報。
+- `kind:` 是 `op` / `call` / `syntax` 的指令放在技能樹上；`reg`（暫存器）、`flag`（旗標）、`syntax`（語法）、`tile`（格子）的條目顯示在技能樹上方的 **Registers / Flags / Syntax / Tiles** 分頁，所有關卡都看得到。
+- `alias:` 指到另一個條目，不會列在清單裡，只是讓 Ctrl+F2 找得到（`[al]` `alias: AX`、`[jz]` `alias: je`）。
 
 ## 技能樹 skilltree.txt
 

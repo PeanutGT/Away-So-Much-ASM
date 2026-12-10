@@ -7,6 +7,11 @@
 //                                      外框亮 = 下一步可以學（教它的關卡已經開放）
 //    關卡畫面（Skills 按鈕 / F2）：    點亮 = 這一關能用；NEW = 這關新開放
 //  解鎖規則不在這裡：「哪關能用什麼」一律照關卡檔的 new:（IsAllowedIn）。
+//
+//  上方分頁（指令百科，docs/編輯器輔助計畫.md 第 2 節）：
+//    Instructions = 這棵樹；Registers / Flags / Syntax / Tiles = reference.txt 裡 kind 是
+//    reg / flag / syntax / tile 的條目，左邊清單、右邊說明，所有關卡都看得到。
+//    Tab / Shift+Tab 或點分頁切換。程式區游標停在一個字上按 Ctrl+F2 → OpenSkillTreeAt。
 // =============================================================================
 #include "game.h"
 #include "ui.h"
@@ -34,6 +39,14 @@ struct Node {
     int teach = -1;             // 第一個教它的關卡 index
     bool learned = false;       // 教它的關卡有一關已經破了
 };
+
+// ---- 分頁 ----
+struct DocTab { const char* title; const char* kind; };   // kind 空字串 = 技能樹
+static const DocTab TABS[] = {
+    { "Instructions", "" }, { "Registers", "reg" }, { "Flags", "flag" }, { "Syntax", "syntax" }, { "Tiles", "tile" },
+};
+constexpr int TAB_COUNT = (int)(sizeof(TABS) / sizeof(TABS[0]));
+constexpr int TAB_Y = 50, TAB_H = 28;
 
 static bool s_justOpened = false;
 static bool s_selectedByKey = false;    // 用鍵盤換選擇時，捲到看得到的地方
@@ -108,6 +121,7 @@ static int FindNode(const std::vector<Node>& nodes, const std::string& name) {
 
 void OpenSkillTree(App& a, bool fromLevel) {
     a.showSkills = true;
+    a.skillTab = 0;
     a.skillFromLevel = fromLevel;
     a.skillDetail = false;
     a.skillScroll = 0;
@@ -122,6 +136,40 @@ void OpenSkillTree(App& a, bool fromLevel) {
         if ((fromLevel && n.isNew) || (!fromLevel && n.state == NS_NEXT)) { a.skillSel = n.name; break; }
     }
     if (a.skillSel.empty() && !nodes.empty()) a.skillSel = nodes[0].name;
+}
+
+// 這個分頁的條目（不含 alias），照 reference.txt 裡的順序
+static std::vector<const RefEntry*> TabEntries(const App& a, int tab) {
+    std::vector<const RefEntry*> out;
+    for (const auto& kv : a.ref.entries)
+        if (kv.second.alias.empty() && kv.second.kind == TABS[tab].kind) out.push_back(&kv.second);
+    std::sort(out.begin(), out.end(), [](const RefEntry* x, const RefEntry* y) { return x->line < y->line; });
+    return out;
+}
+
+static bool OnTree(const SkillTree& t, const RefEntry* e) {
+    auto has = [&](const SkillBranch& b) {
+        for (const auto& n : b.names) if (RefKey(n) == RefKey(e->name)) return true;
+        return false;
+    };
+    if (has(t.trunk)) return true;
+    for (const auto& b : t.branches) if (has(b)) return true;
+    return false;
+}
+
+void OpenSkillTreeAt(App& a, const std::string& word) {
+    OpenSkillTree(a, true);
+    if (!a.treeError.empty() || word.empty()) return;
+    const RefEntry* e = a.ref.Find(word);               // alias 會跟過去：al → AX、jz → je
+    if (!e) return;                                     // 不認得的字：照一般方式打開
+    if (OnTree(a.tree, e)) {                            // 指令：樹上選它，直接打開完整說明
+        for (const auto& n : BuildNodes(a))
+            if (RefKey(n.name) == RefKey(e->name)) { a.skillSel = n.name; break; }
+        a.skillDetail = true;
+        return;
+    }
+    for (int t = 1; t < TAB_COUNT; t++)                 // 暫存器、旗標、語法、格子：切到那個分頁
+        if (e->kind == TABS[t].kind) { a.skillTab = t; a.docSel = e->name; return; }
 }
 
 // 方向鍵：往那個方向找最近的節點（偏離越多越不優先）
@@ -178,6 +226,52 @@ static void DrawDetail(App& a, const Node& n) {
         a.skillDetail = false;
 }
 
+// ---- 分頁 1–4：左邊清單、右邊說明 ----
+static void DrawDocTab(App& a, bool keys) {
+    auto list = TabEntries(a, a.skillTab);
+    if (list.empty()) {
+        TextCentered("Nothing here yet: add entries with this kind: to levels/reference.txt", SCREEN_W / 2, 300, FONT, DIM);
+        if (keys && (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_F2))) a.showSkills = false;
+        return;
+    }
+    int sel = 0;
+    for (int i = 0; i < (int)list.size(); i++) if (list[i]->name == a.docSel) sel = i;
+
+    const int top = 92, rowH = 30, bottom = 740;
+    Rectangle listR = { (float)AREA_X, (float)top, 300, (float)(bottom - top) };
+    Panel(listR, nullptr);
+    BeginScissorMode((int)listR.x, top, (int)listR.width, bottom - top);
+    for (int i = 0; i < (int)list.size(); i++) {
+        Rectangle r = { listR.x + 6, (float)(top + 8 + i * rowH), listR.width - 12, (float)(rowH - 2) };
+        bool hv = Hover(r);
+        if (i == sel) DrawRectangleRec(r, { 40, 70, 110, 255 });
+        else if (hv) DrawRectangleRec(r, PANEL_HI);
+        DrawText(list[i]->name.c_str(), (int)r.x + 10, (int)r.y + 4, FONT, i == sel ? WHITE : TEXT);
+        if (hv && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) sel = i;
+    }
+    EndScissorMode();
+
+    Rectangle body = { listR.x + listR.width + 16, (float)top, AREA_W - listR.width - 16, (float)(bottom - top) };
+    Panel(body, nullptr);
+    const RefEntry& e = *list[sel];
+    int bx = (int)body.x + 24, bw = (int)body.width - 48;
+    int seeY = (int)(body.y + body.height) - 36;
+    DrawRefEntry(e, bx, (int)body.y + 20, bw, e.see.empty() ? seeY + 30 : seeY - 6);
+    if (!e.see.empty()) {
+        std::string see = "See also:";
+        for (const auto& w : e.see) see += "  " + w;
+        DrawText(see.c_str(), bx, seeY, FONT, DIM);
+    }
+    TextCentered("Up / Down / click: select    Tab: next page    Esc: back", SCREEN_W / 2, SCREEN_H - 40, FONT, DIM);
+
+    if (keys) {
+        if (IsKeyPressed(KEY_UP) || IsKeyPressedRepeat(KEY_UP)) sel = (sel + (int)list.size() - 1) % (int)list.size();
+        if (IsKeyPressed(KEY_DOWN) || IsKeyPressedRepeat(KEY_DOWN)) sel = (sel + 1) % (int)list.size();
+        if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_F2)) a.showSkills = false;
+    }
+    a.docSel = list[sel]->name;
+}
+
 void DrawSkillTree(App& a) {
     DrawRectangle(0, 0, SCREEN_W, SCREEN_H, BG);
     for (int y = 0; y < SCREEN_H; y += 40) DrawLine(0, y, SCREEN_W, y, Darken(PCB, 0.6f));
@@ -198,6 +292,26 @@ void DrawSkillTree(App& a) {
             a.showSkills = false;
         return;
     }
+
+    // ---- 分頁列（點或 Tab / Shift+Tab 切換）----
+    if (!a.skillDetail) {
+        float tx = AREA_X;
+        for (int t = 0; t < TAB_COUNT; t++) {
+            float w = (float)MeasureText(TABS[t].title, FONT) + 28;
+            Rectangle r = { tx, (float)TAB_Y, w, (float)TAB_H };
+            bool on = t == a.skillTab, hv = Hover(r);
+            DrawRectangleRec(r, on ? Color{ 30, 70, 100, 255 } : PANEL);
+            DrawRectangleLinesEx(r, 2, on ? ACCENT : hv ? DIM : BORDER);
+            DrawText(TABS[t].title, (int)r.x + 14, (int)r.y + 4, FONT, on ? WHITE : hv ? TEXT : DIM);
+            if (hv && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) a.skillTab = t;
+            tx += w + 8;
+        }
+        if (keys && IsKeyPressed(KEY_TAB)) {
+            bool back = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+            a.skillTab = (a.skillTab + (back ? TAB_COUNT - 1 : 1)) % TAB_COUNT;
+        }
+    }
+    if (a.skillTab > 0) { DrawDocTab(a, keys); return; }
 
     std::vector<Node> nodes = BuildNodes(a);
     int sel = FindNode(nodes, a.skillSel);
@@ -318,7 +432,7 @@ void DrawSkillTree(App& a) {
         if (!a.skillDetail && Button({ PANEL_R.x + PANEL_R.width - 316, PANEL_R.y + 10, 300, 40 }, "Details & example (Enter)"))
             a.skillDetail = true;
     }
-    TextCentered("Arrows / click: select     Enter / click again: details & example     Esc: back",
+    TextCentered("Arrows / click: select    Enter: details & example    Tab: other pages    Esc: back",
                  SCREEN_W / 2, SCREEN_H - 40, FONT, DIM);
 
     if (a.skillDetail && sel >= 0) { DrawDetail(a, nodes[sel]); return; }
