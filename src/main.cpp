@@ -550,6 +550,9 @@ int main(int argc, char** argv) {
     while (!WindowShouldClose()) {
         if (shot.on) {
             // 截圖模式不處理輸入
+        } else if (a.screen == Screen::Level && a.showBrief && !a.showResult && IsKeyPressed(KEY_F1)) {
+            a.showBrief = false;                // 簡報開著按 F1：關掉簡報，直接打開提示書
+            OpenHints(a);
         } else if (a.screen == Screen::Level && (a.showHints || a.showBrief) && !a.showResult) {
             // 提示書或關卡簡報開著：按鍵交給 DrawHintBook / DrawBriefing（Esc 關閉）
         } else if (a.screen == Screen::Level && !a.showResult) UpdateLevel(a);
