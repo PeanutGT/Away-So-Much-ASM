@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>AwaySoMuch 世界地圖原型</title>
+<style>
+:root{--bg:#0e121c;--panel:#161c2a;--border:#303e5c;--text:#d8e0f0;--dim:#7382a0}
+body{margin:0;padding:24px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+#wrap{max-width:720px;margin:0 auto}
+svg{width:100%;height:auto;display:block;border:1px solid var(--border);border-radius:8px;background:#0c3a2c;outline:none}
+.nd{cursor:pointer}
+.row{display:flex;gap:12px;margin-top:12px;flex-wrap:wrap}
+.info{flex:1;min-width:260px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:#4fd1ff}
+.lg span{display:inline-flex;align-items:center;gap:6px;margin-right:14px;font-size:13px;color:var(--dim)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+<div id="wrap">
+<p style="color:var(--dim);font-size:14px">docs/系列分支計畫.md 第 5 節的玩法原型（節點之間直接跳；正式版預設沿銅線一格一格走）。方向鍵或點亮著的相鄰節點移動；按「Clear」假裝破關。</p>
+<svg id="map" viewBox="0 0 680 440" tabindex="0" aria-label="World map"></svg>
+<div class="row">
+  <div class="info">
+    <div id="tag" style="font-size:12px;color:var(--dim)"></div>
+    <div id="name" style="font-size:18px;font-weight:600;margin:2px 0"></div>
+    <div id="desc" style="font-size:13px;color:var(--dim)"></div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <button id="clr">Clear this level</button>
+    <button id="rst">Reset map</button>
+  </div>
+</div>
+<div class="lg" style="margin-top:10px">
+  <span><i class="dot" style="background:#4fd1ff"></i>main trunk</span>
+  <span><i class="dot" style="background:#ffb347"></i>mov user, AWAY</span>
+  <span><i class="dot" style="background:#b478ff"></i>mov dev, AWAY</span>
+  <span><i class="dot" style="background:#5a8cff"></i>mov earth, AWAY</span>
+</div>
+</div>
+<script>
+const C={m:'#4fd1ff',u:'#ffb347',d:'#b478ff',e:'#5a8cff',x:'#ff6fa8'};
+const S={m:'Main trunk',u:'mov user, AWAY',d:'mov dev, AWAY',e:'mov earth, AWAY',x:'Hidden'};
+const N={
+M0:[1,9,'m','Tutorial','Walk CodeBot to the CPU socket.'],
+M1:[3,9,'m','Boot','Instructions run one after another.'],
+M2:[5,9,'m','Long Bus','LOOP and CX.'],
+M3:[7,9,'m','Follow the Wall','CMP and conditional jumps.'],
+M4:[9,9,'m','I/O Port','ReadInt, WriteInt, JC.'],
+HB:[9,6,'m','Junction','Three series branch from here. Pick any order.'],
+U1:[6,6,'u','Bit Collector','Ice, Pick. The User is away for an age.'],
+U2:[3,6,'u','More soon','A slot for the next user level.'],
+D1:[9,4,'d','Packet Mover','Belts and Pick / Drop.'],
+D2:[9,2,'d','Adder','ADD, DIV, .data.'],
+D3:[12,2,'d','Firewall','Viruses, LOOPZ / LOOPNZ.'],
+E1:[12,6,'e','Encrypted Gate','ReadLock, XOR, SHL. Lock changes every run.'],
+E2:[14,6,'e','Reverse','PUSH, POP, wormholes.'],
+E3:[14,9,'e','Dark Core','Hidden map, battery, PROC.'],
+X1:[15,2,'x','mov you, ASM','Opens after all three series are cleared.']};
+const E=[['M0','M1'],['M1','M2'],['M2','M3'],['M3','M4'],['M4','HB'],['HB','U1'],['U1','U2'],['HB','D1'],['D1','D2'],['D2','D3'],['HB','E1'],['E1','E2'],['E2','E3'],['D3','X1']];
+const G=40,svg=document.getElementById('map');
+let cleared,at;
+function reset(){cleared=new Set();at='M0';draw();}
+const nb=id=>E.filter(e=>e.includes(id)).map(e=>e[0]==id?e[1]:e[0]);
+function open(id){if(id=='M0'||cleared.has(id))return true;
+ if(id=='X1')return ['U1','D3','E3'].every(k=>cleared.has(k));
+ if(N[id][3]=='More soon')return false;
+ return nb(id).some(k=>cleared.has(k)&&k!='X1');}
+const px=v=>v*G+20;
+function path(a,b){const[ax,ay]=N[a],[bx,by]=N[b];return `M${px(ax)} ${px(ay)} L${px(bx)} ${px(ay)} L${px(bx)} ${px(by)}`;}
+function draw(){let h='';
+ for(let x=0;x<17;x++)for(let y=0;y<11;y++)h+=`<circle cx="${px(x)}" cy="${px(y)}" r="1.5" fill="#16543e"/>`;
+ for(const[a,b]of E){const s=N[b][2]=='m'?N[a][2]:N[b][2],on=open(a)&&open(b);
+  h+=`<path d="${path(a,b)}" fill="none" stroke="${on?C[s]:'#2a6a52'}" stroke-width="${on?4:2}" ${on?'':'stroke-dasharray="6 6"'}/>`;}
+ for(const id in N){const[x,y,s,t]=N[id],o=open(id),c=cleared.has(id),soon=t=='More soon';
+  const r=id=='HB'?14:17;
+  h+=`<g class="nd" data-id="${id}"><circle cx="${px(x)}" cy="${px(y)}" r="${r}" fill="${c?C[s]:'#161c2a'}" stroke="${o||soon?C[s]:'#3a4a6a'}" stroke-width="2" ${soon?'stroke-dasharray="4 4"':''}/>`;
+  const lab=soon?'+':(o?(id=='HB'?'':id):'?');
+  h+=`<text x="${px(x)}" y="${px(y)+4}" text-anchor="middle" font-size="12" font-weight="600" fill="${c?'#0e121c':(o?C[s]:'#7382a0')}">${lab}</text></g>`;}
+ const[rx,ry]=N[at];
+ h+=`<rect x="${px(rx)-9}" y="${px(ry)-39}" width="18" height="18" rx="4" fill="#e8eef8"/><circle cx="${px(rx)+4}" cy="${px(ry)-30}" r="2.5" fill="#4fd1ff"/>`;
+ svg.innerHTML=h;
+ const[,,s,t,d]=N[at];
+ document.getElementById('tag').textContent=S[s]+(cleared.has(at)?' · cleared':'');
+ document.getElementById('name').textContent=t;
+ document.getElementById('desc').textContent=d;
+ document.getElementById('clr').textContent=t=='More soon'?'Not built yet':(cleared.has(at)?'Cleared':'Clear this level');
+ svg.querySelectorAll('.nd').forEach(g=>g.onclick=()=>go(g.dataset.id));}
+function go(id){if(id!==at&&nb(at).includes(id)&&(open(id)||N[id][3]=='More soon')){at=id;draw();}}
+function dir(dx,dy){let best=null,bs=0.5;for(const k of nb(at)){const vx=N[k][0]-N[at][0],vy=N[k][1]-N[at][1],l=Math.hypot(vx,vy),sc=(vx*dx+vy*dy)/l;if(sc>bs){bs=sc;best=k;}}if(best)go(best);}
+document.getElementById('clr').onclick=()=>{if(N[at][3]!='More soon'){cleared.add(at);draw();}};
+document.getElementById('rst').onclick=reset;
+document.addEventListener('keydown',e=>{const m={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];if(m){e.preventDefault();dir(...m);}});
+reset();
+</script>
+</body>
+</html>
