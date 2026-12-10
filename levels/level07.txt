@@ -1,23 +1,25 @@
-# AwaySoMuch level 7  —  DRAFT: map and numbers still to be designed
+# AwaySoMuch level 7
 # 系列：mov dev, AWAY（工程師離硬體太遠：留下一堆爛攤子）見 docs/故事.md
 title: Firewall
-text: Unpatched libs bred a virus. Step on the switch (W) to open the gate (D). Dodge the virus.
+text: Unpatched libs bred viruses. Step on the switch (W) to open the gate (D), then dodge them.
 goal: exit
 dir: right
-stars: 30 300          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 16 31          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 new: TEST LOOPZ LOOPNZ
-hint: The virus moves one tile every 2 clocks.
-hint: Every block costs 1 clock, so you can wait with a small loop.
-hint: call Scan returns 15 when the virus is in front of you, 8 for the switch and 6 for a closed gate.
+hint: Walk over the switch (W) and the gate (D) opens. Walking into a closed gate is a collision.
+hint: Viruses move one tile every 2 clocks and turn around at walls. Wait next to their corridor, not inside it.
+hint: Scan returns 15 when a virus is right in front. LOOPNZ loops while ZF = 0, LOOPZ loops while ZF = 1 (and CX is not 0).
+hint: First wait until a virus passes in front of you (cmp ax, 15 / loopnz), then wait until it has left (cmp ax, 15 / loopz).
+hint: Cross right after the virus leaves, with no extra blocks in between, and put mov cx, 100 before each wait loop.
 map:
 ################
-#@...W.....D..E#
-#.#########.####
-#.........X.####
-################
-################
-################
-################
-################
+##########.#####
+##########Y#####
+##########.#####
+##########Y#####
+##@.W..D.....E##
+##########.#####
+##########.#####
+##########.#####
 ################

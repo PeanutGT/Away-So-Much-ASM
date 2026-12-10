@@ -27,8 +27,7 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 | 星等判定 | ✅ |
 | 圖形介面：標題、選關、地圖、程式區、暫存器 / 旗標、記憶體、Run / Step / Step Back / 中斷點 | ✅ 可以玩 |
 | 程式區：直接打 MASM 的文字編輯器（語法上色、復原、自動存檔） | ✅ |
-| 第 1、2、3、6、8、9 關 | ✅ 參考解答三星過關（6、8、9 用到 DIV、ReadLock / Unlock、傳送門） |
-| 第 4、5、7、10 關 | ⏳ 地圖是草稿，還沒有解答 |
+| 第 0–10 關 | ✅ 全部有地圖、提示和參考解答，參考解答三星過關 |
 | 拖拉積木模式、中文字型、音效、動畫 | ⏳ 見下面「待辦」 |
 
 `build.ps1` 跑完會印出每關參考解答的結果，那就是目前的進度表。
@@ -208,7 +207,7 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 | Step（CPU） | `asm/cpu.asm`、`asm/exec_*.asm` | ⏳ 部分指令 TODO |
 | Forward / Turn / Scan / Pick / Drop / ReadInt / WriteInt / Battery | `asm/robot.asm` | ✅ |
 | ReadLock / Unlock | `asm/robot.asm` | ✅ |
-| TickWorld | `asm/world.asm` | ✅ 傳送門 / ⏳ 冰面、開關、病毒、輸送帶 |
+| TickWorld | `asm/world.asm` | ✅ 冰面、傳送門、開關、病毒、輸送帶 |
 | CheckGoal / CalcStars | `asm/goal.asm` | ✅ |
 | DrawMap / DrawPanels | `src/render.cpp` | ✅ 基本版 |
 | HandleInput / BlockEditor | `src/editor.cpp`、`src/main.cpp` | ✅ 文字編輯器 / ⏳ 拖拉積木模式 |
@@ -223,7 +222,6 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 | 指令 | 檔案 | 哪一關需要 |
 |---|---|---|
 | `IDIV` `IMUL` `CBW` `CWD`（`DIV` `MUL` 已完成） | `exec_alu.asm` | 額外 |
-| `LOOPE` / `LOOPZ` `LOOPNE` / `LOOPNZ` | `exec_flow.asm` | 7 |
 | `MOVZX` `MOVSX` `XCHG` `LEA` | `exec_data.asm` | 額外 |
 | `MOVS` `CMPS` `SCAS` `STOS` `LODS`（含 REP） | `exec_data.asm` | 額外 |
 | `PUSHA` `POPA` `PUSHF` `POPF` | `exec_flow.asm` | 額外 |
@@ -231,16 +229,10 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`，**不能** 讓真的 CPU 觸發例外。
 
 ### 組語：世界和機器人
-| 項目 | 檔案 | 哪一關需要 |
-|---|---|---|
-| 冰面滑行 | `world.asm` `World_OnEnter` | 4 |
-| 開關 → 同顏色的門打開 / 關上 | `world.asm` `World_OnEnter` | 7 |
-| 病毒移動、碰撞（含交錯） | `world.asm` `World_Tick` / `World_EnemyAt` / `World_CheckHit` | 7 |
-| 輸送帶（每 4 時脈推一格） | `world.asm` `World_Tick` | 依關卡設計 |
+冰面、傳送門、開關、病毒、輸送帶都做好了（`world.asm`），規則寫在檔案開頭的註解。
 
 ### 關卡
-- 第 4、5、7、10 關：地圖是草稿，要設計地圖、寫參考解答，再把解答的積木數 / 時脈數填進 `stars:`。
-- 每關做完都在 `solutions/` 放參考解答，讓 `CoreTest --all` 檢查得到。
+- 新關卡照 [levels/README.md](levels/README.md) 的流程做，在 `solutions/` 放參考解答，讓 `CoreTest --all` 檢查得到。
 
 ### C++ 介面
 - **拖拉積木模式**（`editor.cpp` 開頭有詳細 TODO）：指令清單、拖拉、點運算元切換、標籤下拉選單、`.data` 積木。
