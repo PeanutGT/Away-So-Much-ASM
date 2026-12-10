@@ -5,6 +5,8 @@
 #include "util.h"
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <cctype>
 
 static int ParseDir(const std::string& s) {
     std::string l = Lower(s);
@@ -218,26 +220,138 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     return true;
 }
 
-bool LoadAllLevels(const std::string& dir, std::vector<LevelInfo>& out, std::string& err) {
-    out.clear();
-    LevelInfo acc;      // 累積的開放清單
-    for (int n = 0; n < LEVEL_COUNT; n++) {
-        char path[512];
-        std::snprintf(path, sizeof path, "%s/level%02d.txt", dir.c_str(), n);
-        LevelInfo lv;
-        lv.number = n;
-        lv.allowedOps = acc.allowedOps;
-        lv.allowedBuiltins = acc.allowedBuiltins;
-        lv.allowData = acc.allowData;
-        lv.allowProc = acc.allowProc;
-        std::string e;
-        if (!LoadLevelFile(path, lv, e)) { err = std::string(path) + ": " + e; return false; }
-        acc.allowedOps = lv.allowedOps;
-        acc.allowedBuiltins = lv.allowedBuiltins;
-        acc.allowData = lv.allowData;
-        acc.allowProc = lv.allowProc;
-        out.push_back(lv);
+// ---------------------------------------------------------------- 系列清單
+static void ApplyItems(LevelInfo& dst, const std::vector<std::string>& items) {
+    std::string unused;
+    for (const auto& item : items) AllowItem(dst, item, unused);   // 讀關卡檔時已經檢查過名稱
+}
+
+int LevelSet::Find(const std::string& key) const {
+    for (int i = 0; i < (int)levels.size(); i++)
+        if (levels[i].id == key || Lower(levels[i].code) == Lower(key)) return i;
+    return -1;
+}
+
+int LevelSet::Next(int index) const {
+    if (index < 0 || index >= (int)levels.size()) return -1;
+    const SeriesInfo& s = series[levels[index].series];
+    int k = levels[index].inSeries + 1;
+    return k < (int)s.levels.size() ? s.levels[k] : -1;
+}
+
+// series.txt → 系列（還沒讀關卡檔）；levelNames[i] = 第 i 個系列 levels: 列的名稱
+static bool ParseSeriesList(const std::string& path, std::vector<SeriesInfo>& out,
+                            std::vector<std::vector<std::string>>& levelNames, std::string& err) {
+    std::string text;
+    if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }
+    auto lines = SplitLines(text);
+    for (size_t i = 0; i < lines.size(); i++) {
+        std::string t = Trim(lines[i]);
+        if (t.empty() || t[0] == '#') continue;
+        std::string where = " (" + path + " line " + std::to_string(i + 1) + ")";
+        size_t colon = t.find(':');
+        if (colon == std::string::npos) { err = "Expected key: value" + where; return false; }
+        std::string key = Lower(Trim(t.substr(0, colon)));
+        std::string val = Trim(t.substr(colon + 1));
+        auto words = SplitWords(val);
+        if (key == "series") {
+            if (words.size() != 1 || !IsIdentifier(val) || Lower(val) != val) { err = "series: needs one lowercase id" + where; return false; }
+            for (auto& s : out) if (s.id == val) { err = "Series '" + val + "' is listed twice" + where; return false; }
+            out.push_back({});
+            out.back().id = val;
+            levelNames.push_back({});
+            continue;
+        }
+        if (out.empty()) { err = "Expected series: first" + where; return false; }
+        SeriesInfo& s = out.back();
+        if (key == "title") s.title = val;
+        else if (key == "intro") s.intro = val;
+        else if (key == "ending") s.ending = val;
+        else if (key == "after") s.after = words;
+        else if (key == "hidden") s.hidden = Lower(val) == "yes";
+        else if (key == "color") {
+            if (val.size() != 6 || val.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
+                err = "color: needs 6 hex digits like 4FD1FF" + where; return false;
+            }
+            s.color = (unsigned)std::stoul(val, nullptr, 16);
+        }
+        else if (key == "levels") { for (auto& w : words) levelNames.back().push_back(w); }
+        else { err = "Unknown key '" + key + "'" + where; return false; }
     }
+    if (out.empty()) { err = "No series in " + path; return false; }
+    return true;
+}
+
+bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
+    out = LevelSet{};
+    std::string listPath = dir + "/series.txt";
+    std::vector<std::vector<std::string>> names;
+    if (!ParseSeriesList(listPath, out.series, names, err)) return false;
+    auto& series = out.series;
+    int ns = (int)series.size();
+    auto seriesIndex = [&](const std::string& id) {
+        for (int i = 0; i < ns; i++) if (series[i].id == id) return i;
+        return -1;
+    };
+    // after: 要存在、不能循環；算出每個系列的所有前置系列（連前置的前置也算）
+    std::vector<std::set<int>> ancestors(ns);
+    for (int i = 0; i < ns; i++) {
+        for (auto& a : series[i].after)
+            if (seriesIndex(a) < 0) { err = listPath + ": series '" + series[i].id + "' has after: " + a + ", which does not exist"; return false; }
+        std::vector<int> stack;
+        for (auto& a : series[i].after) stack.push_back(seriesIndex(a));
+        while (!stack.empty()) {
+            int k = stack.back(); stack.pop_back();
+            if (k == i) { err = listPath + ": after: makes a loop through series '" + series[i].id + "'"; return false; }
+            if (!ancestors[i].insert(k).second) continue;
+            for (auto& a : series[k].after) stack.push_back(seriesIndex(a));
+        }
+    }
+    // 顯示編號的字母：主幹（第一個沒有 after: 的系列）是 M，其他用 id 的第一個字母
+    std::set<char> letters;
+    for (int i = 0; i < ns; i++) {
+        series[i].letter = series[i].after.empty() && i == 0 ? 'M' : (char)std::toupper((unsigned char)series[i].id[0]);
+        if (!letters.insert(series[i].letter).second) {
+            err = listPath + ": two series would both use the letter " + std::string(1, series[i].letter) + " for level codes; rename one";
+            return false;
+        }
+    }
+    // 讀關卡檔
+    std::set<std::string> seen;
+    for (int si = 0; si < ns; si++) {
+        for (int k = 0; k < (int)names[si].size(); k++) {
+            std::string id = series[si].id + "/" + names[si][k];
+            if (!seen.insert(id).second) { err = listPath + ": level " + id + " is listed twice"; return false; }
+            std::string path = dir + "/" + id + ".txt";
+            LevelInfo lv;
+            std::string e;
+            if (!LoadLevelFile(path, lv, e)) { err = path + ": " + e; return false; }
+            lv.id = id;
+            lv.series = si;
+            lv.inSeries = k;
+            int num = series[si].letter == 'M' ? k : k + 1;
+            lv.code = std::string(1, series[si].letter) + std::to_string(num);
+            series[si].levels.push_back((int)out.levels.size());
+            out.levels.push_back(lv);
+        }
+    }
+    // 指令開放：前置系列全部的 new: ＋ 同系列前面的 new: ＋ 這一關的 new:
+    std::vector<std::vector<std::string>> own(out.levels.size());
+    for (size_t i = 0; i < out.levels.size(); i++) own[i] = out.levels[i].newItems;
+    for (int si = 0; si < ns; si++) {
+        LevelInfo base;
+        for (int a : ancestors[si])
+            for (int li : series[a].levels) ApplyItems(base, own[li]);
+        for (int li : series[si].levels) {
+            ApplyItems(base, own[li]);
+            LevelInfo& lv = out.levels[li];
+            lv.allowedOps = base.allowedOps;
+            lv.allowedBuiltins = base.allowedBuiltins;
+            lv.allowData = base.allowData;
+            lv.allowProc = base.allowProc;
+        }
+    }
+    if (out.levels.empty()) { err = listPath + ": no levels"; return false; }
     return true;
 }
 
@@ -275,57 +389,114 @@ std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock)
 }
 
 // ---------------------------------------------------------------- 進度
-bool LoadProgress(const std::string& path, Progress& out) {
+// 舊格式（0–15 的關卡編號）→ 新的關卡 id
+static const char* OLD_IDS[] = {
+    "main/tutorial", "main/boot", "main/long-bus", "main/follow-wall", "user/bit-collector",
+    "dev/packet-mover", "dev/adder", "dev/firewall", "earth/encrypted-gate", "earth/reverse",
+    "earth/dark-core", "dev/absolute-signal", "dev/signed-ranking", "dev/bit-counter",
+    "earth/star-map", "user/sorting-core",
+};
+constexpr int OLD_COUNT = sizeof(OLD_IDS) / sizeof(OLD_IDS[0]);
+
+std::string OldLevelId(int number) { return number >= 0 && number < OLD_COUNT ? OLD_IDS[number] : ""; }
+
+bool LoadProgress(const std::string& path, const LevelSet& set, Progress& out, std::string* note, bool write) {
+    (void)set;
     out = Progress{};
+    if (note) note->clear();
     std::string text;
     if (!ReadTextFile(path, text)) return false;
-    for (auto& line : SplitLines(text)) {
-        int n, s, b, c;
-        if (std::sscanf(line.c_str(), "%d %d %d %d", &n, &s, &b, &c) == 4 && n >= 0 && n < LEVEL_COUNT)
-            out.rec[n] = { s, b, c };
+    bool old = false;
+    for (auto& raw : SplitLines(text)) {
+        std::string line = Trim(raw);
+        if (line.empty() || line[0] == '#') continue;
+        auto w = SplitWords(line);
+        if (w[0] == "seen" && w.size() >= 2) { out.seen.insert(w[1]); continue; }
+        if (w[0] == "at" && w.size() >= 3) { out.atX = std::atoi(w[1].c_str()); out.atY = std::atoi(w[2].c_str()); continue; }
+        if (w.size() < 4) continue;
+        std::string id = w[0];
+        int n;
+        if (ParseNumber(id, n)) {                       // 舊格式
+            if (n < 0 || n >= OLD_COUNT) continue;
+            id = OLD_IDS[n];
+            old = true;
+        }
+        out.rec[id] = { std::atoi(w[1].c_str()), std::atoi(w[2].c_str()), std::atoi(w[3].c_str()) };
+    }
+    if (old && write) {
+        // 舊的 saves/levelNN.asm 搬到 saves/<id>.asm（新路徑已經有檔案就不動）
+        int moved = 0;
+        for (int n = 0; n < OLD_COUNT; n++) {
+            char from[64];
+            std::snprintf(from, sizeof from, "saves/level%02d.asm", n);
+            std::string to = std::string("saves/") + OLD_IDS[n] + ".asm", tmp;
+            if (!ReadTextFile(from, tmp) || ReadTextFile(to, tmp)) continue;
+            if (MoveFileTo(from, to)) moved++;
+        }
+        WriteTextFile("saves/progress.old.txt", text);
+        SaveProgress(path, out);
+        if (note) *note = "Converted old progress (" + std::to_string(moved) + " programs moved, backup in saves/progress.old.txt)";
+    } else if (old && note) {
+        *note = "Old progress format (shown converted; the game converts the file when it starts)";
     }
     return true;
 }
 
 bool SaveProgress(const std::string& path, const Progress& p) {
-    std::string s = "# level stars bestBlocks bestClocks\n";
-    for (int i = 0; i < LEVEL_COUNT; i++) {
-        char line[64];
-        std::snprintf(line, sizeof line, "%d %d %d %d\n", i, p.rec[i].stars, p.rec[i].bestBlocks, p.rec[i].bestClocks);
+    std::string s = "# <level id> <stars> <best blocks> <best clocks>; seen <series>; at <x> <y>\n";
+    for (auto& kv : p.rec) {
+        char line[160];
+        std::snprintf(line, sizeof line, "%s %d %d %d\n", kv.first.c_str(), kv.second.stars, kv.second.bestBlocks, kv.second.bestClocks);
         s += line;
     }
+    for (auto& id : p.seen) s += "seen " + id + "\n";
+    if (p.atX >= 0) s += "at " + std::to_string(p.atX) + " " + std::to_string(p.atY) + "\n";
     return WriteTextFile(path, s);
 }
 
-bool IsUnlocked(const Progress& p, int index) {
-    if (p.unlockAll || index <= 1) return true;        // 教學關跳過也可以直接玩第 1 關
-    return index > 0 && index < LEVEL_COUNT && p.rec[index - 1].stars > 0;
+bool SeriesCleared(const Progress& p, const LevelSet& set, int series) {
+    for (int li : set.series[series].levels) if (p.Stars(set.levels[li].id) == 0) return false;
+    return true;
 }
 
-int TotalStars(const Progress& p) {
+bool IsUnlocked(const Progress& p, const LevelSet& set, int index) {
+    if (index < 0 || index >= (int)set.levels.size()) return false;
+    if (p.unlockAll) return true;
+    const LevelInfo& lv = set.levels[index];
+    const SeriesInfo& s = set.series[lv.series];
+    if (lv.inSeries > 0) {
+        if (s.after.empty() && lv.inSeries == 1) return true;  // 主幹第 2 關一開始就開放（教學可以跳過）
+        return p.Stars(set.levels[s.levels[lv.inSeries - 1]].id) > 0;
+    }
+    // 前置系列都破完才開。主幹的教學關（沒有 after: 的系列第一關）可以跳過，所以不算在內：
+    // 跳過教學、把 M1–M4 破完的玩家也要能開系列
+    for (auto& a : s.after)
+        for (int k = 0; k < (int)set.series.size(); k++) {
+            if (set.series[k].id != a) continue;
+            const SeriesInfo& pre = set.series[k];
+            for (int j = 0; j < (int)pre.levels.size(); j++) {
+                if (pre.after.empty() && j == 0) continue;          // 可以跳過的教學關
+                if (p.Stars(set.levels[pre.levels[j]].id) == 0) return false;
+            }
+        }
+    return true;
+}
+
+int TotalStars(const Progress& p, const LevelSet& set) {
     int t = 0;
-    for (auto& r : p.rec) t += r.stars;
+    for (auto& lv : set.levels) t += p.Stars(lv.id);
     return t;
 }
 
-void RecordWin(Progress& p, int index, int stars, int blocks, int clocks) {
-    LevelRecord& r = p.rec[index];
+void RecordWin(Progress& p, const std::string& id, int stars, int blocks, int clocks) {
+    LevelRecord& r = p.rec[id];
     if (stars > r.stars) r.stars = stars;
     if (r.bestBlocks == 0 || blocks < r.bestBlocks) r.bestBlocks = blocks;
     if (r.bestClocks == 0 || clocks < r.bestClocks) r.bestClocks = clocks;
 }
 
-std::string SavePath(int number) {
-    char buf[64];
-    std::snprintf(buf, sizeof buf, "saves/level%02d.asm", number);
-    return buf;
-}
-
-std::string SolutionPath(int number) {
-    char buf[64];
-    std::snprintf(buf, sizeof buf, "solutions/level%02d.asm", number);
-    return buf;
-}
+std::string SavePath(const LevelInfo& lv) { return "saves/" + lv.id + ".asm"; }
+std::string SolutionPath(const LevelInfo& lv) { return "solutions/" + lv.id + ".asm"; }
 
 // ---------------------------------------------------------------- 隨機鎖值
 void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed) {

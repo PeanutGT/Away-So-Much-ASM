@@ -50,7 +50,7 @@ void DrawRefEntry(const RefEntry& e, int x, int y, int w, int bottom) {
 }
 
 void DrawBriefing(App& a) {
-    const LevelInfo& lv = a.levels[a.cur];
+    const LevelInfo& lv = a.set.levels[a.cur];
     const auto& items = lv.newItems;
     int count = (int)items.size();
     if (a.briefSel >= count) a.briefSel = count > 0 ? count - 1 : 0;
@@ -64,8 +64,7 @@ void DrawBriefing(App& a) {
 
     // ---- 標題和任務說明 ----
     char title[128];
-    if (lv.number == 0) std::snprintf(title, sizeof title, "TUTORIAL  -  %s", lv.title.c_str());
-    else std::snprintf(title, sizeof title, "LEVEL %d  -  %s", lv.number, lv.title.c_str());
+    std::snprintf(title, sizeof title, "%s  -  %s", lv.code.c_str(), lv.title.c_str());
     int y = (int)box.y + 22;
     DrawText(title, x, y, 30, ACCENT);
     y += 46;

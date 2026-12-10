@@ -1,7 +1,7 @@
 // =============================================================================
 //  coretest.cpp — 不用畫面就能測組語核心的主控台程式
 //
-//    CoreTest --all                         跑 levels/levelNN.txt + solutions/levelNN.asm（回歸測試）
+//    CoreTest --all                         跑 series.txt 每一關 + solutions/<系列>/<名稱>.asm（回歸測試）
 //    CoreTest <level.txt> <program.asm>     跑一個程式
 //    CoreTest <level.txt> <program.asm> -v  每一步用 Irvine32 印出 CPU 狀態（Core_DumpState）
 //    CoreTest --check                       檢查 levels/reference.txt：每關 new: 的指令都有說明，
@@ -18,6 +18,8 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <filesystem>
+#include <map>
 
 // 跑一個程式；回傳 true = 過關。lock: random 的關卡用 seed 抽鎖值；quietWin = 過關時不印
 static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbose,
@@ -29,8 +31,8 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
         RollLock(lv, d, seed);
         char t[64];
         std::snprintf(t, sizeof t, "%s [lock %04Xh]", lv.title.c_str(), d.lockValue);
-        std::snprintf(head, sizeof head, "level%02d %-18s", lv.number, t);
-    } else std::snprintf(head, sizeof head, "level%02d %-18s", lv.number, lv.title.c_str());
+        std::snprintf(head, sizeof head, "%-3s %-22s %-18s", lv.code.c_str(), lv.id.c_str(), t);
+    } else std::snprintf(head, sizeof head, "%-3s %-22s %-18s", lv.code.c_str(), lv.id.c_str(), lv.title.c_str());
     if (!ReadTextFile(progPath, text)) {
         std::printf("%s SKIP   (no %s)\n", head, progPath.c_str());
         return false;
@@ -95,7 +97,8 @@ static bool IsAscii(const std::string& s) {
     return true;
 }
 
-static int CheckReference(const std::vector<LevelInfo>& levels) {
+static int CheckReference(const LevelSet& set) {
+    const std::vector<LevelInfo>& levels = set.levels;
     const char* path = "levels/reference.txt";
     Reference ref;
     std::string err;
@@ -134,7 +137,7 @@ static int CheckReference(const std::vector<LevelInfo>& levels) {
     int items = 0;
     for (const auto& lv : levels) {
         char where[64];
-        std::snprintf(where, sizeof where, "level%02d %s", lv.number, lv.title.c_str());
+        std::snprintf(where, sizeof where, "%s %s", lv.id.c_str(), lv.title.c_str());
         if (lv.newItems.empty()) std::printf("  %-28s (no new: - the briefing shows the mission only)\n", where);
         for (const auto& item : lv.newItems) {
             items++;
@@ -173,15 +176,40 @@ static int CheckReference(const std::vector<LevelInfo>& levels) {
                 taught.insert(RefKey(e->name));
                 if (!onTree.count(RefKey(e->name))) {
                     char where[64];
-                    std::snprintf(where, sizeof where, "level%02d %s", lv.number, lv.title.c_str());
+                    std::snprintf(where, sizeof where, "%s %s", lv.id.c_str(), lv.title.c_str());
                     fail(where, "'" + e->name + "' is not in levels/skilltree.txt");
                 }
             }
         for (auto& k : onTree)
             if (!taught.count(k)) fail("levels/skilltree.txt", "'" + ref.Find(k)->name + "' is not in any level's new: (it would never light up)");
     }
-    std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d problem(s)\n",
-                (int)ref.entries.size(), items, treeNodes, problems);
+    // 4. 系列：每個關卡檔都在 series.txt 裡（不然玩不到）、每關都有參考解答
+    std::set<std::string> listed;
+    for (auto& lv : levels) listed.insert(lv.file);
+    std::error_code ec;
+    for (auto& ent : std::filesystem::recursive_directory_iterator("levels", ec)) {
+        if (!ent.is_regular_file() || ent.path().extension() != ".txt") continue;
+        std::string rel = ent.path().generic_string();
+        if (ent.path().parent_path() == std::filesystem::path("levels")) continue;   // levels/ 底下的資料檔
+        if (!listed.count(rel)) fail(rel, "is not listed in levels/series.txt (nobody can play it)");
+    }
+    for (auto& lv : levels) {
+        std::string tmp;
+        if (!ReadTextFile(SolutionPath(lv), tmp)) fail(lv.id, "has no reference solution " + SolutionPath(lv));
+    }
+    // 5. 解鎖：跳過教學關、主幹其他關都破了的玩家，每個系列的第一關都要能開
+    {
+        Progress skip;
+        const SeriesInfo& trunk = set.series[0];
+        for (size_t k = 1; k < trunk.levels.size(); k++) skip.rec[levels[trunk.levels[k]].id].stars = 1;
+        for (auto& ser : set.series) {
+            if (ser.levels.empty() || ser.after.size() != 1 || ser.after[0] != trunk.id) continue;
+            if (!IsUnlocked(skip, set, ser.levels[0]))
+                fail(levels[ser.levels[0]].id, "stays locked for a player who skipped the tutorial and cleared the rest of " + trunk.id);
+        }
+    }
+    std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; %d problem(s)\n",
+                (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), problems);
     return problems ? 1 : 0;
 }
 
@@ -192,35 +220,58 @@ int main(int argc, char** argv) {
         std::printf("LAYOUT ERROR: %s\n", msg);
         return 100;
     }
-    std::vector<LevelInfo> levels;
+    LevelSet set;
     std::string err;
-    if (!LoadAllLevels("levels", levels, err)) {
+    if (!LoadAllLevels("levels", set, err)) {
         std::printf("LEVEL ERROR: %s\n", err.c_str());
         return 101;
     }
+    const std::vector<LevelInfo>& levels = set.levels;
 
     if (argc >= 2 && std::strcmp(argv[1], "--all") == 0) {
         int won = 0, total = 0;
+        std::vector<int> serWon(set.series.size()), serTotal(set.series.size());
         for (auto& lv : levels) {
-            std::string sol = SolutionPath(lv.number);
+            std::string sol = SolutionPath(lv);
             std::string tmp;
-            if (!ReadTextFile(sol, tmp)) { std::printf("level%02d %-18s SKIP   (no solution yet)\n", lv.number, lv.title.c_str()); continue; }
+            if (!ReadTextFile(sol, tmp)) { std::printf("%-3s %-22s %-18s SKIP   (no solution yet)\n", lv.code.c_str(), lv.id.c_str(), lv.title.c_str()); continue; }
             total++;
-            if (RunLevel(lv, sol, false)) won++;
+            serTotal[lv.series]++;
+            if (RunLevel(lv, sol, false)) { won++; serWon[lv.series]++; }
         }
+        std::printf("\n");
+        for (size_t i = 0; i < set.series.size(); i++)
+            if (serTotal[i] > 0) std::printf("%s %d/%d  ", set.series[i].id.c_str(), serWon[i], serTotal[i]);
         std::printf("\n%d / %d solutions pass\n", won, total);
         return total - won;
     }
 
-    if (argc >= 2 && std::strcmp(argv[1], "--check") == 0) return CheckReference(levels);
+    if (argc >= 2 && std::strcmp(argv[1], "--check") == 0) return CheckReference(set);
+
+    // --progress：讀 saves/progress.txt（舊格式會轉換成新格式），印出每關紀錄
+    if (argc >= 2 && std::strcmp(argv[1], "--progress") == 0) {
+        Progress pr;
+        std::string note;
+        // 只讀不寫：舊格式在記憶體裡換成新 id 給你看，真正的轉換（搬檔、改存檔）留給遊戲啟動時做
+        if (!LoadProgress("saves/progress.txt", set, pr, &note, false)) { std::printf("no saves/progress.txt\n"); return 1; }
+        if (!note.empty()) std::printf("%s\n", note.c_str());
+        for (auto& lv : levels) {
+            auto it = pr.rec.find(lv.id);
+            if (it == pr.rec.end()) continue;
+            std::printf("%-3s %-22s stars=%d blocks=%d clocks=%d\n", lv.code.c_str(), lv.id.c_str(),
+                        it->second.stars, it->second.bestBlocks, it->second.bestClocks);
+        }
+        std::printf("total stars: %d / %d\n", TotalStars(pr, set), (int)levels.size() * 3);
+        return 0;
+    }
 
     if (argc >= 3) {
         bool verbose = argc >= 4 && std::strcmp(argv[3], "-v") == 0;
         LevelInfo lv;
         std::string path = argv[1];
-        // 可以直接給關卡編號，例如 CoreTest 3 my.asm
-        int n;
-        if (ParseNumber(path, n) && n >= 0 && n < LEVEL_COUNT) lv = levels[n];
+        // 可以直接給關卡 id 或顯示編號，例如 CoreTest dev/adder my.asm、CoreTest D2 my.asm
+        int idx = set.Find(path);
+        if (idx >= 0) lv = levels[idx];
         else {
             bool found = false;
             for (auto& l : levels) if (l.file == path || l.file == "levels/" + path) { lv = l; found = true; }
@@ -229,6 +280,6 @@ int main(int argc, char** argv) {
         return RunLevel(lv, argv[2], verbose) ? 0 : 1;
     }
 
-    std::printf("usage:\n  CoreTest --all\n  CoreTest --check\n  CoreTest <level number | level.txt> <program.asm> [-v]\n");
+    std::printf("usage:\n  CoreTest --all\n  CoreTest --check\n  CoreTest --progress\n  CoreTest <level id | code | level.txt> <program.asm> [-v]\n    (level id = dev/adder, code = D2)\n");
     return 2;
 }

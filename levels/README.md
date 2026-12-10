@@ -1,6 +1,19 @@
 # 關卡檔格式
 
-每關一個 `levelNN.txt`（UTF-8），`level00.txt` 是教學關（選關畫面顯示 T，可以跳過），正式關卡是 `level01`–`level15`，一行一個 `key: value`。`#` 開頭的行是註解，行尾的 ` # 說明` 也會被忽略（`text` / `hint` 除外）。
+關卡分成幾個**系列**，清單在 [`series.txt`](#系列清單-seriestxt)。每關一個檔案 `levels/<系列>/<名稱>.txt`（UTF-8），
+關卡 id 就是 `<系列>/<名稱>`，例如 `dev/adder`；畫面上的編號（`M0`、`D2`…）由程式照清單順序產生。
+參考解答放 `solutions/<系列>/<名稱>.asm`，玩家的程式存在 `saves/<系列>/<名稱>.asm`。
+
+```
+levels/
+  series.txt          系列和關卡順序（程式只看這個檔決定有哪些關卡）
+  reference.txt       指令說明（關卡簡報、技能樹、補全清單用）
+  skilltree.txt       技能樹的排法
+  main/  tutorial.txt boot.txt long-bus.txt follow-wall.txt io-port.txt
+  user/  dev/  earth/
+```
+
+關卡檔一行一個 `key: value`。`#` 開頭的行是註解，行尾的 ` # 說明` 也會被忽略（`text` / `hint` 除外）。
 讀檔程式在 `src/level.cpp` 的 `LoadLevelFile`，格式寫錯時遊戲啟動會在標題畫面顯示哪一行有問題。
 
 ```
@@ -33,7 +46,7 @@ map:
 | `dir` | 機器人一開始面向：`up` `right` `down` `left` | `right` |
 | `stars` | `<積木數> <時脈數>`：積木數 ≤ 第一個數字多一顆星，時脈數 ≤ 第二個數字多一顆星。**用參考解答的數字** | 999 9999 |
 | `maxclocks` | 超過就 Timeout | 2000 |
-| `maxblocks` | 積木數上限（第 2 關用來逼玩家用 LOOP） | 不限 |
+| `maxblocks` | 積木數上限（M2 Long Bus 用來逼玩家用 LOOP） | 不限 |
 | `battery` | 電量：每次 Forward 扣 1，用完就 Battery Empty | 沒有電量 |
 | `input` | `call ReadInt` 依序讀到的數字（最多 32 個） | |
 | `output` | `call WriteInt` 必須依序寫出的數字 | |
@@ -102,11 +115,38 @@ branch: MEMORY FFB347 .data inc dec Pick Drop
 - `trunk:` 是最上面一排（最多 11 個），`branch:` 是下面的一直欄（最多 11 欄，太長會捲動）。顏色是 16 進位 RGB，目前用系列色。
 - `CoreTest --check` 會檢查：名稱在 `reference.txt` 有條目、沒有重複、每關 `new:` 的指令都在樹上、樹上每個指令都有某一關教。
 
+## 系列清單 series.txt
+
+```
+series: dev
+title: mov dev, AWAY
+after: main
+color: B478FF
+intro: The devs forgot the hardware long ago. Someone has to clean up underneath.
+ending: The devs push a new framework and never notice. The machine runs because of you.
+levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
+```
+
+| key | 說明 |
+|---|---|
+| `series` | 系列 id（英文小寫），也是資料夾名稱。第一個系列是主幹，編號用 `M0`、`M1`…；其他系列用 id 的第一個字母 `U1`、`D1`… |
+| `title` | 畫面上的名稱 |
+| `after` | 前置系列（可以寫好幾個）。指令會從這些系列繼承；世界地圖做好之前，也代表「這些系列全部破完才開放」 |
+| `color` | 系列主色（16 進位 RGB） |
+| `intro` / `ending` | 第一次進入 / 全部破完的台詞（過場還沒做，先寫好） |
+| `hidden` | `yes` = 還沒開放前不顯示 |
+| `levels` | 依序列出這個系列的關卡名稱（資料夾裡的檔名，不含 `.txt`）。**新增關卡 = 在這裡加一個名稱** |
+
+**指令開放規則**：一關能用的指令 = `after:` 系列全部的 `new:` ＋ 同系列前面關卡的 `new:` ＋ 這一關的 `new:`。
+系列之間互相看不到：dev 開放的 `DIV`，earth 不能用，除非 earth 自己的關卡也寫在 `new:`。
+所以同一個指令可以在不同系列各寫一次 `new:`（例如 `INC` 在 U1、D1、E2 都有）。
+
 ## 做新關卡的流程
 
-1. 改 `levelNN.txt` 的地圖和設定；`new:` 有新指令的話，在 `reference.txt` 加條目，再把名字加進 `skilltree.txt` 的某一排
-2. 在 `solutions/levelNN.asm` 寫參考解答
-3. `.\bin\Debug\CoreTest.exe NN solutions\levelNN.asm -v` 一步一步看
-4. 把解答的積木數 / 時脈數填進 `stars:`
-5. `.\bin\Debug\CoreTest.exe --all` 確認每關都過，`.\bin\Debug\CoreTest.exe --check` 確認指令說明齊全
-6. `.\bin\Debug\AwaySoMuch.exe --shot check.png NN:end` 看畫面，`NN:intro` 看關卡簡報，`NN:skills` 看技能樹
+1. 在 `levels/<系列>/` 新增 `<名稱>.txt`，再把名稱加進 `series.txt` 那個系列的 `levels:`
+2. `new:` 有新指令的話，在 `reference.txt` 加條目，再把名字加進 `skilltree.txt` 的某一排
+3. 在 `solutions/<系列>/<名稱>.asm` 寫參考解答
+4. `.\bin\Debug\CoreTest.exe dev/adder solutions\dev\adder.asm -v` 一步一步看（關卡也可以寫編號，例如 `D2`）
+5. 把解答的積木數 / 時脈數填進 `stars:`
+6. `.\bin\Debug\CoreTest.exe --all` 確認每關都過，`.\bin\Debug\CoreTest.exe --check` 確認指令說明齊全、每個關卡檔都在清單裡、每關都有解答
+7. `.\bin\Debug\AwaySoMuch.exe --shot check.png dev/adder:end` 看畫面，`D2:intro` 看關卡簡報，`D2:skills` 看技能樹

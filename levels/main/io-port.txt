@@ -1,0 +1,26 @@
+# AwaySoMuch main/io-port
+title: I/O Port
+text: The I/O port woke up. Copy every number from the input (I) to the output (U), then stop when the input runs out.
+goal: output
+dir: right
+stars: 14 52          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 7 3 9 1
+output: 7 3 9 1
+new: ReadInt WriteInt JC
+hint: Step onto the input port (I). call ReadInt puts the next number into AX.
+hint: Walk to the output port (U) and call WriteInt: it writes whatever is in AX.
+hint: The four tiles form a small loop. Walking around it with Forward and TurnRight brings you back to the input.
+hint: When no numbers are left, ReadInt sets CF = 1 instead. Put jc right after ReadInt to jump out of your loop.
+hint: Loop: ReadInt, jc done, walk to U, WriteInt, walk back to I, jmp to the top. At done: exit.
+map:
+################
+################
+################
+################
+##@I.###########
+###.U###########
+################
+################
+################
+################
