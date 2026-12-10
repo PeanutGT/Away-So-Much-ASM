@@ -1061,7 +1061,7 @@ see: WriteInt Input Port
 kind: tile
 syntax: Scan = 15     map: X  Y
 short: moves around; touching it ends the run
-text: A virus moves one tile every 2 clocks and turns around at walls. Touching it stops the program with Virus Detected. Scan says 15 when it is right in front.
+text: A virus moves one tile every 2 clocks and turns around at walls. X on the map moves left/right, Y moves up/down. Touching it stops the program with Virus Detected. Scan says 15 when it is right in front.
 example:     call Scan
 example:     cmp ax, 15
 example:     je  wait           ; virus ahead
