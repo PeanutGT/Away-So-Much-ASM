@@ -1,0 +1,21 @@
+# 建置輸出
+build/
+*.obj
+*.exe
+*.ilk
+*.pdb
+*.lst
+*.map
+
+# Visual Studio
+.vs/
+Debug/
+Release/
+x64/
+*.user
+*.suo
+*.vcxproj.filters
+
+# OS
+.DS_Store
+Thumbs.db

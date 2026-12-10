@@ -1,0 +1,4 @@
+* text=auto
+*.asm text eol=crlf
+*.inc text eol=crlf
+*.bat text eol=crlf
