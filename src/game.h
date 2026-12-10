@@ -105,6 +105,8 @@ struct App {
     bool skillDetail = false;           // 選中指令的完整說明和範例
     std::string skillSel;               // 選中的指令名稱
     float skillScroll = 0;
+    int skillTab = 0;                   // 上方分頁：0 = 指令（樹）、1 暫存器、2 旗標、3 語法、4 格子
+    std::string docSel;                 // 分頁 1–4 選中的條目名稱
     // ---- 選關畫面的側邊欄（左上角三條槓）----
     bool sideMenu = false;
     float sideMenuT = 0;                // 0 = 收起來、1 = 完全拉出（動畫用）
@@ -177,4 +179,5 @@ void UpdateCutscene(App& a);                  // 按任意鍵或點滑鼠跳過
 void DrawCutscene(App& a);                    // 畫過場、計時，播完自己關掉
 // skilltree.cpp
 void OpenSkillTree(App& a, bool fromLevel);
+void OpenSkillTreeAt(App& a, const std::string& word);  // Ctrl+F2：直接打開這個字的說明（指令、暫存器、旗標…）
 void DrawSkillTree(App& a);             // 畫技能樹並處理它的按鍵（開著時鍵盤交給它）

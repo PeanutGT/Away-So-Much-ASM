@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <algorithm>
 
 static const int   SPEEDS[4] = { 4, 8, 16, 32 };      // 每秒幾步
 static const size_t HISTORY_MAX = 20000;
@@ -174,6 +175,20 @@ static bool IsBreakpoint(const App& a, int ip) {
     return ip >= 0 && ip < (int)a.prog.code.size() && a.prog.code[ip].breakpoint;
 }
 
+// 程式區游標所在（或剛打完）的那個字；byte / word 後面接 ptr 就當成一個字（Ctrl+F2 查說明用）
+static std::string WordAtCursor(const App& a) {
+    if (a.src.empty() || a.curLine < 0 || a.curLine >= (int)a.src.size()) return "";
+    const std::string& s = a.src[a.curLine];
+    int st = std::min(a.curCol, (int)s.size()), en = st;
+    while (st > 0 && IsIdentChar(s[st - 1])) st--;
+    while (en < (int)s.size() && IsIdentChar(s[en])) en++;
+    if (st > 0 && s[st - 1] == '.') st--;              // .data / .code
+    std::string w = s.substr(st, en - st);
+    std::string l = Lower(w);
+    if ((l == "byte" || l == "word") && Lower(s.substr(en, 4)) == " ptr") w += " ptr";
+    return w;
+}
+
 static void UpdateLevel(App& a) {
     // ---- 快捷鍵 ----
     // Esc：補全清單開著時只關清單（EditorKeyboard 裡處理），不離開關卡
@@ -194,7 +209,10 @@ static void UpdateLevel(App& a) {
     if (IsKeyPressed(KEY_F8)) LoadProgramFile(a, SolutionPath(a.set.levels[a.cur]), false);
     if (IsKeyPressed(KEY_F11)) { std::fflush(stdout); Core_DumpState(); }
     if (IsKeyPressed(KEY_F1)) OpenHints(a);
-    if (IsKeyPressed(KEY_F2)) OpenSkillTree(a, true);
+    if (IsKeyPressed(KEY_F2)) {
+        if (IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) OpenSkillTreeAt(a, WordAtCursor(a));
+        else OpenSkillTree(a, true);
+    }
 
     // ---- Run：依速度每秒執行固定步數，遇到中斷點停下 ----
     if (a.running) {
@@ -522,6 +540,7 @@ static void DrawEnding(App& a) {
 //    AwaySoMuch.exe --shot out.png 5:intro        第 5 關的關卡簡報（5:intro:3 = 選第 4 個新指令）
 //    AwaySoMuch.exe --shot out.png skills         技能樹（照目前進度；skills:all = 假裝全部破完）
 //    AwaySoMuch.exe --shot out.png 5:skills       從第 5 關打開技能樹（5:skills:detail = 打開選中指令的說明）
+//    AwaySoMuch.exe --shot out.png 5:docs:ax      第 5 關按 Ctrl+F2 查 ax（指令會打開說明；暫存器、旗標、語法、格子會切到那個分頁）
 //    AwaySoMuch.exe --shot out.png series:dev     dev 的系列標題過場（標題打完的樣子）
 //    AwaySoMuch.exe --shot out.png ending:dev     dev 的破關台詞（不管有沒有破完）
 //    AwaySoMuch.exe --shot out.png opening        開場台詞
@@ -596,6 +615,10 @@ static void SetupShot(App& a, const ShotMode& s) {
     if (steps.rfind("intro", 0) == 0) {     // intro 或 intro:N
         OpenBriefing(a);
         if (steps.size() > 6) a.briefSel = std::atoi(steps.c_str() + 6);
+        return;
+    }
+    if (steps.rfind("docs:", 0) == 0) {     // docs:<字> = 在程式區對這個字按 Ctrl+F2（docs:ax、docs:loop、docs:Wall）
+        OpenSkillTreeAt(a, steps.substr(5));
         return;
     }
     if (steps.rfind("skills", 0) == 0) {    // skills 或 skills:detail（打開選中指令的說明）
