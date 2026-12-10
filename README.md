@@ -41,12 +41,11 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 需要：**Visual Studio 2022**，安裝「使用 C++ 的桌面開發」（裡面就有 MASM `ml.exe`）。
 raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 
-**Irvine32 要自己準備**（課本附的函式庫，不確定能不能公開轉載，所以沒有放進 repo）。
-從上課的 lab 或 [asmirvine.com](https://asmirvine.com/) 拿到 `Irvine32.inc`、`Irvine32.lib`、`SmallWin.inc` 等檔案，用下面任一種方式放好
-（建置時依序找，找不到會直接說找不到 Irvine32）：
+**Irvine32 已經放在 repo 的 `irvine\` 資料夾**，clone 下來就能建置。
+建置時依序找下面幾個地方，找不到會直接說找不到 Irvine32：
 
-1. 複製到專案裡的 `irvine\` 資料夾（已經被 `.gitignore` 排除，不會被提交）
-2. 放在任意資料夾，再設定環境變數 `IRVINE`（設完重開 Visual Studio）：
+1. 專案裡的 `irvine\` 資料夾（repo 附的）
+2. 環境變數 `IRVINE` 指到的資料夾（想用自己的版本時；設完重開 Visual Studio）：
    ```powershell
    setx IRVINE D:\你的路徑\Irvine
    ```
@@ -152,7 +151,7 @@ src/                   C++ 外殼（不做任何規則判定）
 levels/                關卡檔（格式見 levels/README.md）
 solutions/             每關的參考解答（星等目標就是用它的積木數和時脈數）
 tests/                 CPU 語意測試
-irvine/                （選用）自己複製進來的 Irvine32，不進版控
+irvine/                Irvine32（課本附的函式庫）
 third_party/raylib/    raylib 6.2（win32、msvc，zlib 授權）
 saves/                 玩家進度和程式（執行時產生，不進版控）
 ```
@@ -284,7 +283,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 | 17 | 程式區先做成 **直接打 MASM 的文字編輯器**，拖拉積木之後再加 | 馬上可以玩、可以測；玩家寫的就是真的 MASM，跟課本一致。一行 = 一塊積木，所以之後的積木模式可以直接沿用 | `editor.cpp` |
 | 18 | Debug 版有主控台視窗、Release 沒有 | Debug 要看 F11 印出的 CPU 狀態（Irvine32 輸出）；demo 用 Release 比較乾淨 | `CodeBot.vcxproj` |
 | 19 | 保留開發用按鍵：F8 載入解答、F12 解鎖全部關卡 | demo 時可以直接示範；正式交件前可以決定要不要拿掉 | `main.cpp` |
-| 20 | Irvine32 **不放進 repo**，依序找專案的 `irvine/`、環境變數 `IRVINE`、`C:\Irvine` | 課本附的函式庫，不確定能不能公開轉載（repo 是公開的）；`C:\Irvine` 跟原本 `build.bat` 的預設一樣 | `build/common.props` 的 `IrvineDir` |
+| 20 | Irvine32 **放在 repo 的 `irvine/`**，也可以用環境變數 `IRVINE` 或 `C:\Irvine` | clone 下來就能建置；`C:\Irvine` 跟原本 `build.bat` 的預設一樣 | `build/common.props` 的 `IrvineDir` |
 | 21 | 程式 **自動存檔**（停止打字 2 秒、Run / Step、離開關卡、關視窗） | 不會因為忘記存檔弄丟程式；F8 載入解答也可以 Ctrl+Z 回到自己的程式 | `editor.cpp` 的 `AUTOSAVE_DELAY` |
 
 ---
