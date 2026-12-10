@@ -428,8 +428,8 @@ static void DrawLevelSelect(App& a) {
     // 最後一張卡片後面放一張虛線框：之後還會加關卡（不能點）
     {
         int i = LEVEL_COUNT;
-        float w = 180, h = 180;
-        float x = 50 + (i % 6) * (w + 20), y = 160 + (i / 6) * (h + 40);
+        float w = 180, h = 125;                             // 跟上面的關卡卡片同樣大小、同樣排法
+        float x = 50 + (i % 6) * (w + 20), y = 140 + (i / 6) * (h + 10);
         for (float d = 0; d < w; d += 16) {                 // 上下虛線（最後一段不超出框）
             int len = (int)(w - d < 10 ? w - d : 10);
             DrawRectangle((int)(x + d), (int)y, len, 2, ui::BORDER);
@@ -440,9 +440,9 @@ static void DrawLevelSelect(App& a) {
             DrawRectangle((int)x, (int)(y + d), 2, len, ui::BORDER);
             DrawRectangle((int)(x + w - 2), (int)(y + d), 2, len, ui::BORDER);
         }
-        ui::TextCentered("+", (int)(x + w / 2), (int)y + 20, 60, ui::DIM);
-        ui::TextCentered("More levels", (int)(x + w / 2), (int)y + 96, ui::FONT, ui::DIM);
-        ui::TextCentered("coming soon", (int)(x + w / 2), (int)y + 122, ui::FONT, ui::DIM);
+        ui::TextCentered("+", (int)(x + w / 2), (int)y + 10, 44, ui::DIM);
+        ui::TextCentered("More levels", (int)(x + w / 2), (int)y + 64, ui::FONT, ui::DIM);
+        ui::TextCentered("coming soon", (int)(x + w / 2), (int)y + 90, ui::FONT, ui::DIM);
     }
     char total[64];
     std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress), LEVEL_COUNT * 3);
