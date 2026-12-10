@@ -92,15 +92,18 @@ bool PrepareProgram(App& a) {
     return true;
 }
 
+void SaveAppProgress(App& a) {
+    if (a.noSave) return;
+    std::filesystem::create_directories("saves");
+    SaveProgress(PROGRESS_PATH, a.progress);
+}
+
 static void OnFinished(App& a) {
     a.running = false;
     a.showResult = true;
     if (g_state.status == ST_WON) {
         RecordWin(a.progress, a.set.levels[a.cur].id, g_state.stars, g_blockCount, (int)g_state.clocks);
-        if (!a.noSave) {
-            std::filesystem::create_directories("saves");
-            SaveProgress(PROGRESS_PATH, a.progress);
-        }
+        SaveAppProgress(a);
         SetMessage(a, "Level clear!");
     } else {
         SetMessage(a, std::string("CPU exception: ") + FaultName(g_state.fault), true);
@@ -155,6 +158,13 @@ void EnterLevel(App& a, int index) {
     a.comp = Completion{};
     LoadProgramFile(a, SavePath(a.set.levels[index]), true);
     OpenBriefing(a);                    // 任務說明 + 這關的新指令和範例
+    MaybeSeriesIntro(a, a.set.levels[index].series);   // 第一次進這個系列：標題過場（蓋在簡報上面）
+}
+
+// 系列配色：關卡畫面用關卡所屬系列的主題，其他畫面（標題、選關、結局）用預設
+static void ApplyTheme(const App& a) {
+    if (a.screen == Screen::Level && a.fatal.empty()) ui::SetTheme(a.set.series[a.set.levels[a.cur].series].color);
+    else ui::ResetTheme();
 }
 
 // ============================================================================
@@ -345,8 +355,10 @@ static void DrawResult(App& a) {
         const char* label = next >= 0 ? "Next Level" : allDone ? "Finish" : "Series Clear";
         if (ui::Button({ box.x + 60, box.y + 236, 200, 44 }, label) || IsKeyPressed(KEY_ENTER)) {
             if (next >= 0) EnterLevel(a, next);
-            else if (allDone) a.screen = Screen::Ending;
-            else a.screen = Screen::LevelSelect;
+            else {
+                a.screen = allDone ? Screen::Ending : Screen::LevelSelect;
+                OpenSeriesEnding(a, lv.series);   // 系列全破了：先播 ending: 台詞，關掉後就是上面那個畫面
+            }
         }
         if (ui::Button({ box.x + 300, box.y + 236, 200, 44 }, "Stay")) a.showResult = false;
     } else {
@@ -398,7 +410,10 @@ static void DrawTitle(App& a) {
         ui::TextCentered(a.fatal.c_str(), SCREEN_W / 2, 660, ui::FONT, ui::C_RED);
         return;
     }
-    if (IsKeyPressed(KEY_ENTER) || IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) a.screen = Screen::LevelSelect;
+    if (IsKeyPressed(KEY_ENTER) || IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+        a.screen = Screen::LevelSelect;
+        MaybeOpening(a);                    // 新存檔第一次開始：開場台詞
+    }
 }
 
 // ============================================================================
@@ -507,6 +522,9 @@ static void DrawEnding(App& a) {
 //    AwaySoMuch.exe --shot out.png 5:intro        第 5 關的關卡簡報（5:intro:3 = 選第 4 個新指令）
 //    AwaySoMuch.exe --shot out.png skills         技能樹（照目前進度；skills:all = 假裝全部破完）
 //    AwaySoMuch.exe --shot out.png 5:skills       從第 5 關打開技能樹（5:skills:detail = 打開選中指令的說明）
+//    AwaySoMuch.exe --shot out.png series:dev     dev 的系列標題過場（標題打完的樣子）
+//    AwaySoMuch.exe --shot out.png ending:dev     dev 的破關台詞（不管有沒有破完）
+//    AwaySoMuch.exe --shot out.png opening        開場台詞
 //    AwaySoMuch.exe --shot out.png 1 --type "call Forward\n"
 //                                              從預設程式開始，模擬在編輯器打字（\n = Enter、\b = Backspace）
 //  畫幾幀之後把畫面存成 PNG 就結束程式。截圖模式不會寫入任何存檔。
@@ -533,6 +551,7 @@ static void SetupShot(App& a, const ShotMode& s) {
     a.noSave = true;
     a.progress.unlockAll = true;
     if (s.what == "title") return;
+    if (OpenCutsceneShot(a, s.what)) return;   // opening、series:<id>、ending:<id>（蓋在標題畫面上）
     a.screen = Screen::LevelSelect;
     if (s.what == "select" || s.what == "map") { a.progress.unlockAll = false; return; }   // 照目前進度
     if (s.what == "map:new") { a.progress = Progress{}; return; }                       // 新存檔
@@ -564,6 +583,7 @@ static void SetupShot(App& a, const ShotMode& s) {
     if (level < 0) { std::printf("--shot: unknown level '%s'\n", key.c_str()); return; }
     EnterLevel(a, level);
     a.showBrief = false;                    // 其他截圖不要被簡報蓋住；要看簡報用 N:intro
+    a.cut.open = false;                     // 也不要被系列過場蓋住；要看過場用 series:<id>
     if (!s.type.empty()) {
         SetProgramText(a, DefaultProgramText());
         a.progSource = "(new program)";
@@ -635,8 +655,11 @@ int main(int argc, char** argv) {
     if (shot.on && a.fatal.empty()) SetupShot(a, shot);
 
     while (!WindowShouldClose()) {
+        bool cutFrame = a.cut.open;         // 這一幀開頭過場還開著：整幀都交給過場（跳過的那個按鍵不會漏到底下）
         if (shot.on) {
             // 截圖模式不處理輸入
+        } else if (cutFrame) {
+            UpdateCutscene(a);
         } else if (a.screen == Screen::Level && a.showSkills) {
             // 技能樹開著：按鍵交給 DrawSkillTree
         } else if (a.screen == Screen::Level && a.showBrief && !a.showResult && IsKeyPressed(KEY_F1)) {
@@ -647,9 +670,11 @@ int main(int argc, char** argv) {
         } else if (a.screen == Screen::Level && !a.showResult) UpdateLevel(a);
         else if (a.screen == Screen::Level && IsKeyPressed(KEY_ESCAPE)) a.showResult = false;
 
+        ApplyTheme(a);
         BeginDrawing();
         ClearBackground(ui::BG);
-        switch (a.screen) {
+        if (cutFrame) DrawCutscene(a);
+        else switch (a.screen) {
         case Screen::Title:       DrawTitle(a); break;
         case Screen::LevelSelect: DrawLevelSelect(a); break;
         case Screen::Level:       DrawLevel(a); break;

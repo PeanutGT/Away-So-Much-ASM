@@ -442,7 +442,7 @@ static std::vector<Span> Highlight(const std::string& s) {
     if (!w.empty() && i < codeEnd && s[i] == ':') {   // 標籤
         i++;
         if (i < codeEnd && s[i] == ':') i++;
-        out.push_back({ st, i, ACCENT });
+        out.push_back({ st, i, ACCENT_DEFAULT });
         skipSpace();
         st = word();
         w = Lower(s.substr(st, i - st));
@@ -454,12 +454,12 @@ static std::vector<Span> Highlight(const std::string& s) {
         std::string w2 = Lower(s.substr(st2, i - st2));
         i = save;
         if (w == ".data" || w == ".code") out.push_back({ st, st + (int)w.size(), C_PURPLE });
-        else if (w2 == "proc" || w2 == "endp") out.push_back({ st, codeEnd, ACCENT });
+        else if (w2 == "proc" || w2 == "endp") out.push_back({ st, codeEnd, ACCENT_DEFAULT });
         else {
             int op = LookupMnemonic(w);
             if (op == OP_CALL) out.push_back({ st, st + (int)w.size(), C_GREEN });
             else if (op >= OP_JMP && op <= OP_LOOPNE) out.push_back({ st, st + (int)w.size(), C_ORANGE });
-            else if (op >= 0) out.push_back({ st, st + (int)w.size(), ACCENT });
+            else if (op >= 0) out.push_back({ st, st + (int)w.size(), ACCENT_DEFAULT });
             else if (IsTypeWord(w2)) out.push_back({ st2, st2 + (int)w2.size(), C_PURPLE });   // 變數宣告
         }
     }
