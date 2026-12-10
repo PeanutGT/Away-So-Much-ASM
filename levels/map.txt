@@ -1,0 +1,47 @@
+# =============================================================================
+#  世界地圖（取代選關畫面）。格式見 levels/README.md 的「世界地圖 map.txt」
+#  每個字元一格：. 空的電路板  - | + 銅線（可以走）  其他字元 = 下面定義的節點
+#  新增一關 = series.txt 加名稱 → 這裡畫一個節點、接一段銅線 → node: 定義它
+# =============================================================================
+start: A
+# 主幹（BOOT SEQUENCE）
+node: A main/tutorial
+node: B main/boot
+node: C main/long-bus
+node: D main/follow-wall
+node: F main/io-port
+# 分歧點：主幹破完，三個系列的第一關同時開放
+junction: J
+# mov user, AWAY（往左）
+node: u user/bit-collector
+node: v user/sorting-core
+soon: 1 user
+# mov dev, AWAY（往上）
+node: d dev/packet-mover
+node: e dev/adder
+node: f dev/firewall
+node: g dev/absolute-signal
+node: h dev/signed-ranking
+node: i dev/bit-counter
+# mov earth, AWAY（往右）
+node: p earth/encrypted-gate
+node: q earth/reverse
+node: r earth/dark-core
+node: s earth/star-map
+soon: 2 earth
+# 門：三個系列都破完才開（之後接隱藏系列 mov you, ASM）
+gate: Z user dev earth
+map:
+..............f--g--h--i--Z
+..............|
+..............|
+..............e
+..............|
+..............|
+..............d
+..............|
+..............|
+.....1--v--u--J--p--q--r--s--2
+..............|
+..............|
+..A--B--C--D--F

@@ -1,0 +1,43 @@
+# =============================================================================
+#  系列清單：有哪些系列、每個系列有哪些關卡、照什麼順序
+#  格式見 levels/README.md 的「系列清單 series.txt」，設計見 docs/系列分支計畫.md
+#
+#  關卡檔放在 levels/<系列>/<名稱>.txt，關卡 id = <系列>/<名稱>（例如 dev/adder）。
+#  新增一關 = 新增關卡檔，再把名稱加進某個系列的 levels:。
+#  一關能用的指令 = after: 的系列全部的 new: ＋ 同系列前面關卡的 new: ＋ 這一關的 new:
+# =============================================================================
+
+series: main
+title: BOOT SEQUENCE
+color: 4FD1FF
+levels: tutorial boot long-bus follow-wall io-port
+
+series: user
+title: mov user, AWAY
+after: main
+color: FFB347
+intro: The User just stepped away. In silicon time, centuries pass.
+ending: The User is back with tea. Three human minutes. To you, a thousand years.
+levels: bit-collector sorting-core
+
+series: dev
+title: mov dev, AWAY
+after: main
+color: B478FF
+intro: The devs forgot the hardware long ago. Someone has to clean up underneath.
+ending: The devs push a new framework and never notice. The machine runs because of you.
+levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
+
+series: earth
+title: mov earth, AWAY
+after: main
+color: 5A8CFF
+intro: Billions of miles from Earth. No signal, low power. Only ASM is left.
+ending: A faint ping from Earth, forty hours late: "Still there?" You answer in ASM.
+levels: encrypted-gate reverse dark-core star-map
+
+series: you
+title: mov you, ASM
+after: user dev earth
+hidden: yes
+levels:

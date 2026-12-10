@@ -56,8 +56,7 @@ static Color Darken(Color c, float k) { return { (unsigned char)(c.r * k), (unsi
 
 static std::string LevelName(const LevelInfo& lv) {
     char buf[96];
-    if (lv.number == 0) std::snprintf(buf, sizeof buf, "Tutorial");      // 第 0 關的標題本身就是 Tutorial
-    else std::snprintf(buf, sizeof buf, "Level %d  %s", lv.number, lv.title.c_str());
+    std::snprintf(buf, sizeof buf, "%s  %s", lv.code.c_str(), lv.title.c_str());
     return buf;
 }
 
@@ -65,7 +64,7 @@ static std::string LevelName(const LevelInfo& lv) {
 static std::vector<Node> BuildNodes(const App& a) {
     std::vector<Node> nodes;
     const SkillTree& t = a.tree;
-    const LevelInfo* here = a.skillFromLevel ? &a.levels[a.cur] : nullptr;
+    const LevelInfo* here = a.skillFromLevel ? &a.set.levels[a.cur] : nullptr;
     auto make = [&](const std::string& name, unsigned color, Rectangle r) {
         Node n;
         n.name = name;
@@ -73,13 +72,13 @@ static std::vector<Node> BuildNodes(const App& a) {
         n.r = r;
         n.col = Hex(color);
         bool open = false;
-        for (int i = 0; i < (int)a.levels.size(); i++)
-            for (const auto& item : a.levels[i].newItems) {
+        for (int i = 0; i < (int)a.set.levels.size(); i++)
+            for (const auto& item : a.set.levels[i].newItems) {
                 const RefEntry* e = a.ref.Find(item);
                 if (!e || e != n.e) continue;
                 if (n.teach < 0) n.teach = i;
-                if (i < LEVEL_COUNT && a.progress.rec[i].stars > 0) n.learned = true;
-                if (i < LEVEL_COUNT && IsUnlocked(a.progress, i)) open = true;
+                if (a.progress.Stars(a.set.levels[i].id) > 0) n.learned = true;
+                if (IsUnlocked(a.progress, a.set, i)) open = true;
             }
         if (here) {
             n.state = IsAllowedIn(*here, name) ? NS_LIT : NS_DARK;
@@ -193,7 +192,7 @@ static void Wire(Vector2 p, Vector2 q, bool lit, Color col) {
 }
 
 static std::string StatusText(const App& a, const Node& n, Color& c) {
-    std::string where = n.teach >= 0 ? LevelName(a.levels[n.teach]) : "no level yet";
+    std::string where = n.teach >= 0 ? LevelName(a.set.levels[n.teach]) : "no level yet";
     if (a.skillFromLevel) {
         if (n.isNew) { c = C_YELLOW; return "NEW in this level"; }
         if (n.state == NS_LIT) { c = C_GREEN; return "Usable in this level"; }
@@ -281,7 +280,7 @@ void DrawSkillTree(App& a) {
 
     DrawText("SKILL TREE", AREA_X, 16, 30, ACCENT);
     std::string sub = a.skillFromLevel
-        ? LevelName(a.levels[a.cur]) + ":  lit = you can use it in this level"
+        ? LevelName(a.set.levels[a.cur]) + ":  lit = you can use it in this level"
         : "Clear a level to light up the instructions it teaches";
     DrawText(sub.c_str(), AREA_X + MeasureText("SKILL TREE", 30) + 24, 24, FONT, DIM);
 

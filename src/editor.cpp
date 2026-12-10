@@ -5,7 +5,7 @@
 //    - 打字、Enter（自動縮排）、Backspace / Delete、Tab / Shift+Tab、方向鍵、Home / End、PageUp / PageDown
 //    - Ctrl+Z / Ctrl+Y 復原 / 重做、Ctrl+S 存檔、Ctrl+C / Ctrl+X 複製 / 剪下整行、Ctrl+V 貼上
 //    - 點左邊設中斷點；執行中高亮目前那一行（黃）、出錯那一行（紅）、跳躍目標箭頭
-//    - 停止打字 2 秒自動存到 saves/levelNN.asm（main.cpp），離開關卡也會存
+//    - 停止打字 2 秒自動存到 saves/<系列>/<名稱>.asm（main.cpp），離開關卡也會存
 //
 //  資料流：a.src（每行文字）是正本 → ReparseProgram → a.prog（積木）→ 執行前 BuildProgram + UploadProgram
 //
@@ -87,8 +87,8 @@ void SetProgramText(App& a, const std::string& text, bool undoable) {
 void SaveProgram(App& a) {
     if (a.noSave) { a.dirty = false; return; }
     std::error_code ec;
-    std::filesystem::create_directories("saves", ec);
-    std::string path = SavePath(a.levels[a.cur].number);
+    std::string path = SavePath(a.set.levels[a.cur]);
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
     if (WriteTextFile(path, JoinSource(a))) { a.progSource = path; a.dirty = false; }
     else SetMessage(a, "Cannot save " + path, true);
 }
@@ -442,7 +442,7 @@ static std::vector<Span> Highlight(const std::string& s) {
     if (!w.empty() && i < codeEnd && s[i] == ':') {   // 標籤
         i++;
         if (i < codeEnd && s[i] == ':') i++;
-        out.push_back({ st, i, ACCENT });
+        out.push_back({ st, i, ACCENT_DEFAULT });
         skipSpace();
         st = word();
         w = Lower(s.substr(st, i - st));
@@ -454,12 +454,12 @@ static std::vector<Span> Highlight(const std::string& s) {
         std::string w2 = Lower(s.substr(st2, i - st2));
         i = save;
         if (w == ".data" || w == ".code") out.push_back({ st, st + (int)w.size(), C_PURPLE });
-        else if (w2 == "proc" || w2 == "endp") out.push_back({ st, codeEnd, ACCENT });
+        else if (w2 == "proc" || w2 == "endp") out.push_back({ st, codeEnd, ACCENT_DEFAULT });
         else {
             int op = LookupMnemonic(w);
             if (op == OP_CALL) out.push_back({ st, st + (int)w.size(), C_GREEN });
             else if (op >= OP_JMP && op <= OP_LOOPNE) out.push_back({ st, st + (int)w.size(), C_ORANGE });
-            else if (op >= 0) out.push_back({ st, st + (int)w.size(), ACCENT });
+            else if (op >= 0) out.push_back({ st, st + (int)w.size(), ACCENT_DEFAULT });
             else if (IsTypeWord(w2)) out.push_back({ st2, st2 + (int)w2.size(), C_PURPLE });   // 變數宣告
         }
     }
