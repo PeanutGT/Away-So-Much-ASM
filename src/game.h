@@ -45,7 +45,7 @@ struct App {
     bool noSave = false;                // 截圖模式：過關不寫存檔
 
     // ---- 目前關卡 ----
-    int cur = 0;                        // 0–10（= 關卡編號）
+    int cur = 0;                        // 0–15（= 關卡編號）
     Program prog;
     std::string progSource;             // 程式是從哪個檔案讀的（顯示用）
     bool prepared = false;              // 已經組譯成功並 Reset

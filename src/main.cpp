@@ -404,8 +404,9 @@ static void DrawTitle(App& a) {
 static void DrawLevelSelect(App& a) {
     ui::TextCentered("SELECT LEVEL", SCREEN_W / 2, 60, 40, ui::ACCENT);
     for (int i = 0; i < LEVEL_COUNT && i < (int)a.levels.size(); i++) {
-        float w = 180, h = 180;
-        float x = 50 + (i % 6) * (w + 20), y = 160 + (i / 6) * (h + 40);
+        // 一排 6 張、每張 180×125：16 關排三排，最後一排結束在 y = 535，不會蓋到下面的星星總數
+        float w = 180, h = 125;
+        float x = 50 + (i % 6) * (w + 20), y = 140 + (i / 6) * (h + 10);
         Rectangle r = { x, y, w, h };
         bool open = IsUnlocked(a.progress, i);
         bool hover = open && ui::Hover(r);
@@ -414,13 +415,13 @@ static void DrawLevelSelect(App& a) {
         char num[8];
         if (a.levels[i].number == 0) std::snprintf(num, sizeof num, "T");
         else std::snprintf(num, sizeof num, "%d", a.levels[i].number);
-        ui::TextCentered(num, (int)(x + w / 2), (int)y + 20, 60, open ? ui::TEXT : ui::DIM);
-        ui::TextCentered(a.levels[i].title.c_str(), (int)(x + w / 2), (int)y + 96, ui::FONT, open ? ui::TEXT : ui::DIM);
+        ui::TextCentered(num, (int)(x + w / 2), (int)y + 10, 44, open ? ui::TEXT : ui::DIM);
+        ui::TextCentered(a.levels[i].title.c_str(), (int)(x + w / 2), (int)y + 64, ui::FONT, open ? ui::TEXT : ui::DIM);
         if (open) {
             for (int s = 0; s < 3; s++)
-                ui::Star({ x + w / 2 - 36 + s * 36, y + 146 }, 14, s < a.progress.rec[i].stars);
+                ui::Star({ x + w / 2 - 36 + s * 36, y + 104 }, 12, s < a.progress.rec[i].stars);
         } else {
-            ui::TextCentered("LOCKED", (int)(x + w / 2), (int)y + 136, ui::FONT, ui::DIM);
+            ui::TextCentered("LOCKED", (int)(x + w / 2), (int)y + 96, ui::FONT, ui::DIM);
         }
         if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) EnterLevel(a, i);
     }
