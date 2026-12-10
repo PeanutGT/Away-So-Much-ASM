@@ -225,17 +225,53 @@ wrong:
 Bot_WriteInt ENDP
 
 ;-----------------------------------------------------------------------------
-; call ReadLock / call Unlock（TODO，第 8 關）
-;   使用條件：前方那格是 T_LOCK，否則 Invalid Action
-;   ReadLock：AX = g_level.lockValue
-;   Unlock  ：AX = g_level.unlockKey → 前方格子改成 T_DOOR_OPEN；不對 → Access Denied
+; Bot_FrontLock（內部用）：前方那格必須是密碼鎖 → EDI = 那格的位址
+;   前方是地圖外、或不是 T_LOCK → Invalid Action
+;-----------------------------------------------------------------------------
+Bot_FrontLock PROC
+    call  Bot_FrontXY               ; EAX = 前方 x、EDX = 前方 y
+    call  World_CellIndex
+    cmp   eax, -1
+    je    notLock                   ; 前方是地圖外
+    mov   edi, eax
+    call  World_TileType
+    cmp   eax, T_LOCK
+    jne   notLock
+    ret
+notLock:
+    RAISE FAULT_INVALID_ACTION
+Bot_FrontLock ENDP
+
+;-----------------------------------------------------------------------------
+; call ReadLock：面向密碼鎖。AX = 鎖值（g_level.lockValue）
+;   只改 AX，不改旗標
 ;-----------------------------------------------------------------------------
 Bot_ReadLock PROC
-    NOT_IMPLEMENTED
+    call  Bot_FrontLock
+    mov   ax, g_level.lockValue
+    mov   g_state.regs[R_AX*2], ax
+    ret
 Bot_ReadLock ENDP
 
+;-----------------------------------------------------------------------------
+; call Unlock：面向密碼鎖，AX = 密碼
+;   AX = g_level.unlockKey → 前方的鎖變成打開的門（T_DOOR_OPEN，高 4 位元的參數保留），
+;                            之後就能 Forward 走過去
+;   密碼不對 → Access Denied
+;   不改任何暫存器和旗標
+;-----------------------------------------------------------------------------
 Bot_Unlock PROC
-    NOT_IMPLEMENTED
+    call  Bot_FrontLock             ; EDI = 鎖的位址
+    mov   ax, g_state.regs[R_AX*2]
+    cmp   ax, g_level.unlockKey
+    jne   denied
+    mov   al, g_state.map[edi]
+    and   al, 0F0h                  ; 保留高 4 位元（顏色參數）
+    or    al, T_DOOR_OPEN
+    mov   g_state.map[edi], al
+    ret
+denied:
+    RAISE FAULT_ACCESS_DENIED
 Bot_Unlock ENDP
 
 ;-----------------------------------------------------------------------------

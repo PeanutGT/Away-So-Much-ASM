@@ -21,14 +21,13 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 
 | 項目 | 狀態 |
 |---|---|
-| 組語核心：組譯器、CPU 主迴圈、MOV / ADD…XOR / 位移旋轉 / JMP / Jcc / LOOP / PUSH / POP / CALL / RET | ✅ 可用，`tests/cpu_test.asm` 17 項全過（`build.ps1` 每次都會跑） |
-| 機器人內建程序 11 個（`BI_COUNT`）：Forward、TurnLeft、TurnRight、Scan、Pick、Drop、ReadInt、WriteInt、Battery、ReadLock、Unlock | ✅ 前 9 個可用；⏳ ReadLock / Unlock 還沒做 |
+| 組語核心：組譯器、CPU 主迴圈、MOV / ADD…XOR / 位移旋轉 / JMP / Jcc / LOOP / PUSH / POP / CALL / RET | ✅ 可用（另外 MUL、DIV 也做好了），`tests/cpu_test.asm` 22 項（`build.ps1` 每次都會跑） |
+| 機器人內建程序 11 個（`BI_COUNT`）：Forward、TurnLeft、TurnRight、Scan、Pick、Drop、ReadInt、WriteInt、Battery、ReadLock、Unlock | ✅ 11 個都可用 |
 | 錯誤：Collision、Stack Fault、Invalid Memory、Timeout、Wrong Output… | ✅ 會停在出錯的那塊積木 |
 | 星等判定 | ✅ |
 | 圖形介面：標題、選關、地圖、程式區、暫存器 / 旗標、記憶體、Run / Step / Step Back / 中斷點 | ✅ 可以玩 |
 | 程式區：直接打 MASM 的文字編輯器（語法上色、復原、自動存檔） | ✅ |
-| 第 1、2、3 關 | ✅ 參考解答三星過關 |
-| 第 6、8、9 關 | ⏳ 地圖和解答寫好了，等 DIV、ReadLock / Unlock、傳送門 |
+| 第 1、2、3、6、8、9 關 | ✅ 參考解答三星過關（6、8、9 用到 DIV、ReadLock / Unlock、傳送門） |
 | 第 4、5、7、10 關 | ⏳ 地圖是草稿，還沒有解答 |
 | 拖拉積木模式、中文字型、音效、動畫 | ⏳ 見下面「待辦」 |
 
@@ -208,8 +207,8 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 | Assemble | `asm/assemble.asm` | ✅ |
 | Step（CPU） | `asm/cpu.asm`、`asm/exec_*.asm` | ⏳ 部分指令 TODO |
 | Forward / Turn / Scan / Pick / Drop / ReadInt / WriteInt / Battery | `asm/robot.asm` | ✅ |
-| ReadLock / Unlock | `asm/robot.asm` | ⏳ TODO |
-| TickWorld | `asm/world.asm` | ⏳ TODO |
+| ReadLock / Unlock | `asm/robot.asm` | ✅ |
+| TickWorld | `asm/world.asm` | ✅ 傳送門 / ⏳ 冰面、開關、病毒、輸送帶 |
 | CheckGoal / CalcStars | `asm/goal.asm` | ✅ |
 | DrawMap / DrawPanels | `src/render.cpp` | ✅ 基本版 |
 | HandleInput / BlockEditor | `src/editor.cpp`、`src/main.cpp` | ✅ 文字編輯器 / ⏳ 拖拉積木模式 |
@@ -223,7 +222,7 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 ### 組語：CPU 指令
 | 指令 | 檔案 | 哪一關需要 |
 |---|---|---|
-| `DIV` `IDIV` `MUL` `IMUL` `CBW` `CWD` | `exec_alu.asm` | 6（DIV）、8（MUL） |
+| `IDIV` `IMUL` `CBW` `CWD`（`DIV` `MUL` 已完成） | `exec_alu.asm` | 額外 |
 | `LOOPE` / `LOOPZ` `LOOPNE` / `LOOPNZ` | `exec_flow.asm` | 7 |
 | `MOVZX` `MOVSX` `XCHG` `LEA` | `exec_data.asm` | 額外 |
 | `MOVS` `CMPS` `SCAS` `STOS` `LODS`（含 REP） | `exec_data.asm` | 額外 |
@@ -234,8 +233,6 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 ### 組語：世界和機器人
 | 項目 | 檔案 | 哪一關需要 |
 |---|---|---|
-| `call ReadLock` / `call Unlock` | `robot.asm` | 8 |
-| 傳送門（走進去跳到同編號的另一個） | `world.asm` `World_OnEnter` | 9 |
 | 冰面滑行 | `world.asm` `World_OnEnter` | 4 |
 | 開關 → 同顏色的門打開 / 關上 | `world.asm` `World_OnEnter` | 7 |
 | 病毒移動、碰撞（含交錯） | `world.asm` `World_Tick` / `World_EnemyAt` / `World_CheckHit` | 7 |
