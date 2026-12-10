@@ -89,11 +89,24 @@ see: mov loopz loopnz
 - **範例不要直接寫出那一關的解法**：用別的情境示範指令怎麼用。
 - `CoreTest --check`（`build.ps1` 會自動跑）會檢查：每關 `new:` 都有條目、範例組譯得過、範例 **只用到那一關已經開放的指令**、長度放得進簡報。
 
+## 技能樹 skilltree.txt
+
+選關畫面和關卡畫面按 F2（或 Skills 按鈕）會打開技能樹：所有指令排成一棵樹，破了某一關，那關 `new:` 的指令就點亮。
+`levels/skilltree.txt` 只決定每個指令放在樹的哪裡（說明還是在 `reference.txt`）：
+
+```
+trunk: 4FD1FF Forward exit TurnLeft TurnRight mov loop Scan cmp jmp je jne
+branch: MEMORY FFB347 .data inc dec Pick Drop
+```
+
+- `trunk:` 是最上面一排（最多 11 個），`branch:` 是下面的一直欄（最多 11 欄，太長會捲動）。顏色是 16 進位 RGB，目前用系列色。
+- `CoreTest --check` 會檢查：名稱在 `reference.txt` 有條目、沒有重複、每關 `new:` 的指令都在樹上、樹上每個指令都有某一關教。
+
 ## 做新關卡的流程
 
-1. 改 `levelNN.txt` 的地圖和設定；`new:` 有新指令的話，在 `reference.txt` 加條目
+1. 改 `levelNN.txt` 的地圖和設定；`new:` 有新指令的話，在 `reference.txt` 加條目，再把名字加進 `skilltree.txt` 的某一排
 2. 在 `solutions/levelNN.asm` 寫參考解答
 3. `.\bin\Debug\CoreTest.exe NN solutions\levelNN.asm -v` 一步一步看
 4. 把解答的積木數 / 時脈數填進 `stars:`
 5. `.\bin\Debug\CoreTest.exe --all` 確認每關都過，`.\bin\Debug\CoreTest.exe --check` 確認指令說明齊全
-6. `.\bin\Debug\AwaySoMuch.exe --shot check.png NN:end` 看畫面，`NN:intro` 看關卡簡報
+6. `.\bin\Debug\AwaySoMuch.exe --shot check.png NN:end` 看畫面，`NN:intro` 看關卡簡報，`NN:skills` 看技能樹

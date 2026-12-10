@@ -14,6 +14,7 @@
 #include "level.h"
 #include "util.h"
 #include "reference.h"
+#include <set>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -156,8 +157,31 @@ static int CheckReference(const std::vector<LevelInfo>& levels) {
                 fail(where, what + " line " + std::to_string(p.errorLine - offset) + ": " + p.error);
         }
     }
-    std::printf("\nreference.txt: %d entries, %d level items checked, %d problem(s)\n",
-                (int)ref.entries.size(), items, problems);
+    // 3. 技能樹：每關 new: 的指令都在樹上、樹上每個指令都有某一關教（不然永遠點不亮）
+    SkillTree tree;
+    int treeNodes = 0;
+    if (!LoadSkillTree("levels/skilltree.txt", ref, tree, err)) fail("levels/skilltree.txt", err);
+    else {
+        std::set<std::string> onTree, taught;
+        auto add = [&](const SkillBranch& b) { for (auto& n : b.names) { onTree.insert(RefKey(n)); treeNodes++; } };
+        add(tree.trunk);
+        for (auto& b : tree.branches) add(b);
+        for (const auto& lv : levels)
+            for (const auto& item : lv.newItems) {
+                const RefEntry* e = ref.Find(item);
+                if (!e) continue;                               // 上面已經報過
+                taught.insert(RefKey(e->name));
+                if (!onTree.count(RefKey(e->name))) {
+                    char where[64];
+                    std::snprintf(where, sizeof where, "level%02d %s", lv.number, lv.title.c_str());
+                    fail(where, "'" + e->name + "' is not in levels/skilltree.txt");
+                }
+            }
+        for (auto& k : onTree)
+            if (!taught.count(k)) fail("levels/skilltree.txt", "'" + ref.Find(k)->name + "' is not in any level's new: (it would never light up)");
+    }
+    std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d problem(s)\n",
+                (int)ref.entries.size(), items, treeNodes, problems);
     return problems ? 1 : 0;
 }
 

@@ -75,8 +75,10 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 ```powershell
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 3:40     # 第 3 關、載入參考解答、執行 40 步後截圖
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 1:end    # 執行到結束（會出現結算視窗）
-.\bin\Debug\AwaySoMuch.exe --shot shot.png select   # 選關畫面；title = 標題畫面
+.\bin\Debug\AwaySoMuch.exe --shot shot.png select   # 選關畫面；title = 標題畫面；select:menu = 拉出側邊欄
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 5:intro:2  # 第 5 關的關卡簡報，選第 3 個新指令（其他截圖不會開簡報）
+.\bin\Debug\AwaySoMuch.exe --shot shot.png skills     # 技能樹（照目前進度；skills:all = 假裝全部破完）
+.\bin\Debug\AwaySoMuch.exe --shot shot.png 5:skills   # 從第 5 關打開技能樹（5:skills:detail = 打開說明）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png 1:end --type "call Forward\ncall Forward"
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
 ```
@@ -99,6 +101,8 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | F9 | Step Back（倒退一步） |
 | F4 | Reset |
 | F1 | 顯示下一個提示 |
+| 選關畫面左上角三條槓 / Tab | 側邊欄（從左邊滑出來）：Skill Tree、回標題畫面。之後要加的功能都放這裡（`main.cpp` 的 `SIDE_ITEMS` 加一行） |
+| F2 / Skills 按鈕 | 技能樹：所有指令排成一棵樹。選關畫面打開 = 學過的點亮；關卡裡打開 = 這關能用的點亮、NEW = 這關新開放。Enter 看完整說明和範例 |
 | Intro 按鈕 | 再打開關卡簡報（進關卡時會自動打開：任務說明 + 這關新開放的指令和範例；↑↓ 換指令、Enter 開始） |
 | F6 | 重新讀程式檔（放棄還沒存的修改；可以 Ctrl+Z 回來） |
 | F8 | 載入參考解答 `solutions/levelNN.asm`（demo 用） |
@@ -146,12 +150,13 @@ src/                   C++ 外殼（不做任何規則判定）
   render.cpp           地圖、暫存器、記憶體面板
   editor.cpp           程式區：文字編輯器、中斷點、執行位置（之後可以加積木模式）
   briefing.cpp         關卡簡報：進關卡時顯示任務說明、新指令和範例
+  skilltree.cpp        技能樹：所有指令排成一棵樹，學過的點亮（F2）
   reference.h/.cpp     讀 levels/reference.txt（指令說明；CoreTest 也用）
   ui.h                 配色、按鈕、面板
   names.cpp            錯誤名稱、格子名稱、契約檢查
   coretest.cpp         CoreTest 主程式
 
-levels/                關卡檔（格式見 levels/README.md）、reference.txt（每個指令的說明和範例）
+levels/                關卡檔（格式見 levels/README.md）、reference.txt（每個指令的說明和範例）、skilltree.txt（技能樹的排法）
 solutions/             每關的參考解答（星等目標就是用它的積木數和時脈數）
 tests/                 CPU 語意測試
 irvine/                Irvine32（課本附的函式庫）
@@ -280,6 +285,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 | 20 | Irvine32 **放在 repo 的 `irvine/`**，也可以用環境變數 `IRVINE` 或 `C:\Irvine` | clone 下來就能建置；`C:\Irvine` 跟原本 `build.bat` 的預設一樣 | `build/common.props` 的 `IrvineDir` |
 | 21 | 程式 **自動存檔**（停止打字 2 秒、Run / Step、離開關卡、關視窗） | 不會因為忘記存檔弄丟程式；F8 載入解答也可以 Ctrl+Z 回到自己的程式 | `editor.cpp` 的 `AUTOSAVE_DELAY` |
 | 22 | **每次進關卡都打開關卡簡報**：任務說明 + 這關 `new:` 的指令，每個都有用法、說明、範例 | 玩家不知道有哪些指令可以用；頂端的任務說明太長會被截掉。範例用別的情境示範，不直接寫出那關的解法 | `briefing.cpp`、`levels/reference.txt` |
+| 24 | **技能樹只是畫面，不是另一套解鎖系統**：破關點亮那關教的指令，關卡裡打開時點亮「這關能用的」 | 關卡和解鎖照系列分支計畫不用改；指令之間的依賴本來就是「固定主幹 + 分支」，另外做花星星買技能會跟世界地圖的解鎖打架。之後的指令百科（Docs）用同一個畫面 | `skilltree.cpp`、`levels/skilltree.txt` |
 | 23 | 指令說明放在 **`levels/reference.txt`**，不寫死在 C++ | 改字不用重新編譯；之後的指令百科、Tab 補全（docs/編輯器輔助計畫.md）用同一份。`CoreTest --check` 保證每關 `new:` 都有說明、範例組譯得過、只用那關開放的指令 | `src/reference.cpp`、`coretest.cpp` |
 
 ---

@@ -1,0 +1,29 @@
+# =============================================================================
+#  技能樹的排法（選關畫面和關卡畫面的 Skills / F2）
+#
+#  每個指令的說明和範例在 reference.txt，這裡只決定「放在樹的哪裡」。
+#  破了某一關，那關 new: 列的指令就在樹上點亮；在關卡裡打開時，點亮的是「這關能用的」。
+#
+#  trunk:  <顏色> <指令…>          主幹：最上面一排，左到右（最多 11 個）
+#  branch: <標題> <顏色> <指令…>   分支：主幹下面一直欄，上到下（最多 11 欄；太長會捲動）
+#
+#  顏色 = 16 進位 RGB。目前照系列分支計畫的系列色：
+#    4FD1FF 主幹    FFB347 user（琥珀）    B478FF dev（紫）    5A8CFF earth（藍）
+#  標題只能用英文（遊戲字型沒有中文）。指令名稱照 reference.txt 的 [ ]（不分大小寫）。
+#
+#  CoreTest --check 會檢查：名稱在 reference.txt 有條目、沒有重複、
+#  每關 new: 的指令都在樹上、樹上每個指令都有某一關教。
+#  新關卡開放新指令時：reference.txt 加條目，再把名字加進這裡的某一排。
+# =============================================================================
+
+trunk: 4FD1FF Forward exit TurnLeft TurnRight mov loop Scan cmp jmp je jne
+
+branch: I/O       4FD1FF ReadInt WriteInt jc
+branch: MEMORY    FFB347 .data inc dec Pick Drop
+branch: MATH      B478FF add mul div neg adc
+branch: UNSIGNED  B478FF ja jb jae jbe
+branch: SIGNED    B478FF jg jl jge jle js jns
+branch: LOOPS     B478FF test loopz loopnz
+branch: BITS      5A8CFF and or xor shl shr sar rol
+branch: STACK     5A8CFF push pop PROC ret
+branch: DEVICE    5A8CFF ReadLock Unlock Battery

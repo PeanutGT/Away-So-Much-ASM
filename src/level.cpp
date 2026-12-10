@@ -61,6 +61,17 @@ static bool AllowItem(LevelInfo& lv, const std::string& item, std::string& err) 
     return false;
 }
 
+bool IsAllowedIn(const LevelInfo& lv, const std::string& name) {
+    std::string l = Lower(name);
+    if (l == "data" || l == ".data") return lv.allowData;
+    if (l == "proc") return lv.allowProc;
+    int op = LookupMnemonic(l);
+    if (op >= 0) return lv.allowedOps.count(op) > 0;
+    int bi = LookupBuiltin(l);
+    if (bi >= 0) return lv.allowedBuiltins.count(bi) > 0;
+    return false;
+}
+
 bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     std::string text;
     if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }

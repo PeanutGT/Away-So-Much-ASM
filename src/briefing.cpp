@@ -22,7 +22,7 @@ void OpenBriefing(App& a) {
 }
 
 // 右邊：一個指令的用法、說明、範例。超出 bottom 的部分不畫
-static void DrawEntry(const RefEntry& e, int x, int y, int w, int bottom) {
+void DrawRefEntry(const RefEntry& e, int x, int y, int w, int bottom) {
     const int LINE_H = 26, CODE_H = 24;
     BeginScissorMode(x, y, w, bottom - y);
     DrawText(e.syntax.c_str(), x, y, 30, ACCENT);
@@ -107,7 +107,7 @@ void DrawBriefing(App& a) {
         // 右邊說明
         int dx = x + LIST_W + 28, dw = right - dx;
         const RefEntry* e = a.ref.Find(items[a.briefSel]);
-        if (e) DrawEntry(*e, dx, y, dw, footY - 12);
+        if (e) DrawRefEntry(*e, dx, y, dw, footY - 12);
         else {
             std::string why = a.refError.empty()
                 ? "'" + items[a.briefSel] + "' is missing from levels/reference.txt (run CoreTest --check)."

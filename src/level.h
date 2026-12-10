@@ -33,6 +33,8 @@ bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
 bool LoadAllLevels(const std::string& dir, std::vector<LevelInfo>& out, std::string& err);
 // lockRandom 的關卡：用 seed 抽 d.lockValue，再算出 d.unlockKey（其他關卡不動）
 void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed);
+// 這關能不能用某個指令 / 機器人程序 / data / PROC（名稱跟 new: 的寫法一樣，不分大小寫）
+bool IsAllowedIn(const LevelInfo& lv, const std::string& name);
 // 檢查程式有沒有用到這關還沒開放的東西；回傳空字串 = 沒問題。errorBlock 指出哪一塊
 std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock);
 
