@@ -81,14 +81,27 @@ Exec_LOOP PROC
 Exec_LOOP ENDP
 
 ;-----------------------------------------------------------------------------
-; LOOPE / LOOPNE（TODO，第 7 關）：CX - 1 ≠ 0 而且 ZF = 1（LOOPE）／ZF = 0（LOOPNE）才跳
+; LOOPE = LOOPZ、LOOPNE = LOOPNZ（第 7 關）：CX = CX - 1；CX ≠ 0 而且
+;   ZF = 1（LOOPZ）／ZF = 0（LOOPNZ）才跳。ZF 是前一個 CMP / TEST 留下的，LOOP 本身不改旗標。
 ;-----------------------------------------------------------------------------
 Exec_LOOPE PROC
-    NOT_IMPLEMENTED
+    dec   g_state.regs[R_CX*2]              ; 跟 LOOP 一樣先減 CX（DEC 不會動到虛擬旗標）
+    jz    @F                                ; CX = 0：不跳
+    test  g_state.vflags, F_ZF
+    jz    @F                                ; ZF = 0：不跳
+    mov   ax, [ebx].Insn.dst.val
+    mov   g_state.vip, ax
+@@: ret
 Exec_LOOPE ENDP
 
 Exec_LOOPNE PROC
-    NOT_IMPLEMENTED
+    dec   g_state.regs[R_CX*2]
+    jz    @F                                ; CX = 0：不跳
+    test  g_state.vflags, F_ZF
+    jnz   @F                                ; ZF = 1：不跳
+    mov   ax, [ebx].Insn.dst.val
+    mov   g_state.vip, ax
+@@: ret
 Exec_LOOPNE ENDP
 
 ;-----------------------------------------------------------------------------

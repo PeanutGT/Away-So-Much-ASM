@@ -1,23 +1,25 @@
-# AwaySoMuch level 4  —  DRAFT: map and numbers still to be designed
+# AwaySoMuch level 4
 # 系列：mov user, AWAY（使用者離開太久：晶片裡過了好幾百年）見 docs/故事.md
 title: Bit Collector
 text: Coolant froze into a cryo-bus (~) that makes you slide. Grab every data relic (*), then E.
 goal: bits exit
 dir: right
-stars: 40 400          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 12 410          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 new: Pick INC DEC data
-hint: call Pick on a data bit adds it to your backpack.
-hint: Keep a counter in a .data variable with INC.
-hint: call Scan returns 2 for a data bit and 10 for the frictionless bus.
+hint: call Scan tells you what is in front: 1 wall, 2 data bit (*), 5 CPU socket (E), 10 cryo-bus (~).
+hint: Start from your Follow the Wall program: turn right at a wall, otherwise call Forward.
+hint: When Scan saw a data bit (2), call Forward and then call Pick: Pick grabs the bit you are standing on.
+hint: One Forward onto the cryo-bus (~) slides you until the ice ends, so do not count steps. Keep scanning instead.
+hint: Forward does not change AX, so after Forward you can still test what Scan saw: cmp ax, 2 for a bit, cmp ax, 5 for E.
 map:
 ################
-#@...*....~~~..#
-#.##########.#.#
-#.#*.......#.#*#
-#.#.#######*.#.#
-#.#........#.#.#
-#*#########..#.#
-#.........*..#E#
-################
+#@.*..~~~~~..*.#
+##############.#
+#...*....~~~~#~#
+#.##########.#~#
+#*#..*....E#*#~#
+#.#..~~~~~.*.#~#
+#.############.#
+#..*.~~~~~~~.*.#
 ################

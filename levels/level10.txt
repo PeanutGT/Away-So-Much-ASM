@@ -1,17 +1,19 @@
-# AwaySoMuch level 10  —  DRAFT: map and numbers still to be designed
+# AwaySoMuch level 10
 # 系列：mov earth, AWAY（離地球太遠：深空探測器）見 docs/故事.md
 title: Dark Core
 text: Deep space, lights out, battery low. Find the CPU socket before the power runs dry.
 goal: exit
 dir: right
-stars: 30 600          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 20 348          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 battery: 40
 flags: hidden
 new: PROC RET Battery
-hint: Write a PROC that scans and decides, then call it in a loop.
-hint: call Battery puts the remaining charge into AX.
-hint: Every call Forward uses 1 charge. Scan before you move so you do not waste battery.
+hint: Every call Forward uses 1 charge and you only see the tiles around you. Wandering runs the battery dry.
+hint: Follow one wall: at every step try right first, then straight, then left, and turn back only at a dead end.
+hint: Write that choice as your own PROC (Face PROC ... ret / Face ENDP) and call Face in a loop from main.
+hint: Inside Face: call TurnRight, call Scan, cmp ax, 1, jne ok. If it was a wall, call TurnLeft and try the next way.
+hint: Main loop: call Face, call Forward, cmp ax, 5, jne again, exit. call Battery puts the charge left into AX.
 map:
 ################
 #@.....#.......#

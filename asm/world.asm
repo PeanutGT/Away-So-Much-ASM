@@ -3,10 +3,18 @@
 ;
 ;  時序：每塊積木 = 1 個時脈。Core_Step 執行完積木後呼叫 World_Tick 一次。
 ;    輸送帶：每 4 個時脈把站在上面的機器人往箭頭方向推一格（前面是牆就不動）
-;    病毒  ：每 2 個時脈走一格，碰到牆就掉頭
+;    病毒  ：每 2 個時脈走一格，碰到牆就掉頭（同一個時脈往回走一格；兩邊都擋住就不動）
 ;  冰面滑行、輸送帶推動都不耗電，也不算撞牆。
+;
+;  「擋住」的定義（機器人被推、滑行、病毒移動共用，見 World_Passable）：
+;    地圖外、牆、關著的門、密碼鎖。其他格子（開著的門、開關、插槽、終點…）都能進去。
 ; =============================================================================
 INCLUDE core.inc
+
+.data
+; 方向 0 上 1 右 2 下 3 左（跟 robot.asm 的表一樣，各自一份比較好讀）
+wDirDX SDWORD  0, 1, 0, -1
+wDirDY SDWORD -1, 0, 1,  0
 
 .code
 ;-----------------------------------------------------------------------------
@@ -33,6 +41,28 @@ World_TileType PROC
     and   eax, TILE_TYPE_MASK
     ret
 World_TileType ENDP
+
+;-----------------------------------------------------------------------------
+; World_Passable：EAX = x、EDX = y → EAX = 1 可以進去、0 被擋住
+;   被擋住 = 地圖外、牆、關著的門、密碼鎖。只改 EAX。
+;-----------------------------------------------------------------------------
+World_Passable PROC
+    call  World_CellIndex
+    cmp   eax, -1
+    je    blocked
+    call  World_TileType
+    cmp   eax, T_WALL
+    je    blocked
+    cmp   eax, T_DOOR
+    je    blocked
+    cmp   eax, T_LOCK
+    je    blocked
+    mov   eax, 1
+    ret
+blocked:
+    xor   eax, eax
+    ret
+World_Passable ENDP
 
 ;-----------------------------------------------------------------------------
 ; World_Reveal：把機器人周圍 3×3 標成看過（隱藏地圖用）
@@ -62,19 +92,45 @@ colLoop:
 World_Reveal ENDP
 
 ;-----------------------------------------------------------------------------
-; World_OnEnter：機器人剛走進 (rx, ry) 之後呼叫
-;   傳送門（第 9 關）：見 World_Portal
-; TODO：
-;   冰面（第 4 關）  ：沿同方向一直滑，停在下一個不是冰面的格子前；滑到牆前就停
-;   開關（第 7 關）  ：同顏色（高 4 位元）的 T_DOOR ↔ T_DOOR_OPEN 互換
-;   （新的格子效果照傳送門的寫法：先判斷格子種類，再 call 對應的程序）
+; World_OnEnter：機器人剛走進 (rx, ry) 之後呼叫（Forward、輸送帶推動都會呼叫）
+;   1. 冰面（第 4 關）：沿著面向一直滑。下一格被擋住就停在冰上；
+;      滑進不是冰面的格子就停在那一格。每滑一格都檢查有沒有撞到病毒。
+;   2. 停下來的那一格是傳送門（第 9 關）→ World_Portal
+;      停下來的那一格是開關（第 7 關）  → World_Switch
+;   滑行不耗電、不花時脈。
 ;-----------------------------------------------------------------------------
-World_OnEnter PROC USES eax
+World_OnEnter PROC USES eax edx esi edi
+    call  Bot_HereIndex
+    call  World_TileType
+    cmp   eax, T_ICE
+    jne   effects
+slide:
+    call  Bot_FrontXY               ; EAX = 前方 x、EDX = 前方 y
+    mov   esi, eax
+    mov   edi, edx
+    call  World_Passable
+    test  eax, eax
+    jz    effects                   ; 前面擋住：停在冰上
+    mov   eax, esi
+    mov   g_state.rx, al
+    mov   eax, edi
+    mov   g_state.ry, al
+    call  World_Reveal              ; 滑過的地方在隱藏地圖上也看得到
+    call  World_CheckHit            ; 滑進病毒
+    call  Bot_HereIndex
+    call  World_TileType
+    cmp   eax, T_ICE
+    je    slide                     ; 還在冰上：繼續滑
+effects:
     call  Bot_HereIndex
     call  World_TileType
     cmp   eax, T_PORTAL
     jne   @F
     call  World_Portal
+    ret
+@@: cmp   eax, T_SWITCH
+    jne   @F
+    call  World_Switch
 @@: ret
 World_OnEnter ENDP
 
@@ -113,30 +169,180 @@ done:
 World_Portal ENDP
 
 ;-----------------------------------------------------------------------------
-; World_EnemyAt：EAX = x、EDX = y → EAX = 在那裡的病毒編號，沒有就 -1
-; TODO（第 7 關）：掃描 g_state.enemies[0 .. g_level.nenemies-1]，看 ealive 和 ex/ey
+; World_Switch：機器人踩上開關 → 同顏色（高 4 位元）的門全部切換：
+;   關著的門（T_DOOR）↔ 開著的門（T_DOOR_OPEN）。每踩一次切換一次。
 ;-----------------------------------------------------------------------------
-World_EnemyAt PROC
+World_Switch PROC USES eax ecx edx
+    call  Bot_HereIndex
+    mov   dl, g_state.map[eax]
+    and   dl, 0F0h                  ; DL = 開關的顏色
+    xor   ecx, ecx
+scanDoors:
+    mov   al, g_state.map[ecx]
+    mov   ah, al
+    and   ah, 0F0h
+    cmp   ah, dl
+    jne   next                      ; 顏色不一樣
+    and   al, TILE_TYPE_MASK
+    cmp   al, T_DOOR
+    jne   @F
+    mov   al, dl                    ; 關 → 開
+    or    al, T_DOOR_OPEN
+    mov   g_state.map[ecx], al
+    jmp   next
+@@: cmp   al, T_DOOR_OPEN
+    jne   next
+    mov   al, dl                    ; 開 → 關
+    or    al, T_DOOR
+    mov   g_state.map[ecx], al
+next:
+    inc   ecx
+    cmp   ecx, MAP_CELLS
+    jb    scanDoors
+    ret
+World_Switch ENDP
+
+;-----------------------------------------------------------------------------
+; World_EnemyAt：EAX = x、EDX = y → EAX = 在那裡的病毒編號，沒有就 -1
+;   x、y 在地圖外（負數或太大）也沒關係：不會有病毒在那裡
+;-----------------------------------------------------------------------------
+World_EnemyAt PROC USES ecx esi
+    cmp   eax, MAP_W
+    jae   none
+    cmp   edx, MAP_H
+    jae   none
+    movzx ecx, g_level.nenemies
+    xor   esi, esi
+scan:
+    cmp   esi, ecx
+    jae   none
+    cmp   (Enemy PTR g_state.enemies[esi*4]).ealive, 0
+    je    next
+    cmp   (Enemy PTR g_state.enemies[esi*4]).ex, al
+    jne   next
+    cmp   (Enemy PTR g_state.enemies[esi*4]).ey, dl
+    jne   next
+    mov   eax, esi
+    ret
+next:
+    inc   esi
+    jmp   scan
+none:
     mov   eax, -1
     ret
 World_EnemyAt ENDP
 
 ;-----------------------------------------------------------------------------
-; World_CheckHit：機器人和任何病毒同一格，或這個時脈互相交錯而過 → Virus Detected
-; TODO（第 7 關）：交錯 = 病毒新位置 == (prx, pry) 而且病毒舊位置 == (rx, ry)
+; World_CheckHit：機器人和任何病毒在同一格 → Virus Detected
+;   「互相交錯而過」不用另外判斷：同一個時脈裡機器人一定先動（積木），病毒後動
+;   （World_Tick），所以機器人走進病毒那格時，病毒還在那裡，在 Bot_Forward 就抓到了；
+;   病毒走進機器人那格時，在 World_Tick 移動完也會抓到。
 ;-----------------------------------------------------------------------------
-World_CheckHit PROC
-    ret
+World_CheckHit PROC USES eax edx
+    movzx eax, g_state.rx
+    movzx edx, g_state.ry
+    call  World_EnemyAt
+    cmp   eax, -1
+    je    @F
+    RAISE FAULT_VIRUS
+@@: ret
 World_CheckHit ENDP
 
 ;-----------------------------------------------------------------------------
 ; World_Tick：每個時脈呼叫一次（在 Core_Step 執行完積木之後）
-; TODO：
-;   g_state.clocks MOD 4 = 0 → 輸送帶推機器人（第 5 關）
-;   g_state.clocks MOD 2 = 0 → 每隻病毒走一格（第 7 關），走完呼叫 World_CheckHit
+;   clocks MOD 4 = 0 → 輸送帶推機器人（第 5 關）
+;   clocks MOD 2 = 0 → 每隻病毒走一格（第 7 關），走完檢查有沒有碰到機器人
 ;-----------------------------------------------------------------------------
 World_Tick PROC
-    ret
+    test  BYTE PTR g_state.clocks, 3
+    jnz   @F
+    call  World_Belt
+@@: test  BYTE PTR g_state.clocks, 1
+    jnz   @F
+    call  World_MoveViruses
+@@: ret
 World_Tick ENDP
+
+;-----------------------------------------------------------------------------
+; World_Belt：機器人站在輸送帶上 → 往箭頭方向（高 4 位元）推一格
+;   前面擋住就不動。推進新格子後一樣會觸發冰面、傳送門、開關。
+;-----------------------------------------------------------------------------
+World_Belt PROC USES eax ecx edx esi edi
+    call  Bot_HereIndex
+    movzx ecx, g_state.map[eax]
+    mov   eax, ecx
+    and   eax, TILE_TYPE_MASK
+    cmp   eax, T_BELT
+    jne   done
+    shr   ecx, 4
+    and   ecx, 3                    ; ECX = 箭頭方向
+    movzx esi, g_state.rx
+    add   esi, wDirDX[ecx*4]        ; ESI = 新 x
+    movzx edi, g_state.ry
+    add   edi, wDirDY[ecx*4]        ; EDI = 新 y
+    mov   eax, esi
+    mov   edx, edi
+    call  World_Passable
+    test  eax, eax
+    jz    done                      ; 前面擋住：不動
+    mov   eax, esi
+    mov   g_state.rx, al
+    mov   eax, edi
+    mov   g_state.ry, al
+    call  World_OnEnter
+    call  World_Reveal
+    call  World_CheckHit
+done:
+    ret
+World_Belt ENDP
+
+;-----------------------------------------------------------------------------
+; World_MoveViruses：每隻活著的病毒往目前方向走一格；
+;   前面擋住就掉頭（方向 XOR 2），再試一次往回走；兩邊都擋住就留在原地。
+;-----------------------------------------------------------------------------
+World_MoveViruses PROC USES eax ecx esi edi
+    movzx ecx, g_level.nenemies
+    xor   esi, esi
+each:
+    cmp   esi, ecx
+    jae   done
+    lea   edi, g_state.enemies[esi*4]       ; EDI → 這隻病毒
+    cmp   (Enemy PTR [edi]).ealive, 0
+    je    next
+    call  Virus_Step
+    test  eax, eax
+    jnz   next
+    xor   (Enemy PTR [edi]).edir, 2         ; 掉頭：上↔下、左↔右
+    call  Virus_Step
+next:
+    inc   esi
+    jmp   each
+done:
+    call  World_CheckHit                    ; 病毒走進機器人那格
+    ret
+World_MoveViruses ENDP
+
+;-----------------------------------------------------------------------------
+; Virus_Step：EDI = Enemy*。往 edir 走一格 → EAX = 1 走成功、0 被擋住（沒動）
+;-----------------------------------------------------------------------------
+Virus_Step PROC USES ecx edx esi
+    movzx ecx, (Enemy PTR [edi]).edir
+    movzx esi, (Enemy PTR [edi]).ex
+    add   esi, wDirDX[ecx*4]                ; ESI = 新 x
+    movzx edx, (Enemy PTR [edi]).ey
+    add   edx, wDirDY[ecx*4]                ; EDX = 新 y
+    mov   eax, esi
+    call  World_Passable                    ; 只改 EAX
+    test  eax, eax
+    jz    blocked
+    mov   eax, esi
+    mov   (Enemy PTR [edi]).ex, al
+    mov   (Enemy PTR [edi]).ey, dl
+    mov   eax, 1
+    ret
+blocked:
+    xor   eax, eax
+    ret
+Virus_Step ENDP
 
 END
