@@ -424,6 +424,25 @@ static void DrawLevelSelect(App& a) {
         }
         if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) EnterLevel(a, i);
     }
+    // 最後一張卡片後面放一張虛線框：之後還會加關卡（不能點）
+    {
+        int i = LEVEL_COUNT;
+        float w = 180, h = 180;
+        float x = 50 + (i % 6) * (w + 20), y = 160 + (i / 6) * (h + 40);
+        for (float d = 0; d < w; d += 16) {                 // 上下虛線（最後一段不超出框）
+            int len = (int)(w - d < 10 ? w - d : 10);
+            DrawRectangle((int)(x + d), (int)y, len, 2, ui::BORDER);
+            DrawRectangle((int)(x + d), (int)(y + h - 2), len, 2, ui::BORDER);
+        }
+        for (float d = 0; d < h; d += 16) {                 // 左右虛線
+            int len = (int)(h - d < 10 ? h - d : 10);
+            DrawRectangle((int)x, (int)(y + d), 2, len, ui::BORDER);
+            DrawRectangle((int)(x + w - 2), (int)(y + d), 2, len, ui::BORDER);
+        }
+        ui::TextCentered("+", (int)(x + w / 2), (int)y + 20, 60, ui::DIM);
+        ui::TextCentered("More levels", (int)(x + w / 2), (int)y + 96, ui::FONT, ui::DIM);
+        ui::TextCentered("coming soon", (int)(x + w / 2), (int)y + 122, ui::FONT, ui::DIM);
+    }
     char total[64];
     std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress), LEVEL_COUNT * 3);
     ui::TextCentered(total, SCREEN_W / 2, 640, 30, ui::C_YELLOW);
