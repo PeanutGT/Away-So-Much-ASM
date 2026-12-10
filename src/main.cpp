@@ -491,7 +491,7 @@ static void DrawLevelSelect(App& a) {
     std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress, a.set), (int)a.set.levels.size() * 3);
     DrawText(total, SCREEN_W - 20 - MeasureText(total, ui::FONT), 34, ui::FONT, ui::C_YELLOW);
     if (!a.progressNote.empty()) ui::TextCentered(a.progressNote.c_str(), SCREEN_W / 2, 58, 10, ui::C_GREEN);
-    ui::TextCentered("Arrows/WASD: walk   Click: go   Enter: play   M: zoom   Tab: menu   F2: skills   Esc: title", SCREEN_W / 2, 770, ui::FONT, ui::DIM);
+    ui::TextCentered("Arrows/WASD: walk   Click: go   Enter: play   I: intro   M: zoom   Tab: menu   F2: skills   Esc: title", SCREEN_W / 2, 770, ui::FONT, ui::DIM);
     bool wasOpen = a.sideMenu;
     DrawSideMenu(a);                                            // 最後畫：蓋在卡片上面
     if (wasOpen || a.screen != Screen::LevelSelect || a.showSkills) return;   // 側邊欄自己處理了按鍵

@@ -114,6 +114,9 @@ void DrawWorldMap(App& a, bool menuBlocks) {
         } else { v.px += dx / dist * step; v.py += dy / dist * step; }
     }
     int here = m.NodeAt(v.cx, v.cy);
+    // 第一次走到某個系列的關卡：播那個系列的標題過場（cutscene.cpp，看過就不再自動播）
+    if (moving && v.path.empty() && here >= 0 && m.nodes[here].kind == MN_LEVEL && st.open[here])
+        MaybeSeriesIntro(a, m.nodes[here].series);
 
     // ---- 鏡頭：跟著 CodeBot；M = 縮小看全圖 ----
     float s = TILE;
@@ -268,6 +271,10 @@ void DrawWorldMap(App& a, bool menuBlocks) {
     // ---- 輸入 ----
     if (menuBlocks) return;
     if (IsKeyPressed(KEY_M)) v.zoom = !v.zoom;
+    if (IsKeyPressed(KEY_I) && here >= 0 && m.nodes[here].series >= 0 && st.open[here]) {   // I：重看這個系列的過場
+        OpenSeriesIntro(a, m.nodes[here].series);
+        return;
+    }
     if (v.path.empty()) {
         int dir = -1;
         if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) dir = 0;
