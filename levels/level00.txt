@@ -1,0 +1,25 @@
+# CodeBot level 0 — 教學關：認識畫面、打字、Run / Step / Back / Reset
+title: Tutorial
+text: Welcome! Program the robot (@) to walk to the CPU socket (E). Press F1 for the hint book.
+goal: exit
+dir: right
+stars: 5 5          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 200
+new: Forward exit
+hint: The right panel is your program in real MASM. Click the empty line after main PROC and type: call Forward
+hint: call Forward moves one tile the way the robot faces. The socket (E) is 4 tiles away: write it 4 times.
+hint: F5 (Run) runs everything. F10 (Step) runs one line; watch the highlighted line and the registers.
+hint: Each line is one block and one clock. Fewer blocks and clocks earn more stars.
+hint: Hit a wall? The red message names the block. F9 (Back) undoes a step, F4 (Reset) starts over.
+hint: End with exit while standing on the socket. Answer: 4 lines of call Forward, then exit.
+map:
+################
+################
+################
+################
+##@...E#########
+################
+################
+################
+################
+################

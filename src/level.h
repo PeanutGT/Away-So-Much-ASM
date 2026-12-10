@@ -9,10 +9,10 @@
 #include <vector>
 #include <set>
 
-constexpr int LEVEL_COUNT = 10;
+constexpr int LEVEL_COUNT = 11;        // 第 0 關（教學）+ 第 1–10 關
 
 struct LevelInfo {
-    int number = 0;                     // 1–10
+    int number = 0;                     // 0–10（0 = 教學關）；levels[i].number == i
     std::string file;
     std::string title, text;
     std::vector<std::string> hints;
@@ -26,7 +26,7 @@ struct LevelInfo {
 };
 
 bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
-// 讀 dir/level01.txt … level10.txt；allowed 會從第 1 關一路累積
+// 讀 dir/level00.txt … level10.txt；allowed 會從第 0 關一路累積
 bool LoadAllLevels(const std::string& dir, std::vector<LevelInfo>& out, std::string& err);
 // 檢查程式有沒有用到這關還沒開放的東西；回傳空字串 = 沒問題。errorBlock 指出哪一塊
 std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock);
@@ -39,11 +39,11 @@ struct Progress {
 };
 bool LoadProgress(const std::string& path, Progress& out);
 bool SaveProgress(const std::string& path, const Progress& p);
-bool IsUnlocked(const Progress& p, int index);      // index 0–9
+bool IsUnlocked(const Progress& p, int index);      // index 0–10；第 0、1 關一開始就開放（教學關可以跳過）
 int  TotalStars(const Progress& p);
 // 過關時更新紀錄（星星、積木數、時脈數各自取最好）
 void RecordWin(Progress& p, int index, int stars, int blocks, int clocks);
 
-// 每關的程式存在 saves/levelNN.asm，解答在 solutions/levelNN.asm
+// 每關的程式存在 saves/levelNN.asm，解答在 solutions/levelNN.asm（NN = 關卡編號）（NN = 關卡編號）
 std::string SavePath(int number);
 std::string SolutionPath(int number);

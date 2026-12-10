@@ -94,7 +94,7 @@ int main(int argc, char** argv) {
         std::string path = argv[1];
         // 可以直接給關卡編號，例如 CoreTest 3 my.asm
         int n;
-        if (ParseNumber(path, n) && n >= 1 && n <= LEVEL_COUNT) lv = levels[n - 1];
+        if (ParseNumber(path, n) && n >= 0 && n < LEVEL_COUNT) lv = levels[n];
         else {
             bool found = false;
             for (auto& l : levels) if (l.file == path || l.file == "levels/" + path) { lv = l; found = true; }

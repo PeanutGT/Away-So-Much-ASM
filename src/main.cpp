@@ -4,7 +4,7 @@
 //  每一幀：處理輸入 →（Run 中）呼叫組語的 Core_Step → 讀 g_state 把畫面畫出來。
 //  C++ 這邊不做任何遊戲規則判定，規則全部在 asm/ 裡。
 //
-//  快捷鍵：F5 Run/Pause  F10 Step  F9 Step Back  F4 Reset  F1 Hint
+//  快捷鍵：F5 Run/Pause  F10 Step  F9 Step Back  F4 Reset  F1 提示書
 //          F6 重新讀程式檔  F8 讀解答（demo 用）  F11 主控台印 CPU 狀態  F12 解鎖全部關卡
 //          程式區直接打字（編輯器的按鍵見 editor.cpp）
 // =============================================================================
@@ -19,6 +19,8 @@
 static const char* PROGRESS_PATH = "saves/progress.txt";
 static const int   SPEEDS[4] = { 4, 8, 16, 32 };      // 每秒幾步
 static const size_t HISTORY_MAX = 20000;
+
+static void OpenHints(App& a);            // 提示書（定義在關卡畫面那一段）
 
 // ============================================================================
 //  執行控制
@@ -137,7 +139,8 @@ void EnterLevel(App& a, int index) {
     a.progScroll = 0;
     a.memScroll = 0;
     a.speed = 0;
-    LoadProgramFile(a, SavePath(index + 1), true);
+    a.showHints = false;
+    LoadProgramFile(a, SavePath(a.levels[index].number), true);
 }
 
 // ============================================================================
@@ -162,14 +165,10 @@ static void UpdateLevel(App& a) {
     if (IsKeyPressed(KEY_F10) || IsKeyPressedRepeat(KEY_F10)) { a.running = false; StepOnce(a); }
     if (IsKeyPressed(KEY_F9) || IsKeyPressedRepeat(KEY_F9)) StepBack(a);
     if (IsKeyPressed(KEY_F4)) ResetRun(a);
-    if (IsKeyPressed(KEY_F6)) LoadProgramFile(a, a.progSource == "(new program)" ? SavePath(a.cur + 1) : a.progSource, false);
-    if (IsKeyPressed(KEY_F8)) LoadProgramFile(a, SolutionPath(a.cur + 1), false);
+    if (IsKeyPressed(KEY_F6)) LoadProgramFile(a, a.progSource == "(new program)" ? SavePath(a.levels[a.cur].number) : a.progSource, false);
+    if (IsKeyPressed(KEY_F8)) LoadProgramFile(a, SolutionPath(a.levels[a.cur].number), false);
     if (IsKeyPressed(KEY_F11)) { std::fflush(stdout); Core_DumpState(); }
-    if (IsKeyPressed(KEY_F1)) {
-        const auto& hints = a.levels[a.cur].hints;
-        if (a.hintsShown < (int)hints.size()) a.hintsShown++;
-        if (a.hintsShown > 0) SetMessage(a, "Hint: " + hints[a.hintsShown - 1]);
-    }
+    if (IsKeyPressed(KEY_F1)) OpenHints(a);
 
     // ---- Run：依速度每秒執行固定步數，遇到中斷點停下 ----
     if (a.running) {
@@ -195,7 +194,8 @@ static void DrawTopBar(const App& a) {
     const LevelInfo& lv = a.levels[a.cur];
     DrawRectangleRec(RECT_TOPBAR, ui::PANEL_HI);
     char title[128];
-    std::snprintf(title, sizeof title, "LEVEL %d  %s", lv.number, lv.title.c_str());
+    if (lv.number == 0) std::snprintf(title, sizeof title, "TUTORIAL  %s", lv.title.c_str());
+    else std::snprintf(title, sizeof title, "LEVEL %d  %s", lv.number, lv.title.c_str());
     DrawText(title, 16, 12, ui::FONT, ui::ACCENT);
     int x = 32 + MeasureText(title, ui::FONT);
     std::string goal = lv.text;
@@ -222,11 +222,7 @@ static void DrawControls(App& a) {
     char speed[16];
     std::snprintf(speed, sizeof speed, "%dx", 1 << a.speed);
     if (btn(speed, 56)) a.speed = (a.speed + 1) % 4;
-    if (btn("Hint", 70)) {
-        const auto& hints = a.levels[a.cur].hints;
-        if (a.hintsShown < (int)hints.size()) a.hintsShown++;
-        if (a.hintsShown > 0) SetMessage(a, "Hint: " + hints[a.hintsShown - 1]);
-    }
+    if (btn("Hint", 70)) OpenHints(a);
     if (btn("Menu", 70)) { SaveIfDirty(a); a.screen = Screen::LevelSelect; a.running = false; }
 
     // 訊息
@@ -234,6 +230,94 @@ static void DrawControls(App& a) {
     std::string msg = a.message;
     while (!msg.empty() && MeasureText(msg.c_str(), ui::FONT) > r.x + r.width - x) msg.pop_back();
     DrawText(msg.c_str(), (int)x, (int)(y + 9), ui::FONT, a.messageError ? ui::C_RED : ui::DIM);
+}
+
+// ============================================================================
+//  提示書：一次多翻開一條提示，翻過的都留在畫面上（長提示會自動換行）
+// ============================================================================
+static bool s_hintsJustOpened = false;     // 打開那一幀的 F1 不要又翻下一條
+
+static void OpenHints(App& a) {
+    s_hintsJustOpened = true;
+    const auto& hints = a.levels[a.cur].hints;
+    if (a.hintsShown == 0 && !hints.empty()) a.hintsShown = 1;
+    a.showHints = true;
+    a.running = false;
+}
+
+// 依寬度把一段英文斷成好幾行（以空白為界）
+static std::vector<std::string> WrapText(const std::string& text, int maxWidth, int size) {
+    std::vector<std::string> lines;
+    std::string line, word;
+    auto flush = [&]() {
+        if (word.empty()) return;
+        std::string tryLine = line.empty() ? word : line + " " + word;
+        if (!line.empty() && MeasureText(tryLine.c_str(), size) > maxWidth) { lines.push_back(line); line = word; }
+        else line = tryLine;
+        word.clear();
+    };
+    for (char c : text) {
+        if (c == ' ') flush();
+        else word += c;
+    }
+    flush();
+    if (!line.empty()) lines.push_back(line);
+    return lines;
+}
+
+static void DrawHintBook(App& a) {
+    const LevelInfo& lv = a.levels[a.cur];
+    const auto& hints = lv.hints;
+    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.55f));
+    Rectangle box = { SCREEN_W / 2.0f - 400, 90, 800, 600 };
+    ui::Panel(box, nullptr);
+    DrawRectangleLinesEx(box, 3, ui::C_YELLOW);
+    int cx = (int)(box.x + box.width / 2);
+    ui::TextCentered("HINT BOOK", cx, (int)box.y + 20, 36, ui::C_YELLOW);
+    char sub[128];
+    std::snprintf(sub, sizeof sub, "%s   -   hint %d / %d", lv.title.c_str(), a.hintsShown, (int)hints.size());
+    ui::TextCentered(sub, cx, (int)box.y + 64, ui::FONT, ui::DIM);
+
+    const int LINE_H = 26, GAP = 12;
+    int x = (int)box.x + 36, y = (int)box.y + 100, maxW = (int)box.width - 72 - 40;
+    int bottom = (int)(box.y + box.height) - 84;
+    if (hints.empty()) DrawText("No hints for this level.", x, y, ui::FONT, ui::DIM);
+    int shown = a.hintsShown < (int)hints.size() ? a.hintsShown : (int)hints.size();
+    std::vector<std::vector<std::string>> wrapped(shown);
+    for (int i = 0; i < shown; i++) wrapped[i] = WrapText(hints[i], maxW, ui::FONT);
+    // 放不下的時候，從最新的一條往回放，最前面的提示先藏起來
+    int first = shown, used = 0;
+    while (first > 0) {
+        int h = (int)wrapped[first - 1].size() * LINE_H + GAP;
+        if (used + h > bottom - y - (first > 1 ? LINE_H : 0) && first < shown) break;
+        used += h;
+        first--;
+    }
+    if (first > 0) {
+        char more[64];
+        std::snprintf(more, sizeof more, "(hints 1-%d hidden to make room)", first);
+        DrawText(more, x, y, ui::FONT, ui::DIM);
+        y += LINE_H + GAP;
+    }
+    for (int i = first; i < shown; i++) {
+        bool latest = i == shown - 1;
+        char num[8];
+        std::snprintf(num, sizeof num, "%d.", i + 1);
+        DrawText(num, x, y, ui::FONT, latest ? ui::C_YELLOW : ui::DIM);
+        for (auto& line : wrapped[i]) {
+            DrawText(line.c_str(), x + 40, y, ui::FONT, latest ? ui::TEXT : ui::DIM);
+            y += LINE_H;
+        }
+        y += GAP;
+    }
+
+    bool more = a.hintsShown < (int)hints.size();
+    bool keys = !s_hintsJustOpened;
+    s_hintsJustOpened = false;
+    float by = box.y + box.height - 70;
+    if (ui::Button({ box.x + 150, by, 230, 44 }, more ? "Next hint (F1)" : "No more hints", more) ||
+        (more && keys && IsKeyPressed(KEY_F1))) a.hintsShown++;
+    if (ui::Button({ box.x + 420, by, 230, 44 }, "Close (Esc)") || (keys && IsKeyPressed(KEY_ESCAPE))) a.showHints = false;
 }
 
 static void DrawResult(App& a) {
@@ -284,6 +368,7 @@ static void DrawLevel(App& a) {
     DrawMemoryPanel(a, RECT_MEMORY);
     DrawControls(a);
     if (a.showResult) DrawResult(a);
+    else if (a.showHints) DrawHintBook(a);
 }
 
 // ============================================================================
@@ -309,15 +394,16 @@ static void DrawTitle(App& a) {
 static void DrawLevelSelect(App& a) {
     ui::TextCentered("SELECT LEVEL", SCREEN_W / 2, 60, 40, ui::ACCENT);
     for (int i = 0; i < LEVEL_COUNT && i < (int)a.levels.size(); i++) {
-        float w = 210, h = 180;
-        float x = 85 + (i % 5) * (w + 24), y = 160 + (i / 5) * (h + 40);
+        float w = 180, h = 180;
+        float x = 50 + (i % 6) * (w + 20), y = 160 + (i / 6) * (h + 40);
         Rectangle r = { x, y, w, h };
         bool open = IsUnlocked(a.progress, i);
         bool hover = open && ui::Hover(r);
         DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::PANEL);
         DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
         char num[8];
-        std::snprintf(num, sizeof num, "%d", i + 1);
+        if (a.levels[i].number == 0) std::snprintf(num, sizeof num, "T");
+        else std::snprintf(num, sizeof num, "%d", a.levels[i].number);
         ui::TextCentered(num, (int)(x + w / 2), (int)y + 20, 60, open ? ui::TEXT : ui::DIM);
         ui::TextCentered(a.levels[i].title.c_str(), (int)(x + w / 2), (int)y + 96, ui::FONT, open ? ui::TEXT : ui::DIM);
         if (open) {
@@ -338,7 +424,7 @@ static void DrawLevelSelect(App& a) {
 
 static void DrawEnding(App& a) {
     ui::TextCentered("ALL SYSTEMS ONLINE", SCREEN_W / 2, 240, 60, ui::C_GREEN);
-    ui::TextCentered("You programmed CodeBot through all 10 levels.", SCREEN_W / 2, 340, 30, ui::TEXT);
+    ui::TextCentered("You programmed CodeBot through every level.", SCREEN_W / 2, 340, 30, ui::TEXT);
     char total[64];
     std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress), LEVEL_COUNT * 3);
     ui::TextCentered(total, SCREEN_W / 2, 420, 40, ui::C_YELLOW);
@@ -353,6 +439,7 @@ static void DrawEnding(App& a) {
 //    CodeBot.exe --shot out.png 3              第 3 關，載入 solutions/level03.asm
 //    CodeBot.exe --shot out.png 3:20           同上，先執行 20 步
 //    CodeBot.exe --shot out.png 3:end          同上，一路執行到結束（會出現結算視窗）
+//    CodeBot.exe --shot out.png 0:hints        第 0 關（教學），打開提示書並翻開全部提示
 //    CodeBot.exe --shot out.png 1 --type "call Forward\n"
 //                                              從預設程式開始，模擬在編輯器打字（\n = Enter、\b = Backspace）
 //  畫幾幀之後把畫面存成 PNG 就結束程式。截圖模式不會寫入任何存檔。
@@ -382,8 +469,8 @@ static void SetupShot(App& a, const ShotMode& s) {
     a.screen = Screen::LevelSelect;
     if (s.what == "select") return;
     int level = std::atoi(s.what.c_str());
-    if (level < 1 || level > (int)a.levels.size()) return;
-    EnterLevel(a, level - 1);
+    if (level < 0 || level >= (int)a.levels.size()) return;
+    EnterLevel(a, level);
     if (!s.type.empty()) {
         SetProgramText(a, DefaultProgramText());
         a.progSource = "(new program)";
@@ -394,6 +481,11 @@ static void SetupShot(App& a, const ShotMode& s) {
     size_t colon = s.what.find(':');
     if (colon == std::string::npos) return;
     std::string steps = s.what.substr(colon + 1);
+    if (steps == "hints") {                 // 打開提示書，全部提示都翻開
+        OpenHints(a);
+        a.hintsShown = (int)a.levels[a.cur].hints.size();
+        return;
+    }
     int n = steps == "end" ? 1000000 : std::atoi(steps.c_str());
     for (int i = 0; i < n && g_state.status <= ST_RUNNING; i++) StepOnce(a);
 }
@@ -436,6 +528,8 @@ int main(int argc, char** argv) {
     while (!WindowShouldClose()) {
         if (shot.on) {
             // 截圖模式不處理輸入
+        } else if (a.screen == Screen::Level && a.showHints && !a.showResult) {
+            // 提示書開著：按鍵交給 DrawHintBook（F1 下一條、Esc 關閉）
         } else if (a.screen == Screen::Level && !a.showResult) UpdateLevel(a);
         else if (a.screen == Screen::Level && IsKeyPressed(KEY_ESCAPE)) a.showResult = false;
 

@@ -44,7 +44,7 @@ struct App {
     bool noSave = false;                // 截圖模式：過關不寫存檔
 
     // ---- 目前關卡 ----
-    int cur = 0;                        // 0–9
+    int cur = 0;                        // 0–10（= 關卡編號）
     Program prog;
     std::string progSource;             // 程式是從哪個檔案讀的（顯示用）
     bool prepared = false;              // 已經組譯成功並 Reset
@@ -55,6 +55,7 @@ struct App {
     std::vector<GameState> history;     // Step Back 用：每一步執行前的整個 GameState
     int hintsShown = 0;
     bool showResult = false;
+    bool showHints = false;             // 提示書視窗（Hint 按鈕 / F1）
     std::string message;                // 控制列右邊的訊息
     bool messageError = false;
     int progScroll = 0;                 // 程式區捲到第幾行

@@ -88,7 +88,7 @@ void SaveProgram(App& a) {
     if (a.noSave) { a.dirty = false; return; }
     std::error_code ec;
     std::filesystem::create_directories("saves", ec);
-    std::string path = SavePath(a.cur + 1);
+    std::string path = SavePath(a.levels[a.cur].number);
     if (WriteTextFile(path, JoinSource(a))) { a.progSource = path; a.dirty = false; }
     else SetMessage(a, "Cannot save " + path, true);
 }

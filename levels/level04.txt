@@ -8,6 +8,7 @@ maxclocks: 2000
 new: Pick INC DEC data
 hint: call Pick on a data bit adds it to your backpack.
 hint: Keep a counter in a .data variable with INC.
+hint: call Scan returns 2 for a data bit and 10 for the frictionless bus.
 map:
 ################
 #@...*....~~~..#

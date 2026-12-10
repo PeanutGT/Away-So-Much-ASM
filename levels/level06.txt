@@ -8,8 +8,11 @@ maxclocks: 2000
 input: 4 8 15 16 23 42
 output: 108 18
 new: ReadInt WriteInt ADD DIV JC
-hint: call ReadInt sets CF = 1 when there are no numbers left: use JC.
-hint: Average = sum / count. DIV divides DX:AX, so clear DX first.
+hint: Step onto the input port (I) first. call ReadInt puts the next number into AX.
+hint: When no numbers are left, ReadInt sets CF = 1. Loop: ReadInt, JC to leave the loop, otherwise add AX to a running total.
+hint: Keep the sum in a register ReadInt does not touch, such as BX, and count the numbers with INC.
+hint: Walk to the output port (U). call WriteInt writes AX, so write the sum first.
+hint: DIV divides DX:AX by its operand: set DX to 0 before div, and the quotient lands in AX.
 map:
 ################
 ################

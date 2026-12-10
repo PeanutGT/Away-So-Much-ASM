@@ -7,7 +7,9 @@ stars: 4 32          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 maxblocks: 6
 new: MOV LOOP
-hint: LOOP decrements CX and jumps back while CX is not zero.
+hint: Writing call Forward 15 times needs 15 blocks, but this level allows only 6. Repeat one block instead.
+hint: LOOP label decrements CX, then jumps back to label while CX is not zero.
+hint: Put the repeat count into CX before the loop, and put a label on the line you want to repeat.
 hint: mov cx, 15 / again: / call Forward / loop again / exit
 map:
 ################

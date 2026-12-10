@@ -7,7 +7,9 @@ stars: 10 12          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 lock: 1234h 74ECh
 new: ReadLock Unlock AND OR XOR SHL SHR ROL MUL
-hint: Stand facing the encrypted gate (L), then call ReadLock.
+hint: Walk until the encrypted gate (L) is right in front of you, then call ReadLock: the lock value goes into AX.
+hint: Compute in AX: XOR with 0F0Fh first, then shift left by 2 (SHL). The order matters.
+hint: call Unlock checks AX against the password. If it is right, the gate opens and you can walk through it to E.
 hint: xor ax, 0F0Fh then shl ax, 2, then call Unlock.
 map:
 ################

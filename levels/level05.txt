@@ -8,6 +8,7 @@ maxclocks: 2000
 new: Drop JA JB JG JL JAE JBE JGE JLE
 hint: You can carry one packet at a time.
 hint: Signed vs unsigned: JG/JL compare signed numbers, JA/JB unsigned.
+hint: call Scan returns 3 for a packet, 4 for a slot and 12 for a data pipeline.
 map:
 ################
 #@..P....>>>..S#

@@ -192,7 +192,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
 bool LoadAllLevels(const std::string& dir, std::vector<LevelInfo>& out, std::string& err) {
     out.clear();
     LevelInfo acc;      // 累積的開放清單
-    for (int n = 1; n <= LEVEL_COUNT; n++) {
+    for (int n = 0; n < LEVEL_COUNT; n++) {
         char path[512];
         std::snprintf(path, sizeof path, "%s/level%02d.txt", dir.c_str(), n);
         LevelInfo lv;
@@ -252,8 +252,8 @@ bool LoadProgress(const std::string& path, Progress& out) {
     if (!ReadTextFile(path, text)) return false;
     for (auto& line : SplitLines(text)) {
         int n, s, b, c;
-        if (std::sscanf(line.c_str(), "%d %d %d %d", &n, &s, &b, &c) == 4 && n >= 1 && n <= LEVEL_COUNT)
-            out.rec[n - 1] = { s, b, c };
+        if (std::sscanf(line.c_str(), "%d %d %d %d", &n, &s, &b, &c) == 4 && n >= 0 && n < LEVEL_COUNT)
+            out.rec[n] = { s, b, c };
     }
     return true;
 }
@@ -262,14 +262,14 @@ bool SaveProgress(const std::string& path, const Progress& p) {
     std::string s = "# level stars bestBlocks bestClocks\n";
     for (int i = 0; i < LEVEL_COUNT; i++) {
         char line[64];
-        std::snprintf(line, sizeof line, "%d %d %d %d\n", i + 1, p.rec[i].stars, p.rec[i].bestBlocks, p.rec[i].bestClocks);
+        std::snprintf(line, sizeof line, "%d %d %d %d\n", i, p.rec[i].stars, p.rec[i].bestBlocks, p.rec[i].bestClocks);
         s += line;
     }
     return WriteTextFile(path, s);
 }
 
 bool IsUnlocked(const Progress& p, int index) {
-    if (p.unlockAll || index == 0) return true;
+    if (p.unlockAll || index <= 1) return true;        // 教學關跳過也可以直接玩第 1 關
     return index > 0 && index < LEVEL_COUNT && p.rec[index - 1].stars > 0;
 }
 

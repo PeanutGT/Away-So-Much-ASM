@@ -10,6 +10,7 @@ flags: hidden
 new: PROC RET Battery
 hint: Write a PROC that scans and decides, then call it in a loop.
 hint: call Battery puts the remaining charge into AX.
+hint: Every call Forward uses 1 charge. Scan before you move so you do not waste battery.
 map:
 ################
 #@.....#.......#

@@ -8,6 +8,7 @@ maxclocks: 2000
 new: TEST LOOPZ LOOPNZ
 hint: The virus moves one tile every 2 clocks.
 hint: Every block costs 1 clock, so you can wait with a small loop.
+hint: call Scan returns 15 when the virus is in front of you, 8 for the switch and 6 for a closed gate.
 map:
 ################
 #@...W.....D..E#
