@@ -18,6 +18,11 @@ inline std::string Lower(std::string s) {
     return s;
 }
 
+inline std::string Upper(std::string s) {
+    for (char& c : s) c = (char)std::toupper((unsigned char)c);
+    return s;
+}
+
 inline bool StartsWithWord(const std::string& lowerText, const char* word, std::string* rest) {
     size_t n = std::char_traits<char>::length(word);
     if (lowerText.compare(0, n, word) != 0) return false;
@@ -58,6 +63,7 @@ inline bool ParseNumber(const std::string& text, int& value) {
         for (size_t i = 2; i < s.size(); i++) {
             if (!std::isxdigit((unsigned char)s[i])) return false;
             v = v * 16 + (std::isdigit((unsigned char)s[i]) ? s[i] - '0' : s[i] - 'a' + 10);
+            if (v > 0xFFFFF) return false;
         }
     } else {
         if (!std::isdigit((unsigned char)s[0])) return false;

@@ -99,7 +99,7 @@ static void OnFinished(App& a) {
 void StepOnce(App& a) {
     if (!a.prepared && !PrepareProgram(a)) return;
     if (g_state.status >= ST_WON) return;
-    if (a.history.size() >= HISTORY_MAX) a.history.erase(a.history.begin());
+    if (a.history.size() >= HISTORY_MAX) a.history.pop_front();   // deque：丟最舊的一步不用搬資料
     a.history.push_back(g_state);                    // Step Back = 把這份蓋回去
     int st = Core_Step();
     if (st >= ST_WON) OnFinished(a);

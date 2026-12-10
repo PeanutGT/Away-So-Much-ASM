@@ -4,6 +4,7 @@
 arr   WORD 10, 20, 30, 40
 bytes BYTE 1, 2, 3
 total WORD 0
+minus BYTE -1                   ; 負的初始值存成 0FFh
 N = 7
 
 .code
@@ -94,6 +95,18 @@ unsignedOk:
     mov  ax, 0
     not  ax
     call WriteInt               ; -1
+    ; 16. 標籤和含 [ ] 的指令寫在同一行
+    mov  si, 0
+    mov  ax, 0
+    mov  cx, 3
+sum3: add  al, bytes[si]
+    inc  si
+    loop sum3
+    call WriteInt               ; 6
+    ; 17. BYTE -1 的初始值
+    mov  al, minus
+    mov  ah, 0
+    call WriteInt               ; 255
     exit
 main ENDP
 

@@ -125,10 +125,12 @@ bool LoadProgramText(const std::string& text, Program& out) {
             out.data.push_back(d);
             continue;
         }
-        // "label:" 後面還有指令 → 拆成兩塊積木
+        // "label:" 後面還有指令 → 拆成兩塊積木（next: mov al, arr[si] 也要拆）
+        // 只有冒號在第一個 [ 前面才算標籤，冒號前面也必須是一個名字
         size_t colon = code.find(':');
-        if (colon != std::string::npos && IsIdentifier(Trim(code.substr(0, colon))) &&
-            code.find('[') == std::string::npos) {
+        size_t bracket = code.find('[');
+        if (colon != std::string::npos && (bracket == std::string::npos || colon < bracket) &&
+            IsIdentifier(Trim(code.substr(0, colon)))) {
             Block lb; lb.text = Trim(code.substr(0, colon)) + ":"; lb.line = lineNo;
             std::string rest = Trim(code.substr(colon + 1));
             if (!rest.empty() && rest[0] == ':') rest = Trim(rest.substr(1));   // label::
@@ -235,6 +237,16 @@ static bool ParseDataLine(Ctx& ctx, DataLine& d, int index, std::string& err) {
     }
     if (values.empty()) { err = "Missing initial value"; return false; }
     if (values.size() > (size_t)MEM_SIZE) { err = "Array too big"; return false; }
+    // 跟 MASM 一樣：放不進去的初始值直接報錯（b BYTE 300 不能偷偷變成 44）
+    // 有號、無號的寫法都接受：BYTE / SBYTE 是 -128..255，WORD / SWORD 是 -32768..65535
+    int lo = d.decl.vsize == 1 ? -128 : -32768;
+    int hi = d.decl.vsize == 1 ? 255 : 65535;
+    for (int v : values)
+        if (v < lo || v > hi) {
+            err = "Value " + std::to_string(v) + " does not fit in " + Upper(words[1]) +
+                  " (" + std::to_string(lo) + ".." + std::to_string(hi) + ")";
+            return false;
+        }
     d.decl.vcount = (uint16_t)values.size();
     bool allSame = true;
     for (int v : values) if (v != values[0]) allSame = false;
