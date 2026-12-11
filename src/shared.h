@@ -14,9 +14,10 @@
 #include <cstddef>
 
 // ---------------------------------------------------------------- 尺寸
-constexpr int MAP_W = 16;
-constexpr int MAP_H = 10;
-constexpr int MAP_CELLS = MAP_W * MAP_H;
+constexpr int MAP_MAX_W = 32;                       // 地圖最大寬高；每關實際的大小在 g_level.mapW / mapH
+constexpr int MAP_MAX_H = 20;
+constexpr int MAP_STRIDE = MAP_MAX_W;               // 位址 = y * MAP_STRIDE + x
+constexpr int MAP_CELLS = MAP_MAX_W * MAP_MAX_H;    // 實際大小以外的格子都是牆
 constexpr int MEM_SIZE = 1024;
 constexpr int STACK_RESERVE = 64;
 constexpr int MAX_INSTR = 256;
@@ -123,6 +124,7 @@ struct Enemy {
 struct LevelDef {
     uint8_t  startX, startY, startDir, lflags, goal, nenemies, ninputs, noutputs;
     uint16_t lbattery, maxClocks, starBlocks, starClocks, lockValue, unlockKey;
+    uint8_t  mapW, mapH;        // 這關地圖實際的寬高
     uint8_t  lmap[MAP_CELLS];
     Enemy    lenemies[MAX_ENEMIES];
     int16_t  inputs[MAX_IO];
@@ -153,9 +155,10 @@ struct GameState {
 static_assert(sizeof(Operand) == 8, "Operand");
 static_assert(sizeof(Insn) == 20, "Insn");
 static_assert(sizeof(VarDecl) == 12, "VarDecl");
-static_assert(sizeof(LevelDef) == 340, "LevelDef");
-static_assert(sizeof(GameState) == 1424, "GameState");
-static_assert(offsetof(GameState, map) == 48 && offsetof(GameState, mem) == 400, "GameState layout");
+static_assert(sizeof(LevelDef) == 822, "LevelDef");
+static_assert(sizeof(GameState) == 2384, "GameState");
+static_assert(offsetof(LevelDef, lmap) == 22 && offsetof(LevelDef, inputs) == 694, "LevelDef layout");
+static_assert(offsetof(GameState, map) == 48 && offsetof(GameState, mem) == 1360, "GameState layout");
 
 // =============================================================================
 //  組語那邊的全域資料與程序（state.asm、cpu.asm …）
@@ -172,7 +175,7 @@ extern "C" {
     extern uint16_t  g_asmErrIP;
     extern uint16_t  g_blockCount;
     extern uint16_t  g_dataEnd;
-    extern uint32_t  g_layout[10];
+    extern uint32_t  g_layout[12];
 
     int  __stdcall Core_Assemble(void);   // 回傳 ASM_*
     void __stdcall Core_Reset(void);

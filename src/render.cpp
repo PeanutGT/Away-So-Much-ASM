@@ -254,26 +254,27 @@ static void DrawVirus(float x, float y, float s) {
 void DrawMapPanel(const App& a, Rectangle r) {
     EnsureTexturesLoaded();
     int theme = ThemeForApp(a);
-    float s = fminf(r.width / MAP_W, r.height / MAP_H);
-    float ox = r.x + (r.width - s * MAP_W) / 2, oy = r.y + (r.height - s * MAP_H) / 2;
-    for (int y = 0; y < MAP_H; y++)
-        for (int x = 0; x < MAP_W; x++) {
-            int i = y * MAP_W + x;
+    const int mw = g_level.mapW, mh = g_level.mapH;
+    float s = fminf(r.width / mw, r.height / mh);
+    float ox = r.x + (r.width - s * mw) / 2, oy = r.y + (r.height - s * mh) / 2;
+    for (int y = 0; y < mh; y++)
+        for (int x = 0; x < mw; x++) {
+            int i = y * MAP_STRIDE + x;
             float px = ox + x * s, py = oy + y * s;
             if (!g_state.seen[i]) { DrawRectangleRec({ px, py, s, s }, { 6, 8, 12, 255 }); continue; }
             DrawTile(g_state.map[i], theme, x, y, px, py, s);
         }
     for (int e = 0; e < g_level.nenemies; e++) {
         const Enemy& en = g_state.enemies[e];
-        if (en.ealive && g_state.seen[en.ey * MAP_W + en.ex]) DrawVirus(ox + en.ex * s, oy + en.ey * s, s);
+        if (en.ealive && g_state.seen[en.ey * MAP_STRIDE + en.ex]) DrawVirus(ox + en.ex * s, oy + en.ey * s, s);
     }
     DrawRobot(ox + g_state.rx * s, oy + g_state.ry * s, s, g_state.rdir, g_state.holding);
 
     // 滑鼠移到格子上：顯示格子名稱和代碼（對應 call Scan 的回傳值）
     Vector2 mp = GetMousePosition();
     int hx = (int)((mp.x - ox) / s), hy = (int)((mp.y - oy) / s);
-    if (mp.x >= ox && mp.y >= oy && hx < MAP_W && hy < MAP_H && g_state.seen[hy * MAP_W + hx]) {
-        int t = g_state.map[hy * MAP_W + hx] & TILE_TYPE_MASK;
+    if (mp.x >= ox && mp.y >= oy && hx < mw && hy < mh && g_state.seen[hy * MAP_STRIDE + hx]) {
+        int t = g_state.map[hy * MAP_STRIDE + hx] & TILE_TYPE_MASK;
         char tip[64];
         std::snprintf(tip, sizeof tip, "(%d,%d) %s = %d", hx, hy, TileName(t), t);
         DrawRectangleLinesEx({ ox + hx * s, oy + hy * s, s, s }, 2, C_YELLOW);
