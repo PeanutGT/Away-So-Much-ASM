@@ -67,6 +67,14 @@ struct LevelSet {
 };
 
 bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
+
+// 關卡檔的原文（CoreTest --check 的玩法不變檢查用）：地圖區塊照原樣，其他欄位一行一個
+struct LevelText {
+    std::vector<std::string> map, params, deco;                 // map: / params: / deco: 區塊的每一行
+    std::vector<std::pair<std::string, std::string>> fields;    // 其他欄位：key（小寫）、值（去掉行尾註解）
+    std::vector<int> fieldLines;                                // 每個欄位在第幾行
+};
+bool ReadLevelText(const std::string& path, LevelText& out, std::string& err);
 // 讀 dir/series.txt 和清單裡每個關卡檔（dir/<系列>/<名稱>.txt），算出每關能用的指令。
 // 錯誤（清單寫錯、檔案不存在、after: 循環…）放進 err
 bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err);

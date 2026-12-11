@@ -161,6 +161,34 @@ static bool CheckDeco(const LevelInfo& lv, std::string& err) {
     return true;
 }
 
+bool ReadLevelText(const std::string& path, LevelText& out, std::string& err) {
+    std::string text;
+    if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }
+    out = LevelText{};
+    auto lines = SplitLines(text);
+    for (size_t i = 0; i < lines.size(); i++) {
+        std::string t = Trim(lines[i]);
+        if (t.empty() || t[0] == '#') continue;
+        size_t colon = t.find(':');
+        if (colon == std::string::npos) continue;
+        std::string key = Lower(Trim(t.substr(0, colon)));
+        std::string val = Trim(t.substr(colon + 1));
+        if (key == "map" || key == "params" || key == "deco") {
+            std::vector<std::string>& rows = key == "map" ? out.map : key == "params" ? out.params : out.deco;
+            rows.clear();
+            size_t li = i + 1;
+            while (li < lines.size() && !IsBlockEnd(lines[li])) rows.push_back(lines[li++]);
+            i = li - 1;
+            continue;
+        }
+        size_t hash = val.find(" #");                    // 行尾註解（跟 LoadLevelFile 一樣）
+        if (hash != std::string::npos && key != "text" && key != "hint") val = Trim(val.substr(0, hash));
+        out.fields.push_back({ key, val });
+        out.fieldLines.push_back((int)i + 1);
+    }
+    return true;
+}
+
 bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     std::string text;
     if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }
