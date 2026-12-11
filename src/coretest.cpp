@@ -21,6 +21,8 @@
 #include <string>
 #include <filesystem>
 #include <map>
+#include <algorithm>
+#include <cctype>
 
 // 跑一個程式；回傳 true = 過關。lock: random 的關卡用 seed 抽鎖值；quietWin = 過關時不印
 static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbose,
@@ -96,6 +98,92 @@ constexpr size_t REF_EXAMPLE_WIDTH = 56;    // 範例每行最多幾個字
 static bool IsAscii(const std::string& s) {
     for (unsigned char c : s) if (c >= 128) return false;
     return true;
+}
+
+// ---------------------------------------------------------------- 玩法不變檢查（關卡改寫計畫 E3）
+//  tests/baseline/levels/<關卡 id>.txt 是改寫前的關卡檔。改寫後的地圖可以變大、加裝飾，
+//  但「玩法區」= 基準地圖上所有不是牆的格子，要整塊平移（用 @ 算平移量）、一格都不能改；
+//  緊貼玩法區上下左右的牆要還是牆（或在地圖外）；玩法區以外只能是 # 或 .；地圖以外的欄位要一模一樣。
+//  有問題回傳第一個不一樣的地方（空字串 = 沒問題）。
+static char MapCharAt(const std::vector<std::string>& rows, int x, int y) {
+    int w = 0;
+    for (auto& r : rows) w = std::max(w, (int)r.size());
+    if (y < 0 || y >= (int)rows.size() || x < 0 || x >= w) return 0;        // 地圖外
+    if (x >= (int)rows[y].size()) return '#';                                // 比較短的行後面是牆
+    return rows[y][x] == ' ' ? '.' : rows[y][x];
+}
+
+static char ParamAt(const std::vector<std::string>& rows, int x, int y) {
+    if (y < 0 || y >= (int)rows.size() || x < 0 || x >= (int)rows[y].size()) return '0';
+    char c = (char)std::tolower((unsigned char)rows[y][x]);
+    return std::isxdigit((unsigned char)c) ? c : '0';
+}
+
+static bool FindRobot(const std::vector<std::string>& rows, int& rx, int& ry) {
+    for (int y = 0; y < (int)rows.size(); y++)
+        for (int x = 0; x < (int)rows[y].size(); x++)
+            if (rows[y][x] == '@') { rx = x; ry = y; return true; }
+    return false;
+}
+
+static std::string Show(char c) { return c == 0 ? std::string("outside the map") : std::string("'") + c + "'"; }
+
+static std::string CheckPlayArea(const std::string& basePath, const std::string& newPath) {
+    LevelText b, n;
+    std::string err;
+    if (!ReadLevelText(basePath, b, err) || !ReadLevelText(newPath, n, err)) return err;
+    char buf[200];
+    // 地圖以外的欄位：一模一樣（順序也一樣）
+    for (size_t i = 0; i < std::max(b.fields.size(), n.fields.size()); i++) {
+        if (i < b.fields.size() && i < n.fields.size() && b.fields[i] == n.fields[i]) continue;
+        if (i >= n.fields.size()) return "'" + b.fields[i].first + ":' (baseline line " + std::to_string(b.fieldLines[i]) + ") is missing";
+        if (i >= b.fields.size()) return "line " + std::to_string(n.fieldLines[i]) + ": '" + n.fields[i].first + ":' is not in the baseline";
+        return "line " + std::to_string(n.fieldLines[i]) + ": '" + n.fields[i].first + ": " + n.fields[i].second +
+               "' differs from the baseline (line " + std::to_string(b.fieldLines[i]) + ": '" + b.fields[i].first + ": " + b.fields[i].second + "')";
+    }
+    int bx, by, nx, ny;
+    if (!FindRobot(b.map, bx, by)) return "baseline map has no robot '@'";
+    if (!FindRobot(n.map, nx, ny)) return "map has no robot '@'";
+    int dx = nx - bx, dy = ny - by;
+    // 1. 玩法區（基準地圖上不是牆的格子）平移後要一模一樣，params 也一樣
+    std::set<std::pair<int, int>> play;                     // 新地圖上的座標
+    for (int y = 0; y < (int)b.map.size(); y++)
+        for (int x = 0; x < (int)b.map[y].size(); x++) {
+            char c = MapCharAt(b.map, x, y);
+            if (c == '#' || c == 0) continue;
+            play.insert({ x + dx, y + dy });
+            char f = MapCharAt(n.map, x + dx, y + dy);
+            if (f != c) {
+                std::snprintf(buf, sizeof buf, "(%d,%d) should be '%c' (baseline (%d,%d)), found %s", x + dx, y + dy, c, x, y, Show(f).c_str());
+                return buf;
+            }
+            char bp = ParamAt(b.params, x, y), np = ParamAt(n.params, x + dx, y + dy);
+            if (bp != np) {
+                std::snprintf(buf, sizeof buf, "(%d,%d) params should be '%c' (baseline (%d,%d)), found '%c'", x + dx, y + dy, bp, x, y, np);
+                return buf;
+            }
+        }
+    // 2. 緊貼玩法區上下左右的格子（包含基準地圖外面那一圈）要是牆或在地圖外
+    static const int DX[4] = { 0, 1, 0, -1 }, DY[4] = { -1, 0, 1, 0 };
+    for (auto& p : play)
+        for (int d = 0; d < 4; d++) {
+            std::pair<int, int> q = { p.first + DX[d], p.second + DY[d] };
+            if (play.count(q)) continue;
+            char f = MapCharAt(n.map, q.first, q.second);
+            if (f != '#' && f != 0) {
+                std::snprintf(buf, sizeof buf, "(%d,%d) must stay a wall (next to the play area), found %s", q.first, q.second, Show(f).c_str());
+                return buf;
+            }
+        }
+    // 3. 玩法區以外只能是 # 或 .（不能多放位元、門、病毒…）
+    for (int y = 0; y < (int)n.map.size(); y++)
+        for (int x = 0; x < (int)n.map[y].size(); x++) {
+            char f = MapCharAt(n.map, x, y);
+            if (f == '#' || f == '.' || play.count({ x, y })) continue;
+            std::snprintf(buf, sizeof buf, "(%d,%d) is outside the play area: only '#' or '.' allowed there, found '%c'", x, y, f);
+            return buf;
+        }
+    return "";
 }
 
 static int CheckReference(const LevelSet& set) {
@@ -256,8 +344,18 @@ static int CheckReference(const LevelSet& set) {
             }
         }
     }
-    std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; %d problem(s)\n",
-                (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), (int)wm.nodes.size(), problems);
+    // 7. 玩法不變：有基準檔（tests/baseline/levels/<id>.txt）的關卡，玩法區要跟基準檔一模一樣
+    int baselines = 0;
+    for (auto& lv : levels) {
+        std::string base = "tests/baseline/levels/" + lv.id + ".txt";
+        if (!std::filesystem::exists(base)) continue;
+        baselines++;
+        std::string why = CheckPlayArea(base, lv.file);
+        if (!why.empty()) fail(lv.id, why);
+    }
+    std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; "
+                "play area vs baseline: %d levels; %d problem(s)\n",
+                (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), (int)wm.nodes.size(), baselines, problems);
     return problems ? 1 : 0;
 }
 
