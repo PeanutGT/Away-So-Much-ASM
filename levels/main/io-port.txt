@@ -14,13 +14,22 @@ hint: The four tiles form a small loop. Walking around it with Forward and TurnR
 hint: When no numbers are left, ReadInt sets CF = 1 instead. Put jc right after ReadInt to jump out of your loop.
 hint: Loop: ReadInt, jc done, walk to U, WriteInt, walk back to I, jmp to the top. At done: exit.
 map:
-################
-################
-################
-################
-##@I.###########
-###.U###########
-################
-################
-################
-################
+##############
+##############
+##############
+#####@I.######
+######.U######
+##############
+##############
+##############
+##############
+deco:
+______________
+____........__
+__..........__
+............__
+
+
+__
+__.........___
+______________
