@@ -22,6 +22,17 @@ struct SeriesInfo {
     char letter = 'M';                  // 顯示編號的字母：M0、U1、D2…
 };
 
+// 裝飾圖（assets/deco/deco.txt）：關卡檔 deco: 裡的一個字元 = 一張圖的左上角，蓋住 w × h 格
+struct DecoDef {
+    char ch = 0;
+    std::string file;                   // assets/deco/ 底下的路徑，例如 main/chip.png
+    int w = 1, h = 1;
+    std::string note;                   // 說明（給人看的）
+};
+// 讀 assets/deco/deco.txt（只讀一次）。檔案不存在 = 沒有任何裝飾（deco: 只能用 . 和 _）
+const std::map<char, DecoDef>& DecoCatalog();
+const std::string& DecoCatalogError();  // deco.txt 格式錯誤（空字串 = 沒問題）
+
 struct LevelInfo {
     std::string id;                     // <系列>/<名稱>，例如 dev/adder
     std::string code;                   // 顯示用編號：主幹 M0、M1…，系列 U1、D1、E1…
@@ -40,6 +51,9 @@ struct LevelInfo {
     bool lockRandom = false;
     std::vector<std::pair<std::string, int>> lockOps;
     LevelDef def{};
+    // deco:（只影響畫面，組語核心不知道）：位址跟 lmap 一樣 = y * MAP_STRIDE + x。
+    // '.' = 沒有裝飾、'_' = 留白（畫背景）、其他字元 = 裝飾圖的左上角（DecoCatalog）。沒寫 deco: 就是空字串
+    std::string deco;
 };
 
 struct LevelSet {

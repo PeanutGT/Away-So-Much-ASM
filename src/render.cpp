@@ -8,6 +8,8 @@
 #include <cstdio>
 #include <cmath>
 #include <algorithm>
+#include <map>
+#include <string>
 
 using namespace ui;
 
@@ -15,6 +17,8 @@ using namespace ui;
 struct ThemeTextures {
     Texture2D floor[2]{};
     Texture2D wall[2]{};
+    Texture2D wallInner{};              // 四周八格都是牆的牆（大片牆的內部）
+    Texture2D voidBg{};                 // deco: 的留白 _
 };
 
 struct TileTextures {
@@ -24,6 +28,7 @@ struct TileTextures {
     Texture2D bit{}, packet{}, slot{}, portal{};
     Texture2D door{}, doorOpen{}, sw{}, lock{};
     Texture2D ice{}, belt{}, input{}, virus{};
+    Texture2D wallInner{}, voidBg{};
 };
 
 static TileTextures g_tex;
@@ -56,7 +61,11 @@ static void EnsureTexturesLoaded() {
         std::snprintf(p, sizeof p, "assets/themes/%s/floor2.png", tnames[i]); g_tex.themes[i].floor[1] = TryLoadTile(p);
         std::snprintf(p, sizeof p, "assets/themes/%s/wall.png",   tnames[i]); g_tex.themes[i].wall[0]  = TryLoadTile(p);
         std::snprintf(p, sizeof p, "assets/themes/%s/wall2.png",  tnames[i]); g_tex.themes[i].wall[1]  = TryLoadTile(p);
+        std::snprintf(p, sizeof p, "assets/themes/%s/wall_inner.png", tnames[i]); g_tex.themes[i].wallInner = TryLoadTile(p);
+        std::snprintf(p, sizeof p, "assets/themes/%s/void.png",   tnames[i]); g_tex.themes[i].voidBg   = TryLoadTile(p);
     }
+    g_tex.wallInner = TryLoadTile("assets/tiles/wall_inner.png");
+    g_tex.voidBg    = TryLoadTile("assets/tiles/void.png");
     g_tex.floor    = TryLoadTile("assets/tiles/floor.png");
     g_tex.wall     = TryLoadTile("assets/tiles/wall.png");
     g_tex.exitSlot = TryLoadTile("assets/tiles/exit.png");
@@ -251,6 +260,44 @@ static void DrawVirus(float x, float y, float s) {
     DrawCircleV(c, s * 0.18f, { 120, 20, 30, 255 });
 }
 
+// ---------------------------------------------------------------- 裝飾層（deco:）、留白、牆的內部
+//  只影響畫面：組語核心不知道有這一層。找圖的順序：主題 → assets/tiles/ → 退回一般的畫法，找不到都不會當掉。
+static Texture2D ThemeOr(int theme, Texture2D ThemeTextures::*field, Texture2D fallback) {
+    if (theme >= 0 && theme < 3 && (g_tex.themes[theme].*field).id != 0) return g_tex.themes[theme].*field;
+    return fallback;
+}
+
+// 裝飾圖（assets/deco/<檔名>），第一次用到才載入；載入失敗也記住，不會每幀重試
+static Texture2D DecoTexture(const std::string& file) {
+    static std::map<std::string, Texture2D> cache;
+    auto it = cache.find(file);
+    if (it != cache.end()) return it->second;
+    Texture2D t = TryLoadTile(("assets/deco/" + file).c_str());
+    cache[file] = t;
+    return t;
+}
+
+static bool IsWallAt(int x, int y, int mw, int mh) {
+    if (x < 0 || y < 0 || x >= mw || y >= mh) return true;                 // 地圖外當牆
+    return (g_state.map[y * MAP_STRIDE + x] & TILE_TYPE_MASK) == T_WALL;   // 留白 _ 只能在牆上，所以也是牆
+}
+
+// 留白：主題的 void.png（拼接），沒有就畫面板底色
+static void DrawVoid(int theme, float x, float y, float s) {
+    Texture2D t = ThemeOr(theme, &ThemeTextures::voidBg, g_tex.voidBg);
+    if (t.id != 0) DrawTex(t, x, y, s);
+    else DrawRectangleRec({ x, y, s, s }, BG);
+}
+
+// 圖還沒畫好的裝飾：畫一個淡淡的框和字元，看得出擺在哪裡、多大
+static void DrawDecoPlaceholder(const DecoDef& d, float x, float y, float s) {
+    Rectangle r = { x + 3, y + 3, d.w * s - 6, d.h * s - 6 };
+    DrawRectangleRec(r, Fade(BLACK, 0.35f));
+    DrawRectangleLinesEx(r, 2, Fade(DIM, 0.8f));
+    char c[2] = { d.ch, 0 };
+    DrawText(c, (int)(r.x + 6), (int)(r.y + 4), FONT, DIM);
+}
+
 // ---------------------------------------------------------------- 地圖面板的鏡頭
 //  zoom = 1 時剛好放下整張地圖；格子大小一律取整數像素（像素圖才不會糊、格子之間才不會有細縫）。
 //  地圖比面板小的那一軸固定置中；比面板大的那一軸，鏡頭不會露出地圖外面。
@@ -395,13 +442,40 @@ void DrawMapPanel(App& a, Rectangle r) {
     // 只畫看得到的格子
     int x0 = std::max(0, (int)std::floor((r.x - ox) / s)), x1 = std::min(mw, (int)std::ceil((r.x + r.width - ox) / s));
     int y0 = std::max(0, (int)std::floor((r.y - oy) / s)), y1 = std::min(mh, (int)std::ceil((r.y + r.height - oy) / s));
+    const std::string& deco = a.set.levels[a.cur].deco;      // 空字串 = 這關沒有 deco:
+    Texture2D inner = ThemeOr(theme, &ThemeTextures::wallInner, g_tex.wallInner);
     for (int y = y0; y < y1; y++)
         for (int x = x0; x < x1; x++) {
             int i = y * MAP_STRIDE + x;
             float px = ox + x * s, py = oy + y * s;
             if (!g_state.seen[i]) { DrawRectangleRec({ px, py, s, s }, { 6, 8, 12, 255 }); continue; }
+            if (!deco.empty() && deco[i] == '_') { DrawVoid(theme, px, py, s); continue; }
+            if (inner.id != 0 && (g_state.map[i] & TILE_TYPE_MASK) == T_WALL) {
+                bool surrounded = true;                     // 上下左右和四個斜角都是牆（或留白、地圖外）
+                for (int ny = y - 1; ny <= y + 1 && surrounded; ny++)
+                    for (int nx = x - 1; nx <= x + 1; nx++)
+                        if (!IsWallAt(nx, ny, mw, mh)) { surrounded = false; break; }
+                if (surrounded) { DrawTex(inner, px, py, s); continue; }
+            }
             DrawTile(g_state.map[i], theme, x, y, px, py, s);
         }
+    // 裝飾圖畫在所有格子上面（大張的才能壓在格子上）；左上角那格沒看過就不畫
+    if (!deco.empty()) {
+        const auto& cat = DecoCatalog();
+        for (int y = 0; y < mh; y++)
+            for (int x = 0; x < mw; x++) {
+                char c = deco[y * MAP_STRIDE + x];
+                if (c == '.' || c == '_' || !g_state.seen[y * MAP_STRIDE + x]) continue;
+                auto it = cat.find(c);
+                if (it == cat.end()) continue;
+                const DecoDef& d = it->second;
+                float px = ox + x * s, py = oy + y * s;
+                if (px > r.x + r.width || py > r.y + r.height || px + d.w * s < r.x || py + d.h * s < r.y) continue;
+                Texture2D t = DecoTexture(d.file);
+                if (t.id != 0) DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, { px, py, d.w * s, d.h * s }, { 0, 0 }, 0, WHITE);
+                else DrawDecoPlaceholder(d, px, py, s);
+            }
+    }
     for (int e = 0; e < g_level.nenemies; e++) {
         const Enemy& en = g_state.enemies[e];
         if (en.ealive && g_state.seen[en.ey * MAP_STRIDE + en.ex]) DrawVirus(ox + en.ex * s, oy + en.ey * s, s);
