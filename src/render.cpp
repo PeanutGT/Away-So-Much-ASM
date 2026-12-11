@@ -100,7 +100,7 @@ static void DrawTile(uint8_t cell, float x, float y, float s) {
     }
     case T_BIT:                                           // 資料位元
         if (g_tex.bit.id != 0) { DrawTex(g_tex.bit, x + s * 0.1f, y + s * 0.1f, s * 0.8f); break; }
-        DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.22f, 45, ACCENT);
+        DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.22f, 45, ACCENT_DEFAULT);   // 格子圖示不跟主題換
         DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.12f, 45, WHITE);
         break;
     case T_PACKET:                                        // 封包
@@ -197,7 +197,7 @@ static void DrawRobot(float x, float y, float s, int dir, bool holding) {
     DrawRectangleRounded({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, { 225, 230, 240, 255 });
     DrawRectangleRoundedLinesEx({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, 2, { 90, 100, 120, 255 });
     Vector2 d = DirVec(dir);
-    DrawCircleV({ x + s / 2 + d.x * s * 0.18f, y + s / 2 + d.y * s * 0.18f }, s * 0.09f, ACCENT);
+    DrawCircleV({ x + s / 2 + d.x * s * 0.18f, y + s / 2 + d.y * s * 0.18f }, s * 0.09f, ACCENT_DEFAULT);
     if (holding) DrawRectangleRec({ x + s * 0.35f, y + s * 0.35f, s * 0.3f, s * 0.3f }, C_ORANGE);
 }
 
@@ -328,7 +328,7 @@ void DrawMemoryPanel(App& a, Rectangle r) {
         for (int c = 0; c < 16; c++) {
             int addr = addrRow + c;
             float x = r.x + 64 + c * cellW;
-            Color col = addr < g_dataEnd ? TEXT : (addr >= sp ? ACCENT : Color{ 80, 90, 115, 255 });
+            Color col = addr < g_dataEnd ? TEXT : (addr >= sp ? ACCENT_DEFAULT : Color{ 80, 90, 115, 255 });
             bool written = g_state.lastAddr != 0xFFFF && addr >= g_state.lastAddr &&
                            addr < g_state.lastAddr + g_state.lastSize;
             if (written) DrawRectangleRec({ x - 2, y - 1, cellW - 2, rowH - 2 }, { 120, 100, 20, 255 });

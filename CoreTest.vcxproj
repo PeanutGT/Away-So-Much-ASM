@@ -51,12 +51,15 @@
     <ClCompile Include="src\level.cpp" />
     <ClCompile Include="src\names.cpp" />
     <ClCompile Include="src\paths.cpp" />
+    <ClCompile Include="src\reference.cpp" />
+    <ClCompile Include="src\mapdata.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\shared.h" />
     <ClInclude Include="src\program.h" />
     <ClInclude Include="src\level.h" />
     <ClInclude Include="src\util.h" />
+    <ClInclude Include="src\reference.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

@@ -4,6 +4,8 @@
 #include <vector>
 #include <cctype>
 #include <fstream>
+#include <filesystem>
+#include <system_error>
 #include <sstream>
 
 inline std::string Trim(const std::string& s) {
@@ -100,11 +102,24 @@ inline bool ReadTextFile(const std::string& path, std::string& out) {
     return true;
 }
 
+// 寫檔；資料夾不存在會先建（saves/dev/adder.asm）
 inline bool WriteTextFile(const std::string& path, const std::string& text) {
+    std::error_code ec;
+    auto parent = std::filesystem::path(path).parent_path();
+    if (!parent.empty()) std::filesystem::create_directories(parent, ec);
     std::ofstream f(path, std::ios::binary);
     if (!f) return false;
     f << text;
     return (bool)f;
+}
+
+// 搬檔案（目的地的資料夾不存在會先建）
+inline bool MoveFileTo(const std::string& from, const std::string& to) {
+    std::error_code ec;
+    auto parent = std::filesystem::path(to).parent_path();
+    if (!parent.empty()) std::filesystem::create_directories(parent, ec);
+    std::filesystem::rename(from, to, ec);
+    return !ec;
 }
 
 inline std::vector<std::string> SplitLines(const std::string& text) {
