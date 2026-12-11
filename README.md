@@ -86,6 +86,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\AwaySoMuch.exe --shot shot.png D1:skills   # 從 D1 打開技能樹（D1:skills:detail = 打開說明）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png series:dev # dev 的系列標題過場（停在標題打完的樣子）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png ending:dev # dev 的破關台詞（不管有沒有破完）；opening = 開場台詞
+.\bin\Debug\AwaySoMuch.exe --shot shot.png D1:30 --zoom 2 # D1 執行 30 步，地圖以機器人為中心放大 2 倍
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M1:end --type "call Forward\ncall Forward"
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
 ```
@@ -124,6 +125,9 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | Ctrl+S | 存檔（停止打字 2 秒、按 Run / Step、離開關卡、關視窗也都會自動存到 `saves/<系列>/<名稱>.asm`） |
 | Ctrl+C / Ctrl+X / Ctrl+V | 複製整行 / 剪下整行 / 貼上（可以貼好幾行） |
 | 滑鼠停在地圖格子上 | 顯示座標和格子代碼（跟 `call Scan` 回傳的值一樣） |
+| 地圖上滾輪 | 以游標為中心縮放（最大到一格 96 px）。放大時右上角顯示倍率和 **FIT** 按鈕 |
+| 地圖上按住左鍵 / 中鍵 / 右鍵拖曳 | 平移（左鍵要移動超過 4 px 才算拖曳）。手動平移後鏡頭不再跟著機器人 |
+| 雙擊地圖 / FIT | 回到整張地圖、鏡頭重新跟著機器人。進關卡和 Reset（F4）也會回到整張地圖 |
 | Esc | 回上一頁 |
 | 過場（系列標題、破關台詞、開場） | 任意鍵或點滑鼠跳過；不按的話台詞顯示夠久會自己關掉 |
 

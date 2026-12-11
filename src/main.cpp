@@ -132,6 +132,7 @@ void StepBack(App& a) {
 void ResetRun(App& a) {
     PrepareProgram(a);
     a.progScroll = 0;
+    ResetMapCamera(a);                  // 回到整張地圖
 }
 
 // fallbackToDefault：進關卡時用（沒有存檔就給預設程式）；否則是 F6 / F8，可以 Ctrl+Z 回到原本的程式
@@ -157,6 +158,7 @@ void EnterLevel(App& a, int index) {
     a.showBrief = false;
     a.showSkills = false;
     a.comp = Completion{};
+    ResetMapCamera(a);
     LoadProgramFile(a, SavePath(a.set.levels[index]), true);
     OpenBriefing(a);                    // 任務說明 + 這關的新指令和範例
     MaybeSeriesIntro(a, a.set.levels[index].series);   // 第一次進這個系列：標題過場（蓋在簡報上面）
@@ -197,6 +199,9 @@ static void UpdateLevel(App& a) {
     // ---- 程式區打字（沒有用字母當快捷鍵，所以編輯器一直有鍵盤焦點）----
     EditorKeyboard(a);
     EditorAutosave(a);
+
+    // ---- 地圖面板：滾輪縮放、拖曳、雙擊 / FIT 回到整張地圖 ----
+    UpdateMapCamera(a, RECT_MAP);
 
     if (IsKeyPressed(KEY_F5)) {
         if (a.running) a.running = false;
@@ -544,6 +549,7 @@ static void DrawEnding(App& a) {
 //    AwaySoMuch.exe --shot out.png series:dev     dev 的系列標題過場（標題打完的樣子）
 //    AwaySoMuch.exe --shot out.png ending:dev     dev 的破關台詞（不管有沒有破完）
 //    AwaySoMuch.exe --shot out.png opening        開場台詞
+//    AwaySoMuch.exe --shot out.png D1 --zoom 2    D1 以機器人為中心放大 2 倍（可以跟 N:步數 一起用：D1:30 --zoom 2）
 //    AwaySoMuch.exe --shot out.png 1 --type "call Forward\n"
 //                                              從預設程式開始，模擬在編輯器打字（\n = Enter、\b = Backspace）
 //  畫幾幀之後把畫面存成 PNG 就結束程式。截圖模式不會寫入任何存檔。
@@ -551,6 +557,7 @@ static void DrawEnding(App& a) {
 struct ShotMode {
     bool on = false;
     std::string out, what, type;
+    float zoom = 0;                     // --zoom：地圖面板以機器人為中心放大（0 = 不放大）
     int frame = 0;
 };
 
@@ -652,7 +659,11 @@ int main(int argc, char** argv) {
         shot.on = true;
         shot.out = std::filesystem::absolute(argv[2]).string();   // 先轉絕對路徑，下一行會換目錄
         shot.what = argv[3];
-        if (argc >= 6 && std::string(argv[4]) == "--type") shot.type = argv[5];
+        for (int k = 4; k + 1 < argc; k += 2) {
+            std::string opt = argv[k];
+            if (opt == "--type") shot.type = argv[k + 1];
+            else if (opt == "--zoom") shot.zoom = (float)std::atof(argv[k + 1]);
+        }
     }
     ChangeToProjectRoot();
     App a;
@@ -675,7 +686,10 @@ int main(int argc, char** argv) {
     InitWindow(SCREEN_W, SCREEN_H, "AwaySoMuch");
     SetExitKey(KEY_NULL);                   // Esc 用來回上一頁，關視窗用右上角
     SetTargetFPS(60);
-    if (shot.on && a.fatal.empty()) SetupShot(a, shot);
+    if (shot.on && a.fatal.empty()) {
+        SetupShot(a, shot);
+        if (shot.zoom > 0 && a.screen == Screen::Level) ZoomMapOnRobot(a, shot.zoom);
+    }
 
     while (!WindowShouldClose()) {
         bool cutFrame = a.cut.open;         // 這一幀開頭過場還開著：整幀都交給過場（跳過的那個按鍵不會漏到底下）

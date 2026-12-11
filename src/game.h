@@ -36,6 +36,19 @@ constexpr Rectangle RECT_CONTROLS = {  16, 742, 1248,  46 };
 
 enum class Screen { Title, LevelSelect, Level, Ending };
 
+// 關卡畫面地圖面板的鏡頭（render.cpp）：滾輪縮放、拖曳平移、跟著機器人
+struct MapCamera {
+    float zoom = 1;                     // 1 = 剛好放下整張地圖
+    float camX = 0, camY = 0;           // 面板中心對到地圖的哪裡（格子座標，可以有小數）
+    bool  follow = true;                // 機器人跑出畫面中間 70% 就跟過去；手動拖曳後關掉
+    bool  chasing = false;              // 正在跟過去（跟到機器人在中間附近才停）
+    bool  centered = false;             // camX / camY 已經設定過（進關卡後第一次畫時置中）
+    int   dragButton = -1;              // 按住的滑鼠鍵（還沒按 = -1）
+    bool  dragging = false;             // 已經在拖曳（左鍵要移動超過 4 px 才算）
+    Vector2 pressPos{}, lastPos{};
+    double lastClick = -10;             // 上一次在地圖上點左鍵的時間（雙擊判定）
+};
+
 // Tab 自動補全（complete.cpp）
 struct CompItem {
     std::string text;                   // 補完後的字
@@ -96,6 +109,7 @@ struct App {
     std::deque<GameState> history;      // Step Back 用：每一步執行前的整個 GameState（滿了丟最舊的，所以用 deque）
     int hintsShown = 0;
     bool showResult = false;
+    MapCamera mapCam;                   // 地圖面板的鏡頭（進關卡、Reset 時回到整張地圖）
     bool showHints = false;             // 提示書視窗（Hint 按鈕 / F1）
     bool showBrief = false;             // 關卡簡報（進關卡時自動打開、Intro 按鈕）
     int briefSel = 0;                   // 簡報裡選中第幾個新指令
@@ -142,7 +156,10 @@ void ProgramChanged(App& a);            // 程式被改了：停止執行、地�
 void SaveAppProgress(App& a);           // 寫 saves/progress.txt（截圖模式 noSave 時不寫）
 
 // render.cpp
-void DrawMapPanel(const App& a, Rectangle r);
+void DrawMapPanel(App& a, Rectangle r);        // 也負責鏡頭跟著機器人
+void UpdateMapCamera(App& a, Rectangle r);     // 滑鼠：滾輪縮放、拖曳、雙擊 / FIT 回到整張地圖
+void ResetMapCamera(App& a);                   // 回到整張地圖、打開跟隨
+void ZoomMapOnRobot(App& a, float zoom);       // 以機器人為中心放大（截圖模式 --zoom）
 void DrawRegisterPanel(const App& a, Rectangle r);
 void DrawMemoryPanel(App& a, Rectangle r);
 
