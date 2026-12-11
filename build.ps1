@@ -11,7 +11,7 @@ $root = $PSScriptRoot
 $config = if ($Release) { 'Release' } else { 'Debug' }
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-$msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+$msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
 if (-not $msbuild) { throw 'MSBuild not found: install Visual Studio 2022 with "Desktop development with C++"' }
 
 & $msbuild "$root\AwaySoMuch.sln" /m /nologo /v:minimal "/p:Configuration=$config" "/p:Platform=x86"

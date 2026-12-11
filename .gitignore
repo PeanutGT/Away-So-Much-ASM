@@ -26,7 +26,7 @@ saves/
 # 截圖（docs/ 裡的報告用圖例外）
 *.png
 !docs/**/*.png
-
+!assets/**/*.png
 # OS
 .DS_Store
 Thumbs.db

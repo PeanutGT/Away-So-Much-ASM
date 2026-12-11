@@ -1,7 +1,7 @@
 // =============================================================================
 //  render.cpp — DrawMap / DrawPanels：地圖、暫存器面板、記憶體視窗
 //  只讀 g_state / g_level，不改任何遊戲狀態。
-//  目前的像素圖都是用矩形畫的佔位圖；美術做好後可以換成 assets/ 的貼圖。
+//  優先載入 assets/tiles/*.png 像素貼圖；找不到檔案時自動退回原本幾何佔位圖。
 // =============================================================================
 #include "game.h"
 #include "ui.h"
@@ -9,6 +9,51 @@
 #include <cmath>
 
 using namespace ui;
+
+// ---------------------------------------------------------------- 貼圖載入
+struct TileTextures {
+    bool loaded = false;
+    Texture2D floor{}, wall{}, exitSlot{}, robot{};
+    Texture2D bit{}, packet{}, slot{}, portal{};
+    Texture2D door{}, doorOpen{}, sw{}, lock{};
+    Texture2D ice{}, belt{}, input{}, virus{};
+};
+
+static TileTextures g_tex;
+
+static Texture2D TryLoadTile(const char* path) {
+    if (!FileExists(path)) return Texture2D{};
+    Texture2D t = LoadTexture(path);
+    if (t.id != 0) SetTextureFilter(t, TEXTURE_FILTER_POINT);
+    return t;
+}
+
+static void EnsureTexturesLoaded() {
+    if (g_tex.loaded) return;
+    g_tex.loaded   = true;
+    g_tex.floor    = TryLoadTile("assets/tiles/floor.png");
+    g_tex.wall     = TryLoadTile("assets/tiles/wall.png");
+    g_tex.exitSlot = TryLoadTile("assets/tiles/exit.png");
+    g_tex.robot    = TryLoadTile("assets/tiles/robot.png");
+    g_tex.bit      = TryLoadTile("assets/tiles/bit.png");
+    g_tex.packet   = TryLoadTile("assets/tiles/packet.png");
+    g_tex.slot     = TryLoadTile("assets/tiles/slot.png");
+    g_tex.portal   = TryLoadTile("assets/tiles/portal.png");
+    g_tex.door     = TryLoadTile("assets/tiles/door.png");
+    g_tex.doorOpen = TryLoadTile("assets/tiles/door_open.png");
+    g_tex.sw       = TryLoadTile("assets/tiles/switch.png");
+    g_tex.lock     = TryLoadTile("assets/tiles/lock.png");
+    g_tex.ice      = TryLoadTile("assets/tiles/ice.png");
+    g_tex.belt     = TryLoadTile("assets/tiles/belt.png");
+    g_tex.input    = TryLoadTile("assets/tiles/input.png");
+    g_tex.virus    = TryLoadTile("assets/tiles/virus.png");
+}
+
+static void DrawTex(Texture2D t, float x, float y, float s, float angleDeg = 0.0f, Color tint = WHITE) {
+    Rectangle src = { 0, 0, (float)t.width, (float)t.height };
+    Rectangle dst = { x + s * 0.5f, y + s * 0.5f, s, s };
+    DrawTexturePro(t, src, dst, { s * 0.5f, s * 0.5f }, angleDeg, tint);
+}
 
 static Vector2 DirVec(int dir) {
     switch (dir & 3) {
@@ -33,12 +78,17 @@ static void DrawTile(uint8_t cell, float x, float y, float s) {
     int type = cell & TILE_TYPE_MASK, param = cell >> 4;
     float m = s * 0.12f;                                  // 內縮
     // 底：電路板
-    DrawRectangleRec({ x, y, s, s }, PCB);
-    DrawLineEx({ x, y + s * 0.5f }, { x + s, y + s * 0.5f }, 1, PCB_LINE);
-    DrawLineEx({ x + s * 0.5f, y }, { x + s * 0.5f, y + s }, 1, PCB_LINE);
+    if (g_tex.floor.id != 0) {
+        DrawTex(g_tex.floor, x, y, s);
+    } else {
+        DrawRectangleRec({ x, y, s, s }, PCB);
+        DrawLineEx({ x, y + s * 0.5f }, { x + s, y + s * 0.5f }, 1, PCB_LINE);
+        DrawLineEx({ x + s * 0.5f, y }, { x + s * 0.5f, y + s }, 1, PCB_LINE);
+    }
 
     switch (type) {
     case T_WALL: {                                        // 晶片
+        if (g_tex.wall.id != 0) { DrawTex(g_tex.wall, x, y, s); break; }
         DrawRectangleRec({ x + 2, y + 2, s - 4, s - 4 }, { 40, 44, 56, 255 });
         DrawRectangleLinesEx({ x + 2, y + 2, s - 4, s - 4 }, 1, { 70, 76, 96, 255 });
         for (int i = 1; i <= 3; i++) {
@@ -49,53 +99,83 @@ static void DrawTile(uint8_t cell, float x, float y, float s) {
         break;
     }
     case T_BIT:                                           // 資料位元
+        if (g_tex.bit.id != 0) { DrawTex(g_tex.bit, x + s * 0.1f, y + s * 0.1f, s * 0.8f); break; }
         DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.22f, 45, ACCENT_DEFAULT);   // 格子圖示不跟主題換
         DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.12f, 45, WHITE);
         break;
     case T_PACKET:                                        // 封包
+        if (g_tex.packet.id != 0) { DrawTex(g_tex.packet, x + s * 0.1f, y + s * 0.1f, s * 0.8f); break; }
         DrawRectangleRec({ x + s * 0.25f, y + s * 0.25f, s * 0.5f, s * 0.5f }, C_ORANGE);
         DrawRectangleRec({ x + s * 0.25f, y + s * 0.45f, s * 0.5f, s * 0.08f }, { 120, 70, 20, 255 });
         break;
     case T_SLOT:                                          // 插槽
+        if (g_tex.slot.id != 0) {
+            DrawTex(g_tex.slot, x, y, s);
+            if ((param & 1) && g_tex.packet.id != 0) DrawTex(g_tex.packet, x + s * 0.15f, y + s * 0.15f, s * 0.7f);
+            break;
+        }
         DrawRectangleLinesEx({ x + m, y + m, s - 2 * m, s - 2 * m }, 2, C_YELLOW);
         if (param & 1) DrawRectangleRec({ x + s * 0.25f, y + s * 0.25f, s * 0.5f, s * 0.5f }, C_ORANGE);
         break;
     case T_EXIT: {                                        // CPU 插座
+        if (g_tex.exitSlot.id != 0) { DrawTex(g_tex.exitSlot, x, y, s); break; }
         DrawRectangleRec({ x + m, y + m, s - 2 * m, s - 2 * m }, { 200, 160, 40, 255 });
         for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++)
             DrawRectangleRec({ x + s * (0.28f + i * 0.18f), y + s * (0.28f + j * 0.18f), 3, 3 }, { 90, 60, 10, 255 });
         break;
     }
     case T_DOOR:                                          // 閘門（關）
+        if (g_tex.door.id != 0) { DrawTex(g_tex.door, x, y, s); break; }
         for (int i = 0; i < 4; i++) DrawRectangleRec({ x + m + i * (s - 2 * m) / 4, y + 2, 4, s - 4 }, C_RED);
         break;
     case T_DOOR_OPEN:
+        if (g_tex.doorOpen.id != 0) { DrawTex(g_tex.doorOpen, x, y, s); break; }
         DrawRectangleLinesEx({ x + 2, y + 2, s - 4, s - 4 }, 1, Fade(C_RED, 0.5f));
         break;
     case T_SWITCH:                                        // 跳線開關
+        if (g_tex.sw.id != 0) { DrawTex(g_tex.sw, x, y, s); break; }
         DrawRectangleRec({ x + s * 0.3f, y + s * 0.3f, s * 0.4f, s * 0.4f }, { 60, 60, 70, 255 });
         DrawRectangleRec({ x + s * 0.38f, y + s * 0.2f, s * 0.24f, s * 0.3f }, C_GREEN);
         break;
     case T_LOCK:                                          // 加密閘門
+        if (g_tex.lock.id != 0) { DrawTex(g_tex.lock, x, y, s); break; }
         DrawRectangleRec({ x + 2, y + 2, s - 4, s - 4 }, { 70, 40, 110, 255 });
         DrawCircle((int)(x + s / 2), (int)(y + s * 0.42f), s * 0.12f, C_PURPLE);
         DrawRectangleRec({ x + s * 0.46f, y + s * 0.45f, s * 0.08f, s * 0.25f }, C_PURPLE);
         break;
     case T_ICE:                                           // 無摩擦匯流排
+        if (g_tex.ice.id != 0) { DrawTex(g_tex.ice, x, y, s); break; }
         for (int i = 1; i <= 3; i++) DrawLineEx({ x, y + s * i / 4 }, { x + s, y + s * i / 4 }, 2, { 140, 210, 255, 200 });
         break;
     case T_PORTAL:                                        // 跳躍指標
+        if (g_tex.portal.id != 0) { DrawTex(g_tex.portal, x, y, s); break; }
         DrawRing({ x + s / 2, y + s / 2 }, s * 0.18f, s * 0.32f, 0, 360, 24, C_PURPLE);
         break;
-    case T_BELT:                                          // 資料管線
+    case T_BELT: {                                        // 資料管線（belt.png 朝上 = DIR_UP）
+        if (g_tex.belt.id != 0) {
+            static const float beltAngles[4] = { 0.0f, 90.0f, 180.0f, -90.0f };
+            DrawTex(g_tex.belt, x, y, s, beltAngles[param & 3]);
+            break;
+        }
         DrawRectangleRec({ x + 1, y + 1, s - 2, s - 2 }, { 30, 40, 50, 255 });
         Arrow(x + s / 2, y + s / 2, s * 0.25f, param, { 120, 200, 255, 255 });
         break;
+    }
     case T_INPUT:
+        if (g_tex.input.id != 0) {
+            DrawTex(g_tex.input, x, y, s);
+            DrawText("IN", (int)(x + s / 2 - MeasureText("IN", 14) / 2), (int)(y + s - 16), 14, WHITE);
+            break;
+        }
         DrawRectangleRec({ x + m, y + m, s - 2 * m, s - 2 * m }, { 30, 120, 70, 255 });
         DrawText("IN", (int)(x + s / 2 - MeasureText("IN", 20) / 2), (int)(y + s / 2 - 10), 20, WHITE);
         break;
     case T_OUTPUT:
+        if (g_tex.input.id != 0) {
+            DrawTex(g_tex.input, x, y, s, 0.0f, { 255, 210, 160, 255 });
+            DrawText("OUT", (int)(x + s / 2 - MeasureText("OUT", 12) / 2), (int)(y + s - 15), 12, C_YELLOW);
+            break;
+        }
         DrawRectangleRec({ x + m, y + m, s - 2 * m, s - 2 * m }, { 40, 80, 160, 255 });
         DrawText("OUT", (int)(x + s / 2 - MeasureText("OUT", 10) / 2), (int)(y + s / 2 - 5), 10, WHITE);
         break;
@@ -103,6 +183,16 @@ static void DrawTile(uint8_t cell, float x, float y, float s) {
 }
 
 static void DrawRobot(float x, float y, float s, int dir, bool holding) {
+    if (g_tex.robot.id != 0) {
+        // robot.png 預設朝右 (DIR_RIGHT = 1)
+        static const float robotAngles[4] = { -90.0f, 0.0f, 90.0f, 180.0f };
+        DrawTex(g_tex.robot, x + s * 0.06f, y + s * 0.06f, s * 0.88f, robotAngles[dir & 3]);
+        if (holding) {
+            if (g_tex.packet.id != 0) DrawTex(g_tex.packet, x + s * 0.25f, y + s * 0.25f, s * 0.5f);
+            else DrawRectangleRec({ x + s * 0.35f, y + s * 0.35f, s * 0.3f, s * 0.3f }, C_ORANGE);
+        }
+        return;
+    }
     float m = s * 0.14f;
     DrawRectangleRounded({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, { 225, 230, 240, 255 });
     DrawRectangleRoundedLinesEx({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, 2, { 90, 100, 120, 255 });
@@ -112,6 +202,10 @@ static void DrawRobot(float x, float y, float s, int dir, bool holding) {
 }
 
 static void DrawVirus(float x, float y, float s) {
+    if (g_tex.virus.id != 0) {
+        DrawTex(g_tex.virus, x + s * 0.08f, y + s * 0.08f, s * 0.84f);
+        return;
+    }
     Vector2 c = { x + s / 2, y + s / 2 };
     DrawPoly(c, 8, s * 0.32f, (float)GetTime() * 90, C_RED);
     DrawCircleV(c, s * 0.18f, { 120, 20, 30, 255 });
@@ -119,6 +213,7 @@ static void DrawVirus(float x, float y, float s) {
 
 // ---------------------------------------------------------------- 地圖面板
 void DrawMapPanel(const App& a, Rectangle r) {
+    EnsureTexturesLoaded();
     float s = fminf(r.width / MAP_W, r.height / MAP_H);
     float ox = r.x + (r.width - s * MAP_W) / 2, oy = r.y + (r.height - s * MAP_H) / 2;
     for (int y = 0; y < MAP_H; y++)
