@@ -1,7 +1,7 @@
 // =============================================================================
 //  render.cpp — DrawMap / DrawPanels：地圖、暫存器面板、記憶體視窗
 //  只讀 g_state / g_level，不改任何遊戲狀態。
-//  優先載入 assets/tiles/*.png 像素貼圖；找不到檔案時自動退回原本幾何佔位圖。
+//  優先載入 assets/themes/{user|dev|earth}/ 與 assets/tiles/*.png 像素貼圖。
 // =============================================================================
 #include "game.h"
 #include "ui.h"
@@ -11,8 +11,14 @@
 using namespace ui;
 
 // ---------------------------------------------------------------- 貼圖載入
+struct ThemeTextures {
+    Texture2D floor[2]{};
+    Texture2D wall[2]{};
+};
+
 struct TileTextures {
     bool loaded = false;
+    ThemeTextures themes[3]{}; // 0 = user, 1 = dev, 2 = earth
     Texture2D floor{}, wall{}, exitSlot{}, robot{};
     Texture2D bit{}, packet{}, slot{}, portal{};
     Texture2D door{}, doorOpen{}, sw{}, lock{};
@@ -28,9 +34,28 @@ static Texture2D TryLoadTile(const char* path) {
     return t;
 }
 
+static int ThemeForApp(const App& a) {
+    if (a.cur < 0 || a.cur >= (int)a.set.levels.size()) return -1;
+    int si = a.set.levels[a.cur].series;
+    if (si < 0 || si >= (int)a.set.series.size()) return -1;
+    const std::string& id = a.set.series[si].id;
+    if (id == "user")  return 0; // 古老青苔矽晶遺跡
+    if (id == "dev")   return 1; // 賽博紫霓虹匯流排
+    if (id == "earth") return 2; // 深空探測器
+    return -1;                   // main / 其他系列使用 assets/tiles/ 預設貼圖
+}
+
 static void EnsureTexturesLoaded() {
     if (g_tex.loaded) return;
     g_tex.loaded   = true;
+    static const char* tnames[3] = { "user", "dev", "earth" };
+    for (int i = 0; i < 3; i++) {
+        char p[96];
+        std::snprintf(p, sizeof p, "assets/themes/%s/floor.png",  tnames[i]); g_tex.themes[i].floor[0] = TryLoadTile(p);
+        std::snprintf(p, sizeof p, "assets/themes/%s/floor2.png", tnames[i]); g_tex.themes[i].floor[1] = TryLoadTile(p);
+        std::snprintf(p, sizeof p, "assets/themes/%s/wall.png",   tnames[i]); g_tex.themes[i].wall[0]  = TryLoadTile(p);
+        std::snprintf(p, sizeof p, "assets/themes/%s/wall2.png",  tnames[i]); g_tex.themes[i].wall[1]  = TryLoadTile(p);
+    }
     g_tex.floor    = TryLoadTile("assets/tiles/floor.png");
     g_tex.wall     = TryLoadTile("assets/tiles/wall.png");
     g_tex.exitSlot = TryLoadTile("assets/tiles/exit.png");
@@ -74,12 +99,26 @@ static void Arrow(float cx, float cy, float size, int dir, Color c) {
 }
 
 // ---------------------------------------------------------------- 一格
-static void DrawTile(uint8_t cell, float x, float y, float s) {
+static void DrawTile(uint8_t cell, int theme, int gx, int gy, float x, float y, float s) {
     int type = cell & TILE_TYPE_MASK, param = cell >> 4;
     float m = s * 0.12f;                                  // 內縮
-    // 底：電路板
-    if (g_tex.floor.id != 0) {
-        DrawTex(g_tex.floor, x, y, s);
+
+    // 底：電路板（依主題選 floor / floor2）
+    Texture2D ft = g_tex.floor;
+    Texture2D wt = g_tex.wall;
+    if (theme >= 0 && theme < 3) {
+        const ThemeTextures& th = g_tex.themes[theme];
+        int fidx = ((gx * 13 + gy * 7) % 4 == 0) ? 1 : 0;
+        if (th.floor[fidx].id != 0) ft = th.floor[fidx];
+        else if (th.floor[0].id != 0) ft = th.floor[0];
+
+        int widx = ((gx * 11 + gy * 17) % 3 == 0) ? 1 : 0;
+        if (th.wall[widx].id != 0) wt = th.wall[widx];
+        else if (th.wall[0].id != 0) wt = th.wall[0];
+    }
+
+    if (ft.id != 0) {
+        DrawTex(ft, x, y, s);
     } else {
         DrawRectangleRec({ x, y, s, s }, PCB);
         DrawLineEx({ x, y + s * 0.5f }, { x + s, y + s * 0.5f }, 1, PCB_LINE);
@@ -87,8 +126,8 @@ static void DrawTile(uint8_t cell, float x, float y, float s) {
     }
 
     switch (type) {
-    case T_WALL: {                                        // 晶片
-        if (g_tex.wall.id != 0) { DrawTex(g_tex.wall, x, y, s); break; }
+    case T_WALL: {                                        // 晶片（依主題選 wall / wall2）
+        if (wt.id != 0) { DrawTex(wt, x, y, s); break; }
         DrawRectangleRec({ x + 2, y + 2, s - 4, s - 4 }, { 40, 44, 56, 255 });
         DrawRectangleLinesEx({ x + 2, y + 2, s - 4, s - 4 }, 1, { 70, 76, 96, 255 });
         for (int i = 1; i <= 3; i++) {
@@ -214,6 +253,7 @@ static void DrawVirus(float x, float y, float s) {
 // ---------------------------------------------------------------- 地圖面板
 void DrawMapPanel(const App& a, Rectangle r) {
     EnsureTexturesLoaded();
+    int theme = ThemeForApp(a);
     float s = fminf(r.width / MAP_W, r.height / MAP_H);
     float ox = r.x + (r.width - s * MAP_W) / 2, oy = r.y + (r.height - s * MAP_H) / 2;
     for (int y = 0; y < MAP_H; y++)
@@ -221,7 +261,7 @@ void DrawMapPanel(const App& a, Rectangle r) {
             int i = y * MAP_W + x;
             float px = ox + x * s, py = oy + y * s;
             if (!g_state.seen[i]) { DrawRectangleRec({ px, py, s, s }, { 6, 8, 12, 255 }); continue; }
-            DrawTile(g_state.map[i], px, py, s);
+            DrawTile(g_state.map[i], theme, x, y, px, py, s);
         }
     for (int e = 0; e < g_level.nenemies; e++) {
         const Enemy& en = g_state.enemies[e];
