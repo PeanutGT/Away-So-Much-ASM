@@ -7,6 +7,7 @@
 #include "ui.h"
 #include <cstdio>
 #include <cmath>
+#include <algorithm>
 
 using namespace ui;
 
@@ -250,15 +251,152 @@ static void DrawVirus(float x, float y, float s) {
     DrawCircleV(c, s * 0.18f, { 120, 20, 30, 255 });
 }
 
+// ---------------------------------------------------------------- 地圖面板的鏡頭
+//  zoom = 1 時剛好放下整張地圖；格子大小一律取整數像素（像素圖才不會糊、格子之間才不會有細縫）。
+//  地圖比面板小的那一軸固定置中；比面板大的那一軸，鏡頭不會露出地圖外面。
+struct PanelView { float s, ox, oy; int mw, mh; };
+
+static float PanelFit(Rectangle r, int mw, int mh) { return std::fmin(r.width / mw, r.height / mh); }
+static float PanelMaxZoom(float fit) { return std::fmax(1.0f, 96.0f / fit); }        // 最大放到一格 96 px
+
+static float PanelCellSize(const MapCamera& c, float fit) {
+    if (c.zoom <= 1.0001f) return std::fmax(1.0f, std::floor(fit));
+    return std::fmax(std::floor(fit), std::round(fit * c.zoom));
+}
+
+static void PanelClamp(MapCamera& c, Rectangle r, int mw, int mh, float s) {
+    float halfW = r.width / 2 / s, halfH = r.height / 2 / s;
+    c.camX = mw <= 2 * halfW ? mw / 2.0f : std::fmin(std::fmax(c.camX, halfW), mw - halfW);
+    c.camY = mh <= 2 * halfH ? mh / 2.0f : std::fmin(std::fmax(c.camY, halfH), mh - halfH);
+}
+
+static PanelView PanelViewOf(const MapCamera& c, Rectangle r) {
+    PanelView v;
+    v.mw = g_level.mapW > 0 ? g_level.mapW : 1;
+    v.mh = g_level.mapH > 0 ? g_level.mapH : 1;
+    v.s = PanelCellSize(c, PanelFit(r, v.mw, v.mh));
+    v.ox = std::round(r.x + r.width / 2 - c.camX * v.s);
+    v.oy = std::round(r.y + r.height / 2 - c.camY * v.s);
+    return v;
+}
+
+static Rectangle FitButtonRect(Rectangle r) { return { r.x + r.width - 62, r.y + 8, 54, 28 }; }
+
+void ResetMapCamera(App& a) {
+    MapCamera& c = a.mapCam;
+    c.zoom = 1;
+    c.follow = true;
+    c.chasing = false;
+    c.centered = false;                 // 下一次畫的時候置中（關卡大小那時才確定）
+    c.dragButton = -1;
+    c.dragging = false;
+}
+
+void ZoomMapOnRobot(App& a, float zoom) {
+    MapCamera& c = a.mapCam;
+    float fit = PanelFit(RECT_MAP, g_level.mapW, g_level.mapH);
+    c.zoom = std::fmin(std::fmax(zoom, 1.0f), PanelMaxZoom(fit));
+    c.camX = g_state.rx + 0.5f;
+    c.camY = g_state.ry + 0.5f;
+    c.centered = true;
+    c.follow = false;
+    PanelClamp(c, RECT_MAP, g_level.mapW, g_level.mapH, PanelCellSize(c, fit));
+}
+
+void UpdateMapCamera(App& a, Rectangle r) {
+    MapCamera& c = a.mapCam;
+    if (g_level.mapW == 0 || g_level.mapH == 0) return;
+    PanelView v = PanelViewOf(c, r);
+    float fit = PanelFit(r, v.mw, v.mh);
+    Vector2 mp = GetMousePosition();
+    bool over = CheckCollisionPointRec(mp, r);
+    bool onFit = c.zoom > 1.0001f && CheckCollisionPointRec(mp, FitButtonRect(r));
+
+    // 滾輪：以游標為中心縮放（縮放前後游標下面是同一格）
+    float wheel = over ? GetMouseWheelMove() : 0;
+    if (wheel != 0) {
+        float tx = (mp.x - v.ox) / v.s, ty = (mp.y - v.oy) / v.s;
+        c.zoom = std::fmin(std::fmax(c.zoom * std::pow(1.15f, wheel), 1.0f), PanelMaxZoom(fit));
+        float s2 = PanelCellSize(c, fit);
+        c.camX = tx - (mp.x - (r.x + r.width / 2)) / s2;
+        c.camY = ty - (mp.y - (r.y + r.height / 2)) / s2;
+        c.chasing = false;
+        PanelClamp(c, r, v.mw, v.mh, s2);
+        v = PanelViewOf(c, r);
+    }
+
+    // 拖曳：左鍵、中鍵、右鍵都可以（左鍵要移動超過 4 px 才算拖曳，不然是點一下）
+    static const int buttons[3] = { MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT };
+    if (c.dragButton < 0 && over && !onFit) {
+        for (int b : buttons)
+            if (IsMouseButtonPressed(b)) {
+                c.dragButton = b;
+                c.dragging = b != MOUSE_BUTTON_LEFT;
+                c.pressPos = c.lastPos = mp;
+                break;
+            }
+    }
+    if (c.dragButton >= 0) {
+        if (IsMouseButtonDown(c.dragButton)) {
+            if (!c.dragging && (std::fabs(mp.x - c.pressPos.x) > 4 || std::fabs(mp.y - c.pressPos.y) > 4)) c.dragging = true;
+            if (c.dragging) {
+                c.camX -= (mp.x - c.lastPos.x) / v.s;
+                c.camY -= (mp.y - c.lastPos.y) / v.s;
+                c.follow = false;
+                c.chasing = false;
+                PanelClamp(c, r, v.mw, v.mh, v.s);
+            }
+            c.lastPos = mp;
+        } else {
+            if (c.dragButton == MOUSE_BUTTON_LEFT && !c.dragging) {     // 點一下：兩下夠快就是雙擊
+                if (GetTime() - c.lastClick < 0.35) { ResetMapCamera(a); c.lastClick = -10; }
+                else c.lastClick = GetTime();
+            }
+            c.dragButton = -1;
+            c.dragging = false;
+        }
+    }
+
+    // FIT 按鈕（放大時才有）
+    if (onFit && c.dragButton < 0 && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) ResetMapCamera(a);
+}
+
+// 每一幀：第一次畫時置中、跟著機器人、限制在地圖範圍內
+static void SyncMapCamera(App& a, Rectangle r) {
+    MapCamera& c = a.mapCam;
+    int mw = g_level.mapW, mh = g_level.mapH;
+    float s = PanelCellSize(c, PanelFit(r, mw, mh));
+    if (!c.centered) { c.camX = mw / 2.0f; c.camY = mh / 2.0f; c.centered = true; }
+    if (c.follow && c.zoom > 1.0001f) {
+        float halfW = r.width / 2 / s, halfH = r.height / 2 / s;
+        float bx = g_state.rx + 0.5f, by = g_state.ry + 0.5f;
+        if (std::fabs(bx - c.camX) > halfW * 0.7f || std::fabs(by - c.camY) > halfH * 0.7f) c.chasing = true;
+        if (c.chasing) {
+            float k = std::fmin(1.0f, GetFrameTime() * 6);
+            c.camX += (bx - c.camX) * k;
+            c.camY += (by - c.camY) * k;
+            if (std::fabs(bx - c.camX) < 0.25f && std::fabs(by - c.camY) < 0.25f) c.chasing = false;
+        }
+    }
+    PanelClamp(c, r, mw, mh, s);
+}
+
 // ---------------------------------------------------------------- 地圖面板
-void DrawMapPanel(const App& a, Rectangle r) {
+void DrawMapPanel(App& a, Rectangle r) {
     EnsureTexturesLoaded();
     int theme = ThemeForApp(a);
-    const int mw = g_level.mapW, mh = g_level.mapH;
-    float s = fminf(r.width / mw, r.height / mh);
-    float ox = r.x + (r.width - s * mw) / 2, oy = r.y + (r.height - s * mh) / 2;
-    for (int y = 0; y < mh; y++)
-        for (int x = 0; x < mw; x++) {
+    if (g_level.mapW == 0 || g_level.mapH == 0) { DrawRectangleLinesEx(r, 2, BORDER); return; }
+    SyncMapCamera(a, r);
+    PanelView v = PanelViewOf(a.mapCam, r);
+    const int mw = v.mw, mh = v.mh;
+    const float s = v.s, ox = v.ox, oy = v.oy;
+
+    BeginScissorMode((int)r.x, (int)r.y, (int)r.width, (int)r.height);
+    // 只畫看得到的格子
+    int x0 = std::max(0, (int)std::floor((r.x - ox) / s)), x1 = std::min(mw, (int)std::ceil((r.x + r.width - ox) / s));
+    int y0 = std::max(0, (int)std::floor((r.y - oy) / s)), y1 = std::min(mh, (int)std::ceil((r.y + r.height - oy) / s));
+    for (int y = y0; y < y1; y++)
+        for (int x = x0; x < x1; x++) {
             int i = y * MAP_STRIDE + x;
             float px = ox + x * s, py = oy + y * s;
             if (!g_state.seen[i]) { DrawRectangleRec({ px, py, s, s }, { 6, 8, 12, 255 }); continue; }
@@ -272,8 +410,10 @@ void DrawMapPanel(const App& a, Rectangle r) {
 
     // 滑鼠移到格子上：顯示格子名稱和代碼（對應 call Scan 的回傳值）
     Vector2 mp = GetMousePosition();
-    int hx = (int)((mp.x - ox) / s), hy = (int)((mp.y - oy) / s);
-    if (mp.x >= ox && mp.y >= oy && hx < mw && hy < mh && g_state.seen[hy * MAP_STRIDE + hx]) {
+    int hx = (int)std::floor((mp.x - ox) / s), hy = (int)std::floor((mp.y - oy) / s);
+    bool hoverMap = CheckCollisionPointRec(mp, r) && !a.mapCam.dragging &&
+                    !(a.mapCam.zoom > 1.0001f && CheckCollisionPointRec(mp, FitButtonRect(r)));
+    if (hoverMap && hx >= 0 && hy >= 0 && hx < mw && hy < mh && g_state.seen[hy * MAP_STRIDE + hx]) {
         int t = g_state.map[hy * MAP_STRIDE + hx] & TILE_TYPE_MASK;
         char tip[64];
         std::snprintf(tip, sizeof tip, "(%d,%d) %s = %d", hx, hy, TileName(t), t);
@@ -281,6 +421,18 @@ void DrawMapPanel(const App& a, Rectangle r) {
         int w = MeasureText(tip, FONT) + 12;
         DrawRectangle((int)r.x + 4, (int)(r.y + r.height) - 30, w, 26, Fade(BLACK, 0.75f));
         DrawText(tip, (int)r.x + 10, (int)(r.y + r.height) - 27, FONT, C_YELLOW);
+    }
+    EndScissorMode();
+
+    // 放大時：右上角顯示倍率和 FIT 按鈕（雙擊地圖也可以回到整張地圖）
+    if (a.mapCam.zoom > 1.0001f) {
+        Rectangle fb = FitButtonRect(r);
+        char z[16];
+        std::snprintf(z, sizeof z, "x%.1f", s / std::floor(PanelFit(r, mw, mh)));
+        int zw = MeasureText(z, FONT);
+        DrawRectangle((int)fb.x - zw - 18, (int)fb.y, zw + 12, (int)fb.height, Fade(BLACK, 0.6f));
+        DrawText(z, (int)fb.x - zw - 12, (int)fb.y + 5, FONT, TEXT);
+        Button(fb, "FIT");
     }
     if (g_state.status == ST_FAULT) DrawRectangleLinesEx(r, 4, C_RED);
     else if (g_state.status == ST_WON) DrawRectangleLinesEx(r, 4, C_GREEN);
