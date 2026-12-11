@@ -86,6 +86,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\AwaySoMuch.exe --shot shot.png series:dev # dev 的系列標題過場（停在標題打完的樣子）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png ending:dev # dev 的破關台詞（不管有沒有破完）；opening = 開場台詞
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M1:end --type "call Forward\ncall Forward"
+.\bin\Debug\AwaySoMuch.exe --shot shot.png M3:15 --size 1600x1000   # 用別的視窗大小截圖（測縮放）
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
 ```
 截圖模式不會寫入存檔。舊的數字編號（`6` = `dev/adder`）也還能用。
@@ -114,6 +115,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | Intro 按鈕 | 再打開關卡簡報（進關卡時會自動打開：任務說明 + 這關新開放的指令和範例；↑↓ 換指令、Enter 開始） |
 | F6 | 重新讀程式檔（放棄還沒存的修改；可以 Ctrl+Z 回來） |
 | F8 | 載入參考解答 `solutions/<系列>/<名稱>.asm`（demo 用） |
+| Alt+Enter | 全螢幕 / 回到視窗。視窗也可以拖邊框改大小，畫面會等比例縮放（多的地方補黑邊） |
 | F11 | 在主控台印出 CPU 狀態（組語的 `Core_DumpState`，用 Irvine32 輸出） |
 | F12 | 選關畫面：解鎖全部關卡（開發用） |
 | 點程式區最左邊 | 設 / 取消中斷點 |

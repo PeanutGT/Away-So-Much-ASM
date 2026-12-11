@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <algorithm>
+#include <cmath>
 
 static const int   SPEEDS[4] = { 4, 8, 16, 32 };      // 每秒幾步
 static const size_t HISTORY_MAX = 20000;
@@ -643,6 +644,46 @@ static void SaveShot(const ShotMode& s) {
     UnloadImage(img);
 }
 
+// ---------------------------------------------------------------- 視窗縮放
+//  遊戲一律畫在 SCREEN_W x SCREEN_H 的畫布上。視窗剛好是這個大小就直接畫（跟以前一模一樣）；
+//  視窗被拉大拉小或全螢幕時，先畫到 RenderTexture，再等比例縮放到視窗中間（多出來的補黑邊）。
+//  滑鼠用 SetMouseOffset / SetMouseScale 換算回畫布座標，所以各畫面的按鈕、拖曳都不用改。
+struct WindowScaler {
+    RenderTexture2D canvas{};
+    int filter = -1;
+    bool scaled = false;
+    float scale = 1, ox = 0, oy = 0;
+
+    // 每一幀開頭（處理輸入之前）呼叫
+    void Update() {
+        int ww = GetScreenWidth(), wh = GetScreenHeight();
+        scaled = ww != SCREEN_W || wh != SCREEN_H;
+        if (!scaled) { scale = 1; ox = oy = 0; SetMouseOffset(0, 0); SetMouseScale(1, 1); return; }
+        scale = std::min(ww / (float)SCREEN_W, wh / (float)SCREEN_H);
+        ox = std::floor((ww - SCREEN_W * scale) / 2);
+        oy = std::floor((wh - SCREEN_H * scale) / 2);
+        SetMouseOffset(-(int)ox, -(int)oy);
+        SetMouseScale(1 / scale, 1 / scale);
+        if (canvas.id == 0) canvas = LoadRenderTexture(SCREEN_W, SCREEN_H);
+        // 整數倍放大用最近鄰（像素圖不糊）；其他倍率用雙線性（不會一格粗一格細）
+        int want = std::fabs(scale - std::round(scale)) < 0.001f ? TEXTURE_FILTER_POINT : TEXTURE_FILTER_BILINEAR;
+        if (want != filter) { SetTextureFilter(canvas.texture, want); filter = want; }
+    }
+    void Begin() {
+        if (scaled) BeginTextureMode(canvas);
+        else BeginDrawing();
+    }
+    // 畫完畫布：縮放時把畫布貼到視窗上。之後還要 EndDrawing()（中間可以截圖）
+    void Present() {
+        if (!scaled) return;
+        EndTextureMode();
+        BeginDrawing();
+        ClearBackground(BLACK);
+        Rectangle src = { 0, 0, (float)SCREEN_W, -(float)SCREEN_H };    // RenderTexture 上下顛倒
+        DrawTexturePro(canvas.texture, src, { ox, oy, SCREEN_W * scale, SCREEN_H * scale }, { 0, 0 }, 0, WHITE);
+    }
+};
+
 // ============================================================================
 //  main
 // ============================================================================
@@ -671,13 +712,27 @@ int main(int argc, char** argv) {
     if (a.fatal.empty()) LoadProgress(PROGRESS_PATH, a.set, a.progress, &a.progressNote, !shot.on);   // 截圖模式不寫檔
 
     SetTraceLogLevel(LOG_WARNING);          // 主控台只留警告，F11 的 CPU 狀態才看得清楚
-    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
-    InitWindow(SCREEN_W, SCREEN_H, "AwaySoMuch");
+    // 截圖模式加 --size 1600x1000：用這個視窗大小截圖（測縮放用），例如
+    //    AwaySoMuch.exe --shot out.png M3:15 --size 1600x1000
+    int winW = SCREEN_W, winH = SCREEN_H;
+    for (int k = 4; shot.on && k + 1 < argc; k++)
+        if (std::string(argv[k]) == "--size" && std::sscanf(argv[k + 1], "%dx%d", &winW, &winH) != 2) winW = SCREEN_W, winH = SCREEN_H;
+    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
+    InitWindow(winW, winH, "AwaySoMuch");
+    SetWindowMinSize(SCREEN_W / 2, SCREEN_H / 2);
+    WindowScaler view;
     SetExitKey(KEY_NULL);                   // Esc 用來回上一頁，關視窗用右上角
     SetTargetFPS(60);
     if (shot.on && a.fatal.empty()) SetupShot(a, shot);
 
     while (!WindowShouldClose()) {
+        // Alt+Enter：全螢幕（無邊框視窗）/ 回到視窗。這一幀不處理其他輸入，Enter 才不會漏到畫面裡
+        if (!shot.on && (IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT)) && IsKeyPressed(KEY_ENTER)) {
+            ToggleBorderlessWindowed();
+            BeginDrawing(); ClearBackground(BLACK); EndDrawing();
+            continue;
+        }
+        view.Update();
         bool cutFrame = a.cut.open;         // 這一幀開頭過場還開著：整幀都交給過場（跳過的那個按鍵不會漏到底下）
         if (shot.on) {
             // 截圖模式不處理輸入
@@ -694,7 +749,7 @@ int main(int argc, char** argv) {
         else if (a.screen == Screen::Level && IsKeyPressed(KEY_ESCAPE)) a.showResult = false;
 
         ApplyTheme(a);
-        BeginDrawing();
+        view.Begin();
         ClearBackground(ui::BG);
         if (cutFrame) DrawCutscene(a);
         else switch (a.screen) {
@@ -703,6 +758,7 @@ int main(int argc, char** argv) {
         case Screen::Level:       DrawLevel(a); break;
         case Screen::Ending:      DrawEnding(a); break;
         }
+        view.Present();
         if (shot.on && ++shot.frame == 3) { SaveShot(shot); EndDrawing(); break; }
         EndDrawing();
     }
