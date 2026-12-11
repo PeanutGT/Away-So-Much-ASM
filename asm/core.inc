@@ -12,9 +12,10 @@
 INCLUDE Irvine32.inc
 
 ; ---------------------------------------------------------------- 尺寸
-MAP_W         EQU 16                ; 地圖寬（格）
-MAP_H         EQU 10                ; 地圖高（格）
-MAP_CELLS     EQU MAP_W*MAP_H       ; 160；地圖是一維陣列，位址 = y*MAP_W + x
+MAP_MAX_W     EQU 32                ; 地圖最大寬（格）；每關實際的寬高在 g_level.mapW / mapH
+MAP_MAX_H     EQU 20                ; 地圖最大高（格）
+MAP_STRIDE    EQU MAP_MAX_W         ; 一列幾格：位址 = y*MAP_STRIDE + x（不管這關實際多寬）
+MAP_CELLS     EQU MAP_MAX_W*MAP_MAX_H   ; 640；實際大小以外的格子都是牆
 MEM_SIZE      EQU 1024              ; 虛擬記憶體 0000h–03FFh：.data 從 0 開始放，堆疊從 0400h 往下長
 STACK_RESERVE EQU 64                ; .data 最多只能用到 MEM_SIZE - STACK_RESERVE
 MAX_INSTR     EQU 256               ; 程式最多幾塊積木（含標籤）
@@ -276,7 +277,7 @@ Enemy STRUCT                        ; 4 bytes
     ealive  BYTE ?
 Enemy ENDS
 
-LevelDef STRUCT                     ; 340 bytes，關卡的初始資料（C++ 讀關卡檔後填進 g_level）
+LevelDef STRUCT                     ; 822 bytes，關卡的初始資料（C++ 讀關卡檔後填進 g_level）
     startX     BYTE ?               ;   0
     startY     BYTE ?               ;   1
     startDir   BYTE ?               ;   2
@@ -291,13 +292,15 @@ LevelDef STRUCT                     ; 340 bytes，關卡的初始資料（C++ �
     starClocks WORD ?               ;  14  時脈數 ≤ 這個值拿一顆星
     lockValue  WORD ?               ;  16  call ReadLock 讀到的鎖值
     unlockKey  WORD ?               ;  18  正確密碼（關卡設計者先算好寫在關卡檔）
-    lmap       BYTE MAP_CELLS DUP(?)            ;  20
-    lenemies   Enemy MAX_ENEMIES DUP(<>)        ; 180
-    inputs     WORD MAX_IO DUP(?)               ; 212
-    outputs    WORD MAX_IO DUP(?)               ; 276
+    mapW       BYTE ?               ;  20  這關地圖實際的寬（1–MAP_MAX_W）
+    mapH       BYTE ?               ;  21  這關地圖實際的高（1–MAP_MAX_H）
+    lmap       BYTE MAP_CELLS DUP(?)            ;  22
+    lenemies   Enemy MAX_ENEMIES DUP(<>)        ; 662
+    inputs     WORD MAX_IO DUP(?)               ; 694
+    outputs    WORD MAX_IO DUP(?)               ; 758
 LevelDef ENDS
 
-GameState STRUCT                    ; 1424 bytes；所有「執行中會變」的狀態都在這裡
+GameState STRUCT                    ; 2384 bytes；所有「執行中會變」的狀態都在這裡
     ; ---- CPU ----                 ;           Step Back 就是把整個 GameState 存起來再蓋回去
     regs       WORD 8 DUP(?)        ;   0  AX CX DX BX SP BP SI DI
     vip        WORD ?               ;  16  下一塊要執行的積木
@@ -324,9 +327,9 @@ GameState STRUCT                    ; 1424 bytes；所有「執行中會變」�
     prx        BYTE ?               ;  46  這個時脈開始時機器人的位置（判定和病毒交錯用）
     pry        BYTE ?               ;  47
     map        BYTE MAP_CELLS DUP(?)            ;  48  目前的地圖（門開關、寶石被撿走都改這裡）
-    seen       BYTE MAP_CELLS DUP(?)            ; 208  隱藏地圖：1 = 已經看過
-    enemies    Enemy MAX_ENEMIES DUP(<>)        ; 368
-    mem        BYTE MEM_SIZE DUP(?)             ; 400  虛擬記憶體
+    seen       BYTE MAP_CELLS DUP(?)            ; 688  隱藏地圖：1 = 已經看過
+    enemies    Enemy MAX_ENEMIES DUP(<>)        ; 1328
+    mem        BYTE MEM_SIZE DUP(?)             ; 1360  虛擬記憶體
 GameState ENDS
 
 ; =============================================================================

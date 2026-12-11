@@ -15,8 +15,10 @@ bool CheckCoreLayout(char* msg, size_t msgSize) {
         { "BI_COUNT",            (uint32_t)BI_COUNT },
         { "GameState.mem",       (uint32_t)offsetof(GameState, mem) },
         { "LevelDef.inputs",     (uint32_t)offsetof(LevelDef, inputs) },
+        { "MAP_STRIDE",          (uint32_t)MAP_STRIDE },
+        { "LevelDef.lmap",       (uint32_t)offsetof(LevelDef, lmap) },
     };
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < (int)(sizeof(expect) / sizeof(expect[0])); i++) {
         if (g_layout[i] != expect[i].cpp) {
             std::snprintf(msg, msgSize,
                 "core.inc and shared.h are out of sync: %s is %u in asm but %u in C++",

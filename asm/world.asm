@@ -18,14 +18,17 @@ wDirDY SDWORD -1, 0, 1,  0
 
 .code
 ;-----------------------------------------------------------------------------
-; World_CellIndex：EAX = x、EDX = y → EAX = y*MAP_W + x；在地圖外回傳 -1
+; World_CellIndex：EAX = x、EDX = y → EAX = y*MAP_STRIDE + x；在地圖外回傳 -1
+;   「地圖外」看這關實際的大小 g_level.mapW / mapH，不是陣列的容量
 ;-----------------------------------------------------------------------------
-World_CellIndex PROC USES edx
-    cmp   eax, MAP_W
+World_CellIndex PROC USES ecx edx
+    movzx ecx, g_level.mapW
+    cmp   eax, ecx
     jae   outside                   ; 無號比較：負數也會被擋掉
-    cmp   edx, MAP_H
+    movzx ecx, g_level.mapH
+    cmp   edx, ecx
     jae   outside
-    imul  edx, edx, MAP_W
+    imul  edx, edx, MAP_STRIDE
     add   eax, edx
     ret
 outside:
@@ -157,10 +160,10 @@ next:
     inc   ecx
     jmp   findPair
 found:
-    ; 位址 → 座標：x = 位址 MOD MAP_W，y = 位址 / MAP_W
+    ; 位址 → 座標：x = 位址 MOD MAP_STRIDE，y = 位址 / MAP_STRIDE
     mov   eax, ecx
     xor   edx, edx
-    mov   ecx, MAP_W
+    mov   ecx, MAP_STRIDE
     div   ecx                       ; EAX = y，EDX = x
     mov   g_state.rx, dl
     mov   g_state.ry, al
@@ -207,9 +210,11 @@ World_Switch ENDP
 ;   x、y 在地圖外（負數或太大）也沒關係：不會有病毒在那裡
 ;-----------------------------------------------------------------------------
 World_EnemyAt PROC USES ecx esi
-    cmp   eax, MAP_W
+    movzx ecx, g_level.mapW
+    cmp   eax, ecx
     jae   none
-    cmp   edx, MAP_H
+    movzx ecx, g_level.mapH
+    cmp   edx, ecx
     jae   none
     movzx ecx, g_level.nenemies
     xor   esi, esi

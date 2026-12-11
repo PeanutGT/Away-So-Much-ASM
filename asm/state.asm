@@ -24,7 +24,7 @@ g_dataEnd    WORD 0
 PUBLIC g_layout
 g_layout     DWORD SIZEOF GameState, SIZEOF LevelDef, SIZEOF Insn, SIZEOF VarDecl
              DWORD OP_COUNT, MAP_CELLS, MEM_SIZE, BI_COUNT
-             DWORD GameState.mem, LevelDef.inputs
+             DWORD GameState.mem, LevelDef.inputs, MAP_STRIDE, LevelDef.lmap
 
 .code
 ;-----------------------------------------------------------------------------

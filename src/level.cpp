@@ -7,6 +7,7 @@
 #include <cstring>
 #include <cstdlib>
 #include <cctype>
+#include <algorithm>
 
 static int ParseDir(const std::string& s) {
     std::string l = Lower(s);
@@ -72,6 +73,17 @@ bool IsAllowedIn(const LevelInfo& lv, const std::string& name) {
     int bi = LookupBuiltin(l);
     if (bi >= 0) return lv.allowedBuiltins.count(bi) > 0;
     return false;
+}
+
+// 地圖區塊在這一行結束嗎：空行，或下一個 key: 行（地圖字元裡沒有冒號）
+static bool IsBlockEnd(const std::string& line) {
+    std::string t = Trim(line);
+    if (t.empty()) return true;
+    size_t k = 0;
+    while (k < t.size() && std::isalpha((unsigned char)t[k])) k++;
+    if (k == 0) return false;
+    while (k < t.size() && (t[k] == ' ' || t[k] == '\t')) k++;
+    return k < t.size() && t[k] == ':';
 }
 
 bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
@@ -182,19 +194,45 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             }
         }
         else if (key == "map" || key == "params") {
+            // 地圖區塊：一直讀到空行、下一個 key: 行或檔案結尾。
+            // 地圖列常常是 # 開頭，所以這裡面不能把 # 開頭的行當註解。
             bool isMap = key == "map";
-            for (int y = 0; y < MAP_H; y++) {
-                size_t li = i + 1 + y;
-                if (li >= lines.size()) { err = key + ": needs " + std::to_string(MAP_H) + " rows"; return false; }
-                const std::string& row = lines[li];
-                for (int x = 0; x < MAP_W; x++) {
-                    char c = x < (int)row.size() ? row[x] : '#';
-                    int cell = y * MAP_W + x;
+            if (!isMap && !haveMap) { err = "params: must come after map:" + std::string(where); return false; }
+            std::vector<std::string> rows;
+            size_t li = i + 1;
+            while (li < lines.size() && !IsBlockEnd(lines[li])) rows.push_back(lines[li++]);
+            int h = (int)rows.size(), w = 0;
+            for (auto& r : rows) w = std::max(w, (int)r.size());
+            if (h == 0) { err = key + ": needs at least one row" + std::string(where); return false; }
+            for (int y = 0; y < h; y++)
+                if ((int)rows[y].size() > MAP_MAX_W) {
+                    err = key + ": row is " + std::to_string(rows[y].size()) + " wide, max " + std::to_string(MAP_MAX_W) +
+                          " (line " + std::to_string(i + 2 + y) + ")";
+                    return false;
+                }
+            if (h > MAP_MAX_H) {
+                err = key + ": " + std::to_string(h) + " rows, max " + std::to_string(MAP_MAX_H) +
+                      " (line " + std::to_string(i + 2 + MAP_MAX_H) + ")";
+                return false;
+            }
+            if (isMap) {
+                d.mapW = (uint8_t)w; d.mapH = (uint8_t)h;
+                std::memset(d.lmap, T_WALL, sizeof d.lmap);     // 實際大小以外、比較短的行後面都是牆
+            } else if (w > d.mapW || h > d.mapH) {
+                err = "params: is " + std::to_string(w) + "x" + std::to_string(h) + ", bigger than map: " +
+                      std::to_string(d.mapW) + "x" + std::to_string(d.mapH) + std::string(where);
+                return false;
+            }
+            for (int y = 0; y < h; y++) {
+                const std::string& row = rows[y];
+                for (int x = 0; x < (int)row.size(); x++) {
+                    char c = row[x];
+                    int cell = y * MAP_STRIDE + x;
                     if (isMap) {
                         int tile = TileFromChar(c);
                         if (tile < 0) {
                             err = std::string("Unknown map char '") + c + "' at row " + std::to_string(y) +
-                                  " col " + std::to_string(x);
+                                  " col " + std::to_string(x) + " (line " + std::to_string(i + 2 + y) + ")";
                             return false;
                         }
                         d.lmap[cell] = (uint8_t)tile;
@@ -211,7 +249,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 }
             }
             if (isMap) haveMap = true;
-            i += MAP_H;
+            i = li - 1;
         }
         else { err = "Unknown key '" + key + "'" + where; return false; }
     }

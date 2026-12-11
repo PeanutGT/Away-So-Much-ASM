@@ -68,6 +68,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\CoreTest.exe M3 solutions\main\follow-wall.asm -v # 跑一個程式（關卡寫 id 或編號：main/follow-wall、M3），-v 每一步印 CPU 狀態
 .\bin\Debug\CoreTest.exe --progress                          # 印出 saves/progress.txt 的紀錄（舊格式會先轉換）
 .\bin\Debug\CoreTest.exe tests\cpu_test.txt tests\cpu_test.asm   # CPU 語意測試
+.\bin\Debug\CoreTest.exe tests\big_map.txt tests\big_map.asm     # 大地圖（24 × 14）測試
 .\bin\Debug\CoreTest.exe --check                            # 每關 new: 的指令都有說明，範例組譯得過、只用那關開放的指令；
                                                             # 每個關卡檔都在 series.txt、每關都有參考解答
 ```
@@ -197,7 +198,7 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
   真正的檢查（大小對不對、定址合不合法、標籤存不存在）在組語的 `Core_Assemble`。
 - **一塊積木 = 一個時脈**。標籤、`PROC`、`ENDP` 不算時脈。執行到最後一塊之後就當作 `exit`。
 - **虛擬記憶體 1024 bytes**：`.data` 從位址 0 開始放，堆疊從 0400h 往下長。
-- **地圖 16 × 10**（設計文件原本是 12 × 9，第 2 關需要 15 格長的走廊所以加大）。
+- **地圖每關自己的大小，最大 32 × 20**（一開始固定 16 × 10；關卡檔畫幾行、每行幾個字就多大）。
   每格一個 byte：低 4 位元是種類（跟設計文件的代碼表一樣），高 4 位元是參數（輸送帶方向、門的顏色、傳送門配對）。
   病毒是實體（`g_state.enemies`），不是格子；只有 `call Scan` 看到病毒時回傳 15。
 
@@ -275,7 +276,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 
 | # | 決定 | 原因 | 想改的話 |
 |---|---|---|---|
-| 1 | 地圖 **16 × 10**（文件是 12 × 9） | 第 2 關要 15 格長的走廊，12 格放不下 | `core.inc` / `shared.h` 的 `MAP_W` `MAP_H`、`game.h` 的版面、所有關卡檔 |
+| 1 | 地圖 **每關自己的大小，最大 32 × 20**（一開始固定 16 × 10）。陣列照最大容量開，位址 = `y * MAP_STRIDE + x`，實際寬高在 `g_level.mapW / mapH` | 關卡改寫計畫要讓每關有自己的畫布；容量固定就不用動態配置，組語改動最小 | `core.inc` / `shared.h` 的 `MAP_MAX_W` `MAP_MAX_H` |
 | 2 | 每格 **1 byte**：低 4 位元是種類，高 4 位元是參數 | 整張地圖就是一個 160 byte 的陣列；`and al, 0Fh` 就拿到種類；`call Scan` 直接回傳種類，跟文件的代碼表一致 | — |
 | 3 | 病毒是 **實體**（最多 8 隻），不是格子 | 病毒會移動，放在格子裡會把底下的格子蓋掉；`call Scan` 看到病毒回傳 15 | `world.asm` |
 | 4 | **旗標用真的 CPU 算**（`LOAD_VFLAGS` → 真的指令 → `SAVE_VFLAGS`） | CF / OF / SF / ZF 保證跟真的 x86 一樣，程式也短；報告可以講 | — |
@@ -283,7 +284,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 | 6 | **一塊積木 = 1 時脈**；標籤、`PROC`、`ENDP` 是 0；跑完最後一塊 = `exit` | 跟文件的「時脈」規則一致，又不用玩家一定要寫 `exit` | `cpu.asm` |
 | 7 | 虛擬記憶體 **1024 bytes**：`.data` 從 0 開始、堆疊從 0400h 往下、`.data` 最多用到 960 | 記憶體視窗翻幾頁就看完；`.data` 太大或堆疊撞到 `.data` 都會變成 Stack Fault，教學效果好 | `core.inc` 的 `MEM_SIZE` `STACK_RESERVE` |
 | 8 | **積木 = 一行 MASM 原始碼**；C++ 切字，組語 `Core_Assemble` 檢查和配置 | 存檔就是 `.asm`，可以直接拿去跟真的 MASM 對照；積木編輯器不用懂 opcode 編碼 | — |
-| 9 | Step Back 存 **整份 GameState**（每步 1424 bytes，最多 2 萬步 ≈ 28 MB） | 最簡單、不可能還原錯 | `main.cpp` 的 `HISTORY_MAX` |
+| 9 | Step Back 存 **整份 GameState**（每步 2384 bytes，最多 2 萬步 ≈ 48 MB） | 最簡單、不可能還原錯 | `main.cpp` 的 `HISTORY_MAX` |
 | 10 | 機器人程序在組語裡叫 **`Bot_Xxx`** | Irvine32 已經有 `ReadInt` / `WriteInt`，同名會衝突；玩家看到的還是 `call ReadInt` | — |
 | 11 | **星等門檻 = 參考解答的積木數和時脈數** | 有依據，而且 `CoreTest --all` 會自動檢查解答拿不拿得到三星 | 各關 `stars:` |
 | 12 | 第 2 關 `maxblocks: 6` | 不限制的話玩家寫 15 個 `call Forward` 也能過，學不到 LOOP | `levels/main/long-bus.txt` |
