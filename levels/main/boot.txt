@@ -1,0 +1,23 @@
+# AwaySoMuch main/boot
+title: Boot
+text: Centuries passed in silicon time. Follow the old backup bus to the CPU socket (E).
+goal: exit
+dir: right
+stars: 12 12          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+new: Forward TurnLeft TurnRight exit
+hint: call Forward moves one tile the way the robot is facing. TurnLeft and TurnRight turn on the spot and do not move.
+hint: Trace the bus with your finger: how many tiles to the right, and which way does it bend?
+hint: Turns are relative to the way the robot faces now. Mouse over a tile to see its coordinates.
+hint: Count the tiles: 4 right, turn right, 2 down, turn left, 3 right. End the program with exit.
+map:
+################
+################
+################
+###@....########
+#######.########
+#######...E#####
+################
+################
+################
+################

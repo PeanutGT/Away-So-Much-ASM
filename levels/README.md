@@ -1,6 +1,19 @@
 # 關卡檔格式
 
-每關一個 `levelNN.txt`（UTF-8），`level00.txt` 是教學關（選關畫面顯示 T，可以跳過），正式關卡是 `level01`–`level15`，一行一個 `key: value`。`#` 開頭的行是註解，行尾的 ` # 說明` 也會被忽略（`text` / `hint` 除外）。
+關卡分成幾個**系列**，清單在 [`series.txt`](#系列清單-seriestxt)。每關一個檔案 `levels/<系列>/<名稱>.txt`（UTF-8），
+關卡 id 就是 `<系列>/<名稱>`，例如 `dev/adder`；畫面上的編號（`M0`、`D2`…）由程式照清單順序產生。
+參考解答放 `solutions/<系列>/<名稱>.asm`，玩家的程式存在 `saves/<系列>/<名稱>.asm`。
+
+```
+levels/
+  series.txt          系列和關卡順序（程式只看這個檔決定有哪些關卡）
+  reference.txt       指令說明（關卡簡報、技能樹、補全清單用）
+  skilltree.txt       技能樹的排法
+  main/  tutorial.txt boot.txt long-bus.txt follow-wall.txt io-port.txt
+  user/  dev/  earth/
+```
+
+關卡檔一行一個 `key: value`。`#` 開頭的行是註解，行尾的 ` # 說明` 也會被忽略（`text` / `hint` 除外）。
 讀檔程式在 `src/level.cpp` 的 `LoadLevelFile`，格式寫錯時遊戲啟動會在標題畫面顯示哪一行有問題。
 
 ```
@@ -28,12 +41,12 @@ map:
 | `title` | 關卡名稱 | |
 | `text` | 上方的目標說明；可以寫好幾行，會接在一起 | |
 | `hint` | 提示，寫好幾行就是好幾條。按 F1 / Hint 打開提示書，一次多翻開一條，由淺到深排：觀念 → 方向 → 接近答案 | |
-| `new` | 這關 **新開放** 的指令 / 機器人程序。前面關卡開放過的會自動累積。特殊名稱：`data`（可以用 `.data`）、`PROC`（可以自己寫程序）、`all`（全部開放，測試用） | |
+| `new` | 這關 **新開放** 的指令 / 機器人程序。前面關卡開放過的會自動累積。特殊名稱：`data`（可以用 `.data`）、`PROC`（可以自己寫程序）、`all`（全部開放，測試用）。<br>進關卡時的 **關卡簡報** 會列出這些指令，說明和範例從 `reference.txt` 來（見下面），每個都要有條目 | |
 | `goal` | 過關條件，可以寫多個（全部達成才算）：`exit` 站在 CPU 插槽上、`bits` 撿完所有資料位元、`packets` 所有封包放進插槽、`output` 輸出全部正確 | `exit` |
 | `dir` | 機器人一開始面向：`up` `right` `down` `left` | `right` |
 | `stars` | `<積木數> <時脈數>`：積木數 ≤ 第一個數字多一顆星，時脈數 ≤ 第二個數字多一顆星。**用參考解答的數字** | 999 9999 |
 | `maxclocks` | 超過就 Timeout | 2000 |
-| `maxblocks` | 積木數上限（第 2 關用來逼玩家用 LOOP） | 不限 |
+| `maxblocks` | 積木數上限（M2 Long Bus 用來逼玩家用 LOOP） | 不限 |
 | `battery` | 電量：每次 Forward 扣 1，用完就 Battery Empty | 沒有電量 |
 | `input` | `call ReadInt` 依序讀到的數字（最多 32 個） | |
 | `output` | `call WriteInt` 必須依序寫出的數字 | |
@@ -67,11 +80,107 @@ map:
 
 地圖外面一律當作牆。
 
+## 指令說明 reference.txt
+
+進關卡時會打開 **關卡簡報**：上面是完整的 `text:`，下面是這關 `new:` 的指令，每個都有用法、一行說明、詳細說明和範例程式。
+內容寫在 `levels/reference.txt`（之後的指令百科、Tab 補全也用這份），格式寫在檔案開頭，一個條目長這樣：
+
+```
+[loop]
+kind: op
+syntax: loop label
+short: CX = CX - 1, jump if CX != 0
+text: Subtracts 1 from CX. If CX is not 0 after that, jumps to label; otherwise goes on to the next line.
+example:     mov cx, 3          ; repeat 3 times
+example: spin:
+example:     call TurnLeft
+example:     loop spin          ; CX = 2, 1, 0: stops at 0
+see: mov loopz loopnz
+```
+
+- 只能用英文（遊戲字型沒有中文）。`short:` 40 字內、`text:` 合計 300 字內、範例最多 9 行、每行 56 字內，超過簡報就放不下。
+- **範例不要直接寫出那一關的解法**：用別的情境示範指令怎麼用。
+- `CoreTest --check`（`build.ps1` 會自動跑）會檢查：每關 `new:` 都有條目、範例組譯得過、範例 **只用到那一關已經開放的指令**、長度放得進簡報。
+- `kind:` 是 `op` / `call` / `syntax` 的指令放在技能樹上；`reg`（暫存器）、`flag`（旗標）、`syntax`（語法）、`tile`（格子）的條目顯示在技能樹上方的 **Registers / Flags / Syntax / Tiles** 分頁，所有關卡都看得到。
+- `alias:` 指到另一個條目，不會列在清單裡，只是讓 Ctrl+F2 找得到（`[al]` `alias: AX`、`[jz]` `alias: je`）。
+
+## 技能樹 skilltree.txt
+
+選關畫面和關卡畫面按 F2（或 Skills 按鈕）會打開技能樹：所有指令排成一棵樹，破了某一關，那關 `new:` 的指令就點亮。
+`levels/skilltree.txt` 只決定每個指令放在樹的哪裡（說明還是在 `reference.txt`）：
+
+```
+trunk: 4FD1FF Forward exit TurnLeft TurnRight mov loop Scan cmp jmp je jne
+branch: MEMORY FFB347 .data inc dec Pick Drop
+```
+
+- `trunk:` 是最上面一排（最多 11 個），`branch:` 是下面的一直欄（最多 11 欄，太長會捲動）。顏色是 16 進位 RGB，目前用系列色。
+- `CoreTest --check` 會檢查：名稱在 `reference.txt` 有條目、沒有重複、每關 `new:` 的指令都在樹上、樹上每個指令都有某一關教。
+
+## 系列清單 series.txt
+
+```
+series: dev
+title: mov dev, AWAY
+after: main
+color: B478FF
+intro: The devs forgot the hardware long ago. Someone has to clean up underneath.
+ending: The devs push a new framework and never notice. The machine runs because of you.
+levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
+```
+
+| key | 說明 |
+|---|---|
+| `series` | 系列 id（英文小寫），也是資料夾名稱。第一個系列是主幹，編號用 `M0`、`M1`…；其他系列用 id 的第一個字母 `U1`、`D1`… |
+| `title` | 畫面上的名稱 |
+| `after` | 前置系列（可以寫好幾個）。指令會從這些系列繼承；世界地圖做好之前，也代表「這些系列全部破完才開放」 |
+| `color` | 系列主色（16 進位 RGB） |
+| `intro` / `ending` | 第一次進入 / 全部破完的台詞（過場還沒做，先寫好） |
+| `hidden` | `yes` = 還沒開放前不顯示 |
+| `levels` | 依序列出這個系列的關卡名稱（資料夾裡的檔名，不含 `.txt`）。**新增關卡 = 在這裡加一個名稱** |
+
+**指令開放規則**：一關能用的指令 = `after:` 系列全部的 `new:` ＋ 同系列前面關卡的 `new:` ＋ 這一關的 `new:`。
+系列之間互相看不到：dev 開放的 `DIV`，earth 不能用，除非 earth 自己的關卡也寫在 `new:`。
+所以同一個指令可以在不同系列各寫一次 `new:`（例如 `INC` 在 U1、D1、E2 都有）。
+
+## 世界地圖 map.txt
+
+選關畫面是一張電路板地圖，用文字畫，每個字元一格：
+
+```
+start: A
+node: A main/tutorial
+node: F main/io-port
+junction: J
+node: d dev/packet-mover
+soon: 2 earth
+gate: Z user dev earth
+map:
+..............d
+..............|
+..A--B--C--D--F
+```
+
+| 字元 / key | 意思 |
+|---|---|
+| `.` 或空白 | 空的電路板，不能走 |
+| `-`、`\|`、`+` | 銅線，可以走。程式只看「上下左右有沒有相鄰的銅線或節點」，三種字元只是給人看的 |
+| `node: <字元> <關卡 id>` | 關卡節點 |
+| `junction: <字元>` | 分歧點：可以走過，不是關卡 |
+| `soon: <字元> <系列>` | 預告節點（虛線 `+`），可以走上去但不能進 |
+| `gate: <字元> <系列…>` | 門：列的系列全部破完才開 |
+| `start: <字元>` | 新存檔 CodeBot 站的位置 |
+
+- **解鎖**：起點和跟起點相連的節點一開始就開放；其他節點 = 銅線連到一個破了的關卡（中間可以經過開放的分歧點和門）。所以「照順序玩」「主幹破完三個系列同時開」都是由**怎麼接線**決定的。
+- **讀檔時檢查**（錯了在標題畫面顯示）：每個 `series.txt` 的關卡恰好在地圖上出現一次、字元沒有重複定義、每格銅線都接到節點、每個節點都能從起點走到。
+- `CoreTest --check` 另外**模擬進度**：每一關在「前面該破的都破了」時要開放、少破一關就不能開放，接錯線會告訴你是哪一關。
+
 ## 做新關卡的流程
 
-1. 改 `levelNN.txt` 的地圖和設定
-2. 在 `solutions/levelNN.asm` 寫參考解答
-3. `.\bin\Debug\CoreTest.exe NN solutions\levelNN.asm -v` 一步一步看
-4. 把解答的積木數 / 時脈數填進 `stars:`
-5. `.\bin\Debug\CoreTest.exe --all` 確認每關都過
-6. `.\bin\Debug\AwaySoMuch.exe --shot check.png NN:end` 看畫面
+1. 在 `levels/<系列>/` 新增 `<名稱>.txt`，再把名稱加進 `series.txt` 那個系列的 `levels:`，然後在 `map.txt` 畫一個節點、接一段銅線、寫 `node:`
+2. `new:` 有新指令的話，在 `reference.txt` 加條目，再把名字加進 `skilltree.txt` 的某一排
+3. 在 `solutions/<系列>/<名稱>.asm` 寫參考解答
+4. `.\bin\Debug\CoreTest.exe dev/adder solutions\dev\adder.asm -v` 一步一步看（關卡也可以寫編號，例如 `D2`）
+5. 把解答的積木數 / 時脈數填進 `stars:`
+6. `.\bin\Debug\CoreTest.exe --all` 確認每關都過，`.\bin\Debug\CoreTest.exe --check` 確認指令說明齊全、每個關卡檔都在清單裡、每關都有解答
+7. `.\bin\Debug\AwaySoMuch.exe --shot check.png dev/adder:end` 看畫面，`D2:intro` 看關卡簡報，`D2:skills` 看技能樹

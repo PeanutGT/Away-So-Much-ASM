@@ -1,0 +1,1069 @@
+# levels/reference.txt — 指令說明（關卡簡報、之後的指令百科和 Tab 補全共用）
+#
+# 一個條目一段：
+#   [名稱]      指令用小寫；機器人程序照 BuiltinName() 的大小寫；.data 和 data 是同一條
+#   kind:       op / call / syntax（技能樹上的指令）；reg / flag / syntax / tile（技能樹上方的分頁）
+#   syntax:     一行用法
+#   short:      一行說明，40 個字元內
+#   text:       說明，可以寫好幾個（每個是一段），全部加起來 300 個字元內
+#   example:    範例程式，一行一個，冒號後面空一格之後的空白會保留成縮排；最多 9 行、每行 56 個字元內
+#               沒有 PROC 的範例會自動包進 main PROC … main ENDP 再檢查
+#   see:        相關條目
+#   alias:      同義指令，指到另一條（[jz] alias: je）
+#
+# 規則：
+#   - 只能用英文（遊戲字型沒有中文）。
+#   - 範例只能用「這個指令第一次出現的那一關」已經開放的東西，而且不要直接寫出那一關的解法。
+#   - 每關 new: 列的東西都要有條目。改完跑 CoreTest --check（build.ps1 會自動跑）。
+#   - 指令的實際行為以 asm/ 的實作為準。
+
+# ---------------------------------------------------------------- M0 main/tutorial、M1 main/boot：走路
+[Forward]
+kind: call
+syntax: call Forward
+short: move one tile ahead
+text: CodeBot walks one tile in the direction it is facing.
+text: A wall, a closed gate or the edge of the map in front stops the program with Collision. In battery levels every step uses 1 battery.
+example:     call Forward       ; one tile ahead
+example:     call Forward       ; and one more
+example:     exit
+see: TurnLeft TurnRight Scan
+
+[exit]
+kind: op
+syntax: exit
+short: stop the program
+text: Ends the program. You clear the level if its goal is done at that moment (in most levels: standing on the CPU socket E).
+text: Reaching the end of main also stops the program, the same as exit.
+example:     call Forward
+example:     call Forward
+example:     exit               ; stop here and check the goal
+
+[TurnLeft]
+kind: call
+syntax: call TurnLeft
+short: turn 90 degrees to the left
+text: CodeBot turns to its left without moving.
+example:     call TurnLeft      ; face left
+example:     call Forward       ; walk that way
+see: TurnRight
+
+[TurnRight]
+kind: call
+syntax: call TurnRight
+short: turn 90 degrees to the right
+text: CodeBot turns to its right without moving. Two turns face the other way.
+example:     call TurnRight     ; face right
+example:     call TurnRight     ; again: now facing back
+example:     call Forward
+see: TurnLeft
+
+# ---------------------------------------------------------------- M2 main/long-bus：暫存器和迴圈
+[mov]
+kind: op
+syntax: mov dest, source
+short: copy a value
+text: Copies source into dest. source can be a number, a register or a variable; dest is a register or a variable.
+text: Both must be the same size: mov ax, bl is an error. Flags do not change.
+example:     mov cx, 3          ; CX = 3
+example:     mov ax, cx         ; AX = CX = 3
+example:     mov al, 0Fh        ; hex: 0Fh = 15
+
+[loop]
+kind: op
+syntax: loop label
+short: CX = CX - 1, jump if CX != 0
+text: Subtracts 1 from CX. If CX is not 0 after that, jumps to label; otherwise goes on to the next line.
+text: Put the number of rounds in CX before the loop. Flags do not change.
+example:     mov cx, 3          ; repeat 3 times
+example: spin:
+example:     call TurnLeft
+example:     loop spin          ; CX = 2, 1, 0: stops at 0
+see: mov loopz loopnz
+
+# ---------------------------------------------------------------- M3 main/follow-wall：看前面、比較、跳躍
+[Scan]
+kind: call
+syntax: call Scan
+short: AX = kind of the tile in front
+text: Puts the kind of the tile in front of CodeBot into AX. Outside the map counts as a wall.
+text: 0 empty, 1 wall, 2 data bit, 3 packet, 4 slot, 5 CPU socket, 6 closed gate, 7 open gate, 8 switch, 9 lock, 10 ice, 11 wormhole, 12 belt, 13 input, 14 output, 15 virus.
+example:     call Scan          ; AX = what is in front
+example:     cmp ax, 0          ; 0 = empty
+example:     je free
+example:     call TurnRight     ; blocked: try another way
+example: free:
+example:     call Forward
+see: cmp je jne
+
+[cmp]
+kind: op
+syntax: cmp a, b
+short: compare a with b (sets flags)
+text: Computes a - b but only keeps the flags: ZF = 1 if they are equal, CF = 1 if a < b as unsigned numbers. a and b do not change.
+text: Put a jump such as je or jne right after it.
+example:     mov ax, 7
+example:     cmp ax, 7          ; 7 - 7 = 0, so ZF = 1
+example:     je same            ; equal: jumps
+example:     call TurnLeft      ; skipped
+example: same:
+example:     call Forward
+see: je jne test
+
+[jmp]
+kind: op
+syntax: jmp label
+short: always jump to label
+text: Jumps to label every time; the program goes on from the line after the label.
+text: Jumping back to an earlier label repeats code forever, so some other jump (or exit) has to leave the loop.
+example: walk:
+example:     call Forward
+example:     jmp walk           ; repeat forever
+
+[je]
+kind: op
+syntax: je label
+short: jump if equal (ZF = 1)
+text: After cmp a, b: jumps to label if a = b, otherwise goes on to the next line.
+text: jz (jump if zero) is another name for the same instruction.
+example:     call Scan
+example:     cmp ax, 6          ; 6 = closed gate
+example:     je gate            ; a gate is in front
+example:     call Forward
+example: gate:
+example:     call TurnLeft
+see: jne cmp
+
+[jz]
+alias: je
+
+[jne]
+kind: op
+syntax: jne label
+short: jump if not equal (ZF = 0)
+text: After cmp a, b: jumps to label if a and b are different, otherwise goes on to the next line.
+text: jnz (jump if not zero) is another name for the same instruction.
+example:     call Scan
+example:     cmp ax, 0          ; 0 = empty
+example:     jne blocked        ; something is in the way
+example:     call Forward
+example: blocked:
+example:     call TurnLeft
+see: je cmp
+
+[jnz]
+alias: jne
+
+# ---------------------------------------------------------------- U1 user/bit-collector：撿東西、加減 1、變數（D1 dev/packet-mover、E2 earth/reverse 也會教一部分）
+[Pick]
+kind: call
+syntax: call Pick
+short: pick up what is under you
+text: Picks up the data bit (*) or packet (P) on CodeBot's tile. You can carry any number of data bits, but only one packet at a time.
+text: Nothing to pick up, or already holding a packet: Invalid Action.
+example:     call Forward       ; step onto a data bit (*)
+example:     call Pick          ; take it
+example:     call Forward
+see: Drop
+
+[inc]
+kind: op
+syntax: inc dest
+short: dest = dest + 1
+text: Adds 1 to a register or a variable. Sets ZF and SF like add, but does not change CF.
+example:     mov ax, 9
+example:     inc ax             ; AX = 10
+example:     inc ax             ; AX = 11
+see: dec add
+
+[dec]
+kind: op
+syntax: dec dest
+short: dest = dest - 1
+text: Subtracts 1 from a register or a variable. ZF = 1 when the result is 0, so dec + jne makes a loop with any register. CF does not change.
+example:     mov bx, 3          ; BX counts down
+example: again:
+example:     call TurnLeft
+example:     dec bx             ; 2, 1, 0
+example:     jne again          ; repeat until BX = 0
+see: inc loop
+
+[.data]
+kind: syntax
+syntax: name WORD value     (under .data)
+short: a variable in memory
+text: Write .data above the code, one variable per line: name, type, starting value. Then write .code before main.
+text: BYTE holds 0..255 (or -128..127), WORD holds 0..65535. Use the name like a register: mov ax, steps.
+example: .data
+example: steps WORD 3           ; a variable named steps
+example: .code
+example: main PROC
+example:     mov cx, steps      ; CX = 3
+example:     inc steps          ; steps = 4 (in memory)
+example:     exit
+example: main ENDP
+
+# ---------------------------------------------------------------- D1 dev/packet-mover：放下、無號 / 有號比較
+[Drop]
+kind: call
+syntax: call Drop
+short: put the packet into a slot
+text: CodeBot must hold a packet and stand on an empty slot (S). The packet goes into the slot.
+text: No packet, not a slot, or the slot is already full: Invalid Action.
+example:     call Pick          ; standing on a packet (P)
+example:     call Forward
+example:     call Forward       ; now on an empty slot (S)
+example:     call Drop          ; the packet goes in
+see: Pick
+
+[ja]
+kind: op
+syntax: ja label
+short: jump if above (unsigned >)
+text: After cmp a, b: jumps if a > b, reading both as unsigned numbers (0..65535). jnbe is the same.
+text: For numbers that can be negative use jg instead.
+example:     mov ax, 12
+example:     cmp ax, 10
+example:     ja big             ; 12 > 10: jumps
+example:     call TurnLeft      ; skipped
+example: big:
+example:     call Forward
+see: jb jae jg
+
+[jb]
+kind: op
+syntax: jb label
+short: jump if below (unsigned <)
+text: After cmp a, b: jumps if a < b as unsigned numbers. jnae and jc are the same instruction.
+text: As unsigned, -1 is 0FFFFh, the biggest number, so it is never below anything. Use jl for signed numbers.
+example:     call Scan
+example:     cmp ax, 3          ; codes 0, 1, 2 are below 3
+example:     jb under
+example:     call TurnRight
+example: under:
+example:     call Forward
+see: ja jbe jl
+
+[jae]
+kind: op
+syntax: jae label
+short: jump if above or equal (unsigned >=)
+text: After cmp a, b: jumps if a >= b as unsigned numbers. jnb and jnc are the same (jump if CF = 0).
+example:     call Scan
+example:     cmp ax, 13         ; 13 input, 14 output, 15 virus
+example:     jae special
+example:     call Forward
+example: special:
+example:     call TurnLeft
+see: ja jb
+
+[jbe]
+kind: op
+syntax: jbe label
+short: jump if below or equal (unsigned <=)
+text: After cmp a, b: jumps if a <= b as unsigned numbers. jna is the same.
+example:     mov ax, 10
+example:     cmp ax, 10
+example:     jbe tiny           ; 10 <= 10: jumps
+example:     call TurnLeft      ; skipped
+example: tiny:
+example:     call Forward
+see: jb ja
+
+[jg]
+kind: op
+syntax: jg label
+short: jump if greater (signed >)
+text: After cmp a, b: jumps if a > b, reading both as signed numbers (-32768..32767). jnle is the same.
+example:     mov ax, 1
+example:     cmp ax, -5         ; signed: 1 > -5
+example:     jg more            ; jumps (ja would not)
+example:     call TurnLeft      ; skipped
+example: more:
+example:     call Forward
+see: jl jge ja
+
+[jl]
+kind: op
+syntax: jl label
+short: jump if less (signed <)
+text: After cmp a, b: jumps if a < b as signed numbers. jnge is the same.
+example:     mov ax, -3
+example:     cmp ax, 0          ; signed: -3 < 0
+example:     jl below           ; jumps
+example:     call TurnLeft      ; skipped
+example: below:
+example:     call Forward
+see: jg jle jb
+
+[jge]
+kind: op
+syntax: jge label
+short: jump if greater or equal (signed >=)
+text: After cmp a, b: jumps if a >= b as signed numbers. jnl is the same.
+example:     mov ax, 0
+example:     cmp ax, -1         ; signed: 0 >= -1
+example:     jge fine           ; jumps
+example:     call TurnLeft      ; skipped
+example: fine:
+example:     call Forward
+see: jg jl
+
+[jle]
+kind: op
+syntax: jle label
+short: jump if less or equal (signed <=)
+text: After cmp a, b: jumps if a <= b as signed numbers. jng is the same.
+example:     mov ax, -2
+example:     cmp ax, 3          ; signed: -2 <= 3
+example:     jle okay           ; jumps
+example:     call TurnLeft      ; skipped
+example: okay:
+example:     call Forward
+see: jl jg
+
+# ---------------------------------------------------------------- M4 main/io-port：輸入輸出；D2 dev/adder：加法、除法
+[ReadInt]
+kind: call
+syntax: call ReadInt
+short: AX = next input number
+text: Stand on the input port (I). Puts the next input number into AX and sets CF = 0.
+text: When no numbers are left it sets CF = 1 instead, so a jc right after ReadInt finds the end of the input.
+example: next:
+example:     call ReadInt       ; AX = next number
+example:     jc done            ; CF = 1: nothing left
+example:     mov bx, ax         ; keep it in BX
+example:     jmp next
+example: done:
+example:     call TurnLeft
+see: WriteInt jc
+
+[WriteInt]
+kind: call
+syntax: call WriteInt
+short: output the number in AX
+text: Stand on the output port (U). Writes AX as a signed number. It must be the next expected output, or the program stops with Wrong Output.
+example:     mov ax, 42
+example:     call WriteInt      ; outputs 42
+example:     mov ax, -7
+example:     call WriteInt      ; outputs -7
+see: ReadInt
+
+[add]
+kind: op
+syntax: add dest, source
+short: dest = dest + source
+text: Adds source to dest. Sets ZF and SF from the result, and CF = 1 when the unsigned result does not fit (a carry out of the top bit).
+example:     mov ax, 30
+example:     mov bx, 12
+example:     add ax, bx         ; AX = 42
+example:     add ax, 8          ; AX = 50
+see: inc adc
+
+[div]
+kind: op
+syntax: div source
+short: unsigned divide by source
+text: div bx (16-bit): AX = DX:AX / BX and DX = remainder, so set DX = 0 first. div bl (8-bit): AL = AX / BL, AH = remainder.
+text: source must be a register or a variable, not a number. Dividing by 0, or an answer too big for AX: Divide Error.
+example:     mov dx, 0          ; DX:AX = 17 (clear DX!)
+example:     mov ax, 17
+example:     mov bx, 5
+example:     div bx             ; AX = 3, DX = 2 (remainder)
+see: mul
+
+[jc]
+kind: op
+syntax: jc label
+short: jump if carry (CF = 1)
+text: Jumps if CF = 1. ReadInt sets CF = 1 when the input is over, and add sets it when an unsigned result does not fit.
+text: jc is the same instruction as jb. jnc jumps when CF = 0.
+example:     mov al, 3
+example:     cmp al, 5          ; 3 - 5 needs a borrow: CF = 1
+example:     jc overflow
+example:     call TurnLeft      ; skipped
+example: overflow:
+example:     call Forward
+see: ReadInt jb
+
+# ---------------------------------------------------------------- D3 dev/firewall：test、有條件的 loop
+[test]
+kind: op
+syntax: test a, b
+short: AND that only sets the flags
+text: Computes a AND b but only keeps the flags, like cmp does for subtraction. ZF = 1 if no bit is 1 in both. a does not change.
+text: test ax, 1 looks at bit 0: ZF = 1 means AX is even.
+example:     mov ax, 6
+example:     test ax, 1         ; bit 0 of 6 is 0: ZF = 1
+example:     je even            ; je = jz: jumps when ZF = 1
+example:     call TurnLeft      ; skipped
+example: even:
+example:     call Forward
+see: cmp je
+
+[loopz]
+kind: op
+syntax: loopz label
+short: loop while ZF = 1 and CX != 0
+text: CX = CX - 1, then jumps to label only if CX is not 0 and ZF = 1. loope is the same.
+text: Put a cmp or test right before it: the loop goes on while they say equal, and at most CX rounds.
+example:     mov cx, 4          ; at most 4 steps
+example: step:
+example:     call Forward
+example:     call Scan
+example:     cmp ax, 0          ; ZF = 1: empty ahead
+example:     loopz step         ; go on while it is empty
+see: loop loopnz
+
+[loope]
+alias: loopz
+
+[loopnz]
+kind: op
+syntax: loopnz label
+short: loop while ZF = 0 and CX != 0
+text: CX = CX - 1, then jumps to label only if CX is not 0 and ZF = 0. loopne is the same.
+text: Good for "search until found, but at most CX times".
+example:     mov cx, 4          ; at most 4 turns
+example: spin:
+example:     call TurnRight
+example:     call Scan
+example:     cmp ax, 0          ; ZF = 1 when the way is free
+example:     loopnz spin        ; keep turning while blocked
+see: loop loopz
+
+[loopne]
+alias: loopnz
+
+# ---------------------------------------------------------------- E1 earth/encrypted-gate：密碼鎖、位元運算、乘法
+[ReadLock]
+kind: call
+syntax: call ReadLock
+short: AX = value of the lock in front
+text: Face the encrypted gate (L). Puts its lock value into AX; nothing else changes.
+text: Not facing a lock: Invalid Action.
+example:     call ReadLock      ; AX = lock value
+example:     mov bx, ax         ; keep a copy in BX
+see: Unlock
+
+[Unlock]
+kind: call
+syntax: call Unlock
+short: try AX as the password
+text: Face the encrypted gate (L). If AX is the right password the gate opens and you can walk through. A wrong password stops the program with Access Denied.
+text: The level text tells you how the password is made from the lock value.
+example:     call ReadLock      ; AX = lock value
+example:     xor ax, 0F0Fh      ; (a made-up rule)
+example:     call Unlock        ; AX is the password
+example:     call Forward       ; walk through the gate
+see: ReadLock
+
+[and]
+kind: op
+syntax: and dest, source
+short: keep only bits that are 1 in both
+text: Each bit of dest stays 1 only if it is 1 in dest AND in source. and ax, 0Fh keeps the low 4 bits and clears the rest.
+text: Sets ZF and SF from the result; CF = OF = 0.
+example:     mov ax, 0B6h       ; 1011 0110
+example:     and ax, 0Fh        ; AX = 06h  (0000 0110)
+see: or xor test
+
+[or]
+kind: op
+syntax: or dest, source
+short: turn on the bits that are 1 in source
+text: Each bit of dest becomes 1 if it is 1 in dest OR in source. Bits that are 0 in source do not change.
+example:     mov ax, 0A0h       ; 1010 0000
+example:     or ax, 3           ; AX = 0A3h (1010 0011)
+see: and xor
+
+[xor]
+kind: op
+syntax: xor dest, source
+short: flip the bits that are 1 in source
+text: Each bit of dest becomes 1 if it is different in dest and source. xor with a 1 bit flips it; xor ax, ax makes AX = 0.
+example:     mov ax, 0F0h       ; 1111 0000
+example:     xor ax, 0FFh       ; AX = 0Fh  (0000 1111)
+example:     xor ax, ax         ; AX = 0
+see: and or
+
+[shl]
+kind: op
+syntax: shl dest, count
+short: shift bits left (x 2 per step)
+text: Moves every bit left count times; 0s come in on the right. Each step multiplies by 2. CF = the last bit pushed out on the left.
+text: count is a number or CL.
+example:     mov ax, 5          ; 0000 0101
+example:     shl ax, 1          ; AX = 10  (0000 1010)
+example:     shl ax, 2          ; AX = 40
+see: shr rol
+
+[shr]
+kind: op
+syntax: shr dest, count
+short: shift bits right (unsigned / 2)
+text: Moves every bit right count times; 0s come in on the left. Each step divides an unsigned number by 2.
+text: CF = the last bit pushed out on the right, so shr ax, 1 puts bit 0 of AX into CF.
+example:     mov ax, 40
+example:     shr ax, 1          ; AX = 20
+example:     shr ax, 2          ; AX = 5
+example:     shr ax, 1          ; AX = 2, CF = 1 (5 was odd)
+see: shl sar
+
+[rol]
+kind: op
+syntax: rol dest, count
+short: rotate bits left
+text: Like shl, but the bits pushed out on the left come back in on the right, so no bit is lost. CF = the last bit that went around.
+example:     mov ax, 1234h
+example:     rol ax, 4          ; AX = 2341h
+example:     rol ax, 8          ; AX = 4123h
+see: shl
+
+[mul]
+kind: op
+syntax: mul source
+short: unsigned multiply by source
+text: mul bx (16-bit): DX:AX = AX * BX. mul bl (8-bit): AX = AL * BL. source must be a register or a variable, not a number.
+text: CF = OF = 1 when the answer does not fit in the lower half (DX or AH is not 0).
+example:     mov ax, 300
+example:     mov bx, 7
+example:     mul bx             ; DX:AX = 2100 (DX = 0)
+see: div shl
+
+# ---------------------------------------------------------------- E2 earth/reverse：堆疊
+[push]
+kind: op
+syntax: push source
+short: save a 16-bit value on the stack
+text: SP = SP - 2, then the value is stored at the top of the stack. pop gets it back later.
+text: Values come back in reverse order: the last one pushed is the first one popped.
+example:     mov ax, 1
+example:     mov bx, 2
+example:     push ax            ; stack: 1
+example:     push bx            ; stack: 1 2
+example:     pop ax             ; AX = 2 (last in, first out)
+example:     pop bx             ; BX = 1
+see: pop
+
+[pop]
+kind: op
+syntax: pop dest
+short: take the top value off the stack
+text: Copies the value at the top of the stack into dest, then SP = SP + 2. Popping an empty stack: Stack Fault.
+example:     mov cx, 3
+example:     push cx            ; save CX
+example:     mov cx, 10         ; use CX for something else
+example:     pop cx             ; CX = 3 again
+see: push
+
+# ---------------------------------------------------------------- E3 earth/dark-core：自己寫 PROC、電池
+[PROC]
+kind: syntax
+syntax: name PROC  ...  ret  ...  name ENDP
+short: write your own procedure
+text: A PROC is a piece of code with a name: call name runs it, ret comes back to the line after the call. Write it after main ENDP.
+text: End main with exit, or the program runs on into your PROC.
+example: main PROC
+example:     call TurnAround
+example:     exit
+example: main ENDP
+example: TurnAround PROC
+example:     call TurnLeft
+example:     call TurnLeft
+example:     ret
+example: TurnAround ENDP
+see: ret push
+
+[ret]
+kind: op
+syntax: ret
+short: return from a PROC
+text: Pops the return address that call pushed, and jumps back to the line after that call.
+text: Every push inside the PROC needs a pop before ret, or ret takes the wrong value from the stack.
+example: main PROC
+example:     call Step2
+example:     exit
+example: main ENDP
+example: Step2 PROC
+example:     call Forward
+example:     call Forward
+example:     ret                ; back to the line after call
+example: Step2 ENDP
+see: PROC
+
+[Battery]
+kind: call
+syntax: call Battery
+short: AX = battery left
+text: Only in battery levels. Puts the battery left into AX. Every Forward uses 1; with 0 left, Forward stops the program with Battery Empty.
+example:     call Battery       ; AX = battery left
+example:     cmp ax, 0
+example:     je empty           ; no power: do not move
+example:     call Forward
+example: empty:
+example:     exit
+see: Forward
+
+# ---------------------------------------------------------------- D4 dev/absolute-signal：負數
+[neg]
+kind: op
+syntax: neg dest
+short: dest = -dest (flip the sign)
+text: Turns a number into its negative (two's complement): 5 becomes -5 (0FFFBh), and -5 becomes 5.
+text: Sets ZF and SF from the result; CF = 1 unless the number was 0.
+example:     mov ax, 5
+example:     neg ax             ; AX = -5 (0FFFBh)
+example:     neg ax             ; AX = 5 again
+see: js jns
+
+[js]
+kind: op
+syntax: js label
+short: jump if sign (SF = 1: negative)
+text: Jumps if SF = 1: the top bit of the last result is 1, which means it is negative as a signed number.
+example:     mov ax, 3
+example:     add ax, -5         ; AX = -2
+example:     js minus           ; negative: jumps
+example:     call TurnLeft      ; skipped
+example: minus:
+example:     call Forward
+see: jns neg jl
+
+[jns]
+kind: op
+syntax: jns label
+short: jump if not sign (SF = 0)
+text: Jumps if SF = 0: the last result is 0 or positive as a signed number.
+example:     mov ax, -5
+example:     neg ax             ; AX = 5, SF = 0
+example:     jns positive       ; not negative: jump
+example:     call TurnLeft      ; skipped
+example: positive:
+example:     call Forward
+see: js
+
+# ---------------------------------------------------------------- D5 dev/signed-ranking：有號位移
+[sar]
+kind: op
+syntax: sar dest, count
+short: shift right, keep the sign (signed / 2)
+text: Like shr, but the top bit (the sign) is copied in instead of 0, so negative numbers stay negative. sar ax, 1 divides a signed number by 2, rounding down.
+example:     mov ax, -8
+example:     sar ax, 1          ; AX = -4
+example:     mov bx, 7
+example:     sar bx, 1          ; BX = 3
+see: shr
+
+# ---------------------------------------------------------------- D6 dev/bit-counter：帶進位加法
+[adc]
+kind: op
+syntax: adc dest, source
+short: dest = dest + source + CF
+text: Adds source and the carry flag to dest. This is how you add numbers bigger than 16 bits: add the low words with add, then the high words with adc.
+example:     mov ax, 0FFFFh     ; low word
+example:     mov dx, 0          ; high word
+example:     add ax, 1          ; AX = 0, CF = 1
+example:     adc dx, 0          ; DX = 1: the carry moved up
+see: add jc
+
+# ================================================================ 技能樹的其他分頁（百科）
+# kind: reg / flag / syntax / tile 的條目不在技能樹上，顯示在技能樹上方的
+# Registers / Flags / Syntax / Tiles 分頁（src/skilltree.cpp），所有關卡都看得到。
+# 在程式區把游標停在一個字上按 Ctrl+F2，會直接打開那個字的說明。
+# alias: 的條目不會列在清單裡，只是讓 Ctrl+F2 找得到（al → AX）。
+
+# ---------------------------------------------------------------- 暫存器
+[AX]
+kind: reg
+syntax: AX  =  AH : AL
+short: main register, robot calls use it
+text: 16-bit general register. AL is its low byte and AH its high byte, so changing AL also changes AX.
+text: Scan, ReadInt, Battery and ReadLock put their answer in AX; WriteInt and Unlock read it. MUL and DIV use it too.
+example:     mov ax, 1234h
+example:     mov al, 0FFh       ; AX = 12FFh
+example:     mov ah, 0          ; AX = 00FFh
+see: BX CX DX
+
+[AL]
+alias: AX
+
+[AH]
+alias: AX
+
+[BX]
+kind: reg
+syntax: BX  =  BH : BL
+short: general register, also an address
+text: 16-bit general register (BL is the low byte, BH the high byte). Robot calls never change it, so it is a safe place to keep a value.
+text: It can also hold an address: mov ax, [bx] reads the WORD at that address.
+example:     mov bx, 3
+example:     add bx, bx         ; BX = 6
+see: AX SI
+
+[BL]
+alias: BX
+
+[BH]
+alias: BX
+
+[CX]
+kind: reg
+syntax: CX  =  CH : CL
+short: the counter for LOOP
+text: 16-bit general register (CL, CH). LOOP, LOOPZ and LOOPNZ subtract 1 from CX and repeat while it is not 0, so put the count in CX first.
+example:     mov cx, 3
+example: again:
+example:     call Forward       ; runs 3 times
+example:     loop again
+see: loop loopz loopnz
+
+[CL]
+alias: CX
+
+[CH]
+alias: CX
+
+[DX]
+kind: reg
+syntax: DX  =  DH : DL
+short: high half for MUL and DIV
+text: 16-bit general register (DL, DH). A 16-bit MUL puts the high half of the answer in DX.
+text: A 16-bit DIV divides DX:AX and leaves the remainder in DX, so set DX to 0 before DIV.
+example:     mov dx, 0
+example:     mov ax, 17
+example:     mov bx, 5
+example:     div bx             ; AX = 3, DX = 2
+see: mul div
+
+[DL]
+alias: DX
+
+[DH]
+alias: DX
+
+[SI]
+kind: reg
+syntax: SI
+short: index into an array
+text: 16-bit index register. arr[si] is the memory SI bytes after the start of arr, so SI walks through an array. Add 2 to move to the next WORD, 1 for the next BYTE.
+example:     mov si, 0
+example:     mov ax, arr[si]    ; first WORD
+example:     add si, 2
+example:     mov ax, arr[si]    ; second WORD
+see: DI .data
+
+[DI]
+kind: reg
+syntax: DI
+short: a second index register
+text: 16-bit index register, the same as SI. Handy when you walk two arrays at once, or just as one more place to keep a number.
+example:     mov si, 0
+example:     mov di, 2
+example:     mov ax, arr[si]
+example:     cmp ax, arr[di]    ; compare two elements
+see: SI
+
+[SP]
+kind: reg
+syntax: SP
+short: top of the stack (do not change)
+text: Stack pointer. PUSH subtracts 2 from SP and stores a WORD there; POP reads it back and adds 2. CALL and RET use the stack too, so changing SP yourself breaks RET.
+example:     push ax            ; SP goes down by 2
+example:     push bx
+example:     pop bx             ; last in, first out
+example:     pop ax
+see: push pop ret
+
+[BP]
+kind: reg
+syntax: BP
+short: base pointer, one more register
+text: 16-bit register that big programs use to reach values on the stack. Here it is simply one more register you can use, also inside [ ].
+example:     mov bp, 10
+example:     add bp, bp         ; BP = 20
+see: SP
+
+# ---------------------------------------------------------------- 旗標
+[ZF]
+kind: flag
+syntax: ZF  zero flag
+short: 1 when the last result was 0
+text: Set to 1 when a result is 0, otherwise 0. CMP a, b works out a - b, so ZF = 1 means a equals b.
+text: Read by JE / JZ, JNE / JNZ, LOOPZ and LOOPNZ. MOV and JMP never change the flags.
+example:     cmp ax, 5
+example:     je  five           ; jumps when ZF = 1
+example:     call Forward
+example: five:
+see: je jne loopz test
+
+[CF]
+kind: flag
+syntax: CF  carry flag
+short: carry or borrow (unsigned)
+text: ADD sets CF when the unsigned result does not fit; SUB and CMP set it when they borrow (a < b, unsigned). SHL and SHR put the bit shifted out in CF.
+text: ReadInt sets CF = 1 when the input is empty. Read by JC / JB, JAE, JA, JBE and ADC.
+example: next:
+example:     call ReadInt
+example:     jc  done           ; no more input
+example:     jmp next
+example: done:
+see: jc adc shr
+
+[SF]
+kind: flag
+syntax: SF  sign flag
+short: copy of the result's top bit
+text: 1 when the result is negative as a signed number (its top bit is 1). TEST AX, AX copies the sign of AX into SF.
+text: Read by JS and JNS, and by the signed jumps JL, JGE, JLE and JG.
+example:     test ax, ax        ; SF = sign of AX
+example:     jns positive
+example:     neg ax             ; was negative
+example: positive:
+see: js jns OF
+
+[OF]
+kind: flag
+syntax: OF  overflow flag
+short: 1 when a signed result overflows
+text: 1 when the signed answer does not fit, for example 32767 + 1. JL, JGE, JLE and JG look at SF and OF together, which is why they compare signed numbers correctly.
+example:     mov ax, 32767
+example:     add ax, 1          ; AX = -32768, OF = 1
+see: SF jg jl
+
+# ---------------------------------------------------------------- 語法
+[Labels]
+kind: syntax
+syntax: name:
+short: a place to jump to
+text: A label marks a line: a name followed by a colon. Jumps, LOOP and CALL go to it. Labels do not count as blocks and take no clock.
+example: again:
+example:     call Forward
+example:     jmp again          ; back to the label
+see: jmp loop
+
+[Comments]
+kind: syntax
+syntax: ; your note
+short: notes the CPU ignores
+text: Everything after a semicolon is a comment. Use it to explain what a line is for; it does not count as a block.
+example:     mov cx, 4          ; four steps
+example:     call Forward       ; comments are free
+see: Labels
+
+[Numbers]
+kind: syntax
+syntax: 10   -5   0FFh   1010b   'A'
+short: decimal, hex, binary, characters
+text: Hex ends with h and must start with a digit (0FFh, not FFh). Binary ends with b. A character in quotes is its ASCII code ('A' = 65). Negative numbers are stored as 16-bit two's complement.
+example:     mov ax, 0FFh       ; 255
+example:     mov bx, 1010b      ; 10
+example:     mov cx, 'A'        ; 65
+see: AX
+
+[Addressing]
+kind: syntax
+syntax: arr[si]   [bx]   [bx+si]   arr+2
+short: read or write memory at an address
+text: Square brackets mean "the memory at this address". arr[si] is SI bytes after arr; [bx+si] adds two registers. Only BX, BP, SI and DI can go inside the brackets.
+example:     mov si, 2
+example:     mov ax, arr[si]    ; the second WORD
+example:     mov arr[si], 0     ; write it back
+see: SI byte ptr DUP
+
+[byte ptr]
+kind: syntax
+syntax: byte ptr [bx]   word ptr arr[si]
+short: say how big the memory is
+text: When no register tells the size, say it yourself: byte ptr means 8 bits, word ptr means 16 bits.
+example:     mov bx, offset arr
+example:     mov byte ptr [bx], 7
+example:     inc word ptr [bx]
+see: Addressing
+
+[word ptr]
+alias: byte ptr
+
+[DUP]
+kind: syntax
+syntax: arr WORD 16 DUP(0)
+short: repeat a value in .data
+text: Builds an array: 16 DUP(0) is sixteen zeros. A WORD is 2 bytes, so element k of a WORD array is at arr[k*2]. You can also list values: nums WORD 3, 1, 4.
+example: .data
+example: arr  WORD 16 DUP(0)
+example: nums WORD 3, 1, 4
+see: .data Addressing
+
+[offset]
+kind: syntax
+syntax: offset arr   lengthof arr   sizeof arr
+short: address and size of a variable
+text: OFFSET gives the address of a variable instead of its value. LENGTHOF is how many elements it has, SIZEOF its size in bytes, TYPE the size of one element.
+example:     mov bx, offset arr  ; BX = address
+example:     mov cx, lengthof arr
+example:     mov ax, [bx]
+see: Addressing DUP
+
+[lengthof]
+alias: offset
+
+[sizeof]
+alias: offset
+
+[type]
+alias: offset
+
+# ---------------------------------------------------------------- 格子（call Scan 回傳的號碼）
+[Empty]
+kind: tile
+syntax: Scan = 0      map: .
+short: floor, nothing here
+text: An empty floor tile. You can walk on it.
+example:     call Scan
+example:     cmp ax, 0
+example:     je  free           ; nothing in front
+see: Scan Wall
+
+[Wall]
+kind: tile
+syntax: Scan = 1      map: #
+short: blocks the robot
+text: Walking into a wall stops the program with Collision. Scan also says 1 when the tile in front is outside the map.
+example:     call Scan
+example:     cmp ax, 1
+example:     jne go
+example:     call TurnRight     ; wall ahead
+example: go:
+see: Scan
+
+[Data Bit]
+kind: tile
+syntax: Scan = 2      map: *
+short: stand on it and call Pick
+text: A data bit to collect. Stand on it and call Pick; levels with goal bits need every one before E.
+example:     call Scan
+example:     cmp ax, 2
+example:     jne skip
+example:     call Forward
+example:     call Pick
+example: skip:
+see: Pick
+
+[Packet]
+kind: tile
+syntax: Scan = 3      map: P
+short: pick it up and carry it
+text: A packet. Stand on it and call Pick to carry it (one at a time), then Drop it on a slot.
+example:     call Pick          ; standing on P
+see: Slot Pick Drop
+
+[Slot]
+kind: tile
+syntax: Scan = 4      map: S
+short: drop a packet here
+text: A slot for a packet. Stand on it while carrying a packet and call Drop. A filled slot still scans as 4.
+example:     call Drop          ; standing on S
+see: Packet Drop
+
+[CPU Socket]
+kind: tile
+syntax: Scan = 5      map: E
+short: the goal, stand here and exit
+text: The CPU socket. In most levels you clear the level by standing here when the program reaches exit.
+example:     call Scan
+example:     cmp ax, 5
+example:     jne more
+example:     call Forward
+example:     exit
+example: more:
+see: exit
+
+[Gate (closed)]
+kind: tile
+syntax: Scan = 6      map: D
+short: blocks until a switch opens it
+text: A closed gate is a wall. Stepping on a switch of the same color opens it (and stepping again closes it).
+example:     call Scan
+example:     cmp ax, 6          ; still closed?
+see: Jumper Switch
+
+[Gate (open)]
+kind: tile
+syntax: Scan = 7      map: d
+short: an open gate, walk through
+text: An open gate. You can walk through it. A switch of the same color closes it again, and an unlocked encrypted gate also becomes this.
+example:     call Forward       ; through the open gate
+see: Jumper Switch Encrypted Gate
+
+[Jumper Switch]
+kind: tile
+syntax: Scan = 8      map: W
+short: step on it to toggle gates
+text: Every time you walk onto a switch, the gates of the same color swap: closed ones open, open ones close.
+example:     call Forward       ; onto W: the gate opens
+see: Gate (closed)
+
+[Encrypted Gate]
+kind: tile
+syntax: Scan = 9      map: L
+short: face it, ReadLock, then Unlock
+text: A locked gate. Face it, call ReadLock to get the lock value in AX, work out the key, then call Unlock. Right key: it opens. Wrong key: Access Denied.
+example:     call ReadLock      ; AX = lock value
+example:     xor ax, 0F0Fh      ; work out the key
+example:     call Unlock
+see: ReadLock Unlock
+
+[Frictionless Bus]
+kind: tile
+syntax: Scan = 10     map: ~
+short: ice, you slide to the end
+text: One Forward onto the bus slides you until it ends, or until something blocks you. Sliding uses no battery, but you cannot stop halfway.
+example:     call Forward       ; slides across all the ice
+see: Data Pipeline
+
+[Jump Pointer]
+kind: tile
+syntax: Scan = 11     map: O
+short: a portal to its partner
+text: Walking onto a jump pointer moves you to its partner with the same number, still facing the same way.
+example:     call Forward       ; onto O: out of the other O
+see: Frictionless Bus
+
+[Data Pipeline]
+kind: tile
+syntax: Scan = 12     map: > < ^ v
+short: a belt that pushes you
+text: Every 4 clocks the belt pushes you one tile in its direction (if nothing blocks it). It can move you between a Scan and your next Forward.
+example: wait:
+example:     call Scan
+example:     cmp ax, 1
+example:     jne wait           ; let the belt carry you
+see: Frictionless Bus
+
+[Input Port]
+kind: tile
+syntax: Scan = 13     map: I
+short: stand here to call ReadInt
+text: An input port. Stand on it and call ReadInt to get the next number in AX; CF = 1 when there are no more.
+example:     call ReadInt
+example:     jc  done
+see: ReadInt Output Port
+
+[Output Port]
+kind: tile
+syntax: Scan = 14     map: U
+short: stand here to call WriteInt
+text: An output port. Stand on it and call WriteInt to send AX. A wrong number stops the program with Wrong Output.
+example:     mov ax, 42
+example:     call WriteInt
+see: WriteInt Input Port
+
+[Virus]
+kind: tile
+syntax: Scan = 15     map: X  Y
+short: moves around; touching it ends the run
+text: A virus moves one tile every 2 clocks and turns around at walls. X on the map moves left/right, Y moves up/down. Touching it stops the program with Virus Detected. Scan says 15 when it is right in front.
+example:     call Scan
+example:     cmp ax, 15
+example:     je  wait           ; virus ahead
+see: loopz loopnz

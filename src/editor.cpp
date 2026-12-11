@@ -5,7 +5,7 @@
 //    - 打字、Enter（自動縮排）、Backspace / Delete、Tab / Shift+Tab、方向鍵、Home / End、PageUp / PageDown
 //    - Ctrl+Z / Ctrl+Y 復原 / 重做、Ctrl+S 存檔、Ctrl+C / Ctrl+X 複製 / 剪下整行、Ctrl+V 貼上
 //    - 點左邊設中斷點；執行中高亮目前那一行（黃）、出錯那一行（紅）、跳躍目標箭頭
-//    - 停止打字 2 秒自動存到 saves/levelNN.asm（main.cpp），離開關卡也會存
+//    - 停止打字 2 秒自動存到 saves/<系列>/<名稱>.asm（main.cpp），離開關卡也會存
 //
 //  資料流：a.src（每行文字）是正本 → ReparseProgram → a.prog（積木）→ 執行前 BuildProgram + UploadProgram
 //
@@ -87,8 +87,8 @@ void SetProgramText(App& a, const std::string& text, bool undoable) {
 void SaveProgram(App& a) {
     if (a.noSave) { a.dirty = false; return; }
     std::error_code ec;
-    std::filesystem::create_directories("saves", ec);
-    std::string path = SavePath(a.levels[a.cur].number);
+    std::string path = SavePath(a.set.levels[a.cur]);
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ec);
     if (WriteTextFile(path, JoinSource(a))) { a.progSource = path; a.dirty = false; }
     else SetMessage(a, "Cannot save " + path, true);
 }
@@ -148,6 +148,7 @@ static void PushUndo(App& a, int kind) {
 // 每次修改之後：重新切積木、停止執行、標記要存檔
 static void Edited(App& a) {
     ClampCursor(a);
+    a.editSerial++;
     a.dirty = true;
     a.scrollToCursor = true;
     a.editTime = GetTime();
@@ -286,8 +287,22 @@ static std::string CodepointUtf8(int cp) {
     return std::string(p, size);
 }
 
+bool EditorLastEditWasTyping(const App& a) { return a.lastEdit == EDIT_TYPE || a.lastEdit == EDIT_BACK; }
+
+void EditorReplace(App& a, int line, int fromCol, int toCol, const std::string& text) {
+    PushUndo(a, EDIT_OTHER);
+    std::string& s = a.src[line];
+    s.replace(fromCol, toCol - fromCol, text);
+    a.curLine = line;
+    a.curCol = fromCol + (int)text.size();
+    Edited(a);
+    a.lastEdit = EDIT_OTHER;
+}
+
 void EditorKeyboard(App& a) {
     ClampCursor(a);
+    int serial0 = a.editSerial, line0 = a.curLine, col0 = a.curCol;
+    bool compUsed = CompletionKeyboard(a);   // 補全清單開著：Tab / ↑↓ 給清單
     bool ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
     bool shift = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 
@@ -320,7 +335,7 @@ void EditorKeyboard(App& a) {
     if (Pressed(KEY_ENTER) || Pressed(KEY_KP_ENTER)) { PushUndo(a, EDIT_OTHER); NewLine(a); Edited(a); }
     if (Pressed(KEY_BACKSPACE)) { PushUndo(a, EDIT_BACK); Backspace(a); Edited(a); }
     if (Pressed(KEY_DELETE)) { PushUndo(a, EDIT_OTHER); DeleteForward(a); Edited(a); }
-    if (Pressed(KEY_TAB)) { PushUndo(a, EDIT_OTHER); Indent(a, shift); Edited(a); }
+    if (Pressed(KEY_TAB) && !compUsed) { PushUndo(a, EDIT_OTHER); Indent(a, shift); Edited(a); }
 
     // ---- 移動游標 ----
     const std::string& s = a.src[a.curLine];
@@ -335,8 +350,8 @@ void EditorKeyboard(App& a) {
         Moved(a);
     }
     int vert = 0;
-    if (Pressed(KEY_UP)) vert = -1;
-    if (Pressed(KEY_DOWN)) vert = 1;
+    if (Pressed(KEY_UP) && !compUsed) vert = -1;
+    if (Pressed(KEY_DOWN) && !compUsed) vert = 1;
     if (Pressed(KEY_PAGE_UP)) vert = -15;
     if (Pressed(KEY_PAGE_DOWN)) vert = 15;
     if (vert) { a.curLine += vert; ClampCursor(a); a.curCol = a.goalCol; Moved(a, true); }
@@ -346,17 +361,23 @@ void EditorKeyboard(App& a) {
         Moved(a);
     }
     if (IsKeyPressed(KEY_END)) { a.curCol = (int)a.src[a.curLine].size(); Moved(a); }
+    CompletionAfterInput(a, serial0, line0, col0);
 }
 
 void EditorTypeScript(App& a, const std::string& keys) {
     ClampCursor(a);
     for (size_t i = 0; i < keys.size(); i++) {
+        int serial0 = a.editSerial, line0 = a.curLine, col0 = a.curCol;
         char c = keys[i];
         if (c == '\n') { PushUndo(a, EDIT_OTHER); NewLine(a); }
         else if (c == '\b') { PushUndo(a, EDIT_BACK); Backspace(a); }
-        else if (c == '\t') { PushUndo(a, EDIT_OTHER); Indent(a, false); }
+        else if (c == '\t') {
+            if (CompletionAcceptSelected(a)) continue;          // 清單開著：跟按 Tab 一樣補完
+            PushUndo(a, EDIT_OTHER); Indent(a, false);
+        }
         else { PushUndo(a, EDIT_TYPE); InsertText(a, std::string(1, c)); }
         Edited(a);
+        CompletionAfterInput(a, serial0, line0, col0);
     }
 }
 
@@ -421,7 +442,7 @@ static std::vector<Span> Highlight(const std::string& s) {
     if (!w.empty() && i < codeEnd && s[i] == ':') {   // 標籤
         i++;
         if (i < codeEnd && s[i] == ':') i++;
-        out.push_back({ st, i, ACCENT });
+        out.push_back({ st, i, ACCENT_DEFAULT });
         skipSpace();
         st = word();
         w = Lower(s.substr(st, i - st));
@@ -433,12 +454,12 @@ static std::vector<Span> Highlight(const std::string& s) {
         std::string w2 = Lower(s.substr(st2, i - st2));
         i = save;
         if (w == ".data" || w == ".code") out.push_back({ st, st + (int)w.size(), C_PURPLE });
-        else if (w2 == "proc" || w2 == "endp") out.push_back({ st, codeEnd, ACCENT });
+        else if (w2 == "proc" || w2 == "endp") out.push_back({ st, codeEnd, ACCENT_DEFAULT });
         else {
             int op = LookupMnemonic(w);
             if (op == OP_CALL) out.push_back({ st, st + (int)w.size(), C_GREEN });
             else if (op >= OP_JMP && op <= OP_LOOPNE) out.push_back({ st, st + (int)w.size(), C_ORANGE });
-            else if (op >= 0) out.push_back({ st, st + (int)w.size(), ACCENT });
+            else if (op >= 0) out.push_back({ st, st + (int)w.size(), ACCENT_DEFAULT });
             else if (IsTypeWord(w2)) out.push_back({ st2, st2 + (int)w2.size(), C_PURPLE });   // 變數宣告
         }
     }
@@ -460,6 +481,12 @@ static void DrawCodeLine(const std::string& s, float x, float y) {
     }
     draw(pos, (int)s.size(), TEXT);
 }
+
+void DrawAsmLine(const std::string& s, float x, float y) { DrawCodeLine(s, x, y); }
+
+static Vector2 s_caret{};
+static bool s_caretVisible = false;
+bool EditorCaret(Vector2& pos) { pos = s_caret; return s_caretVisible; }
 
 void ProgramPanel(App& a, Rectangle r) {
     ClampCursor(a);
@@ -506,7 +533,8 @@ void ProgramPanel(App& a, Rectangle r) {
 
     // ---- 滑鼠：點文字放游標、點左邊設中斷點 ----
     Rectangle area = { r.x + 2, top, r.width - 4, (float)(visible * rowH) };
-    if (!a.showResult && Hover(area) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+    bool onComp = a.comp.open && CheckCollisionPointRec(GetMousePosition(), a.comp.rect);   // 點補全清單不算點程式
+    if (!a.showResult && !onComp && Hover(area) && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         Vector2 m = GetMousePosition();
         int li = a.progScroll + (int)((m.y - top) / rowH);
         bool below = li >= n;
@@ -549,7 +577,10 @@ void ProgramPanel(App& a, Rectangle r) {
     }
 
     // ---- 游標（閃爍；剛打字時一直亮）----
+    s_caretVisible = false;
     if (!a.showResult && a.curLine >= a.progScroll && a.curLine < a.progScroll + visible) {
+        s_caretVisible = true;
+        s_caret = { tx + TextW(a.src[a.curLine].substr(0, a.curCol)) - 1, rowY(a.curLine) - 1 };
         double t = GetTime() - a.editTime;
         if (std::fmod(t, 1.0) < 0.6) {
             float cx = tx + TextW(a.src[a.curLine].substr(0, a.curCol)) - 1;

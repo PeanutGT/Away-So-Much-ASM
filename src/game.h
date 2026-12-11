@@ -4,6 +4,9 @@
 //    main.cpp    主迴圈、畫面切換、Run / Step / Step Back / Reset 的控制邏輯
 //    render.cpp  地圖、暫存器面板、記憶體面板（DrawMap / DrawPanels）
 //    editor.cpp  程式區：文字編輯器、中斷點、執行位置；之後可以加拖曳積木（BlockEditor）
+//    briefing.cpp  進關卡時的關卡簡報
+//    skilltree.cpp 技能樹（所有指令排成一棵樹，學過的點亮）
+//    cutscene.cpp  過場：系列標題（intro:）、系列破關（ending:）、開場
 //    ui.h        按鈕、面板、配色
 //
 //  注意：raylib.h 不能跟 windows.h 一起 include。
@@ -12,11 +15,14 @@
 #include "shared.h"
 #include "program.h"
 #include "level.h"
+#include "reference.h"
+#include "worldmap.h"
 #include "raylib.h"
 #include <string>
 #include <vector>
 #include <deque>
 
+constexpr const char* PROGRESS_PATH = "saves/progress.txt";
 constexpr int SCREEN_W = 1280;
 constexpr int SCREEN_H = 800;
 
@@ -30,6 +36,33 @@ constexpr Rectangle RECT_CONTROLS = {  16, 742, 1248,  46 };
 
 enum class Screen { Title, LevelSelect, Level, Ending };
 
+// Tab 自動補全（complete.cpp）
+struct CompItem {
+    std::string text;                   // 補完後的字
+    std::string desc;                   // 右邊的一行說明
+    bool isNew = false;                 // 這關 new: 開放的
+    bool space = false;                 // 補完後自動加一個空白（有運算元的指令）
+};
+struct Completion {
+    bool open = false;
+    std::vector<CompItem> items;
+    int sel = 0, scroll = 0;
+    int line = -1, startCol = 0, endCol = 0;   // 正在補的字在哪一行、從第幾欄到第幾欄
+    Rectangle rect{};                   // 上一幀畫的位置（程式區的滑鼠點擊要避開）
+};
+
+// 過場（cutscene.cpp）：黑畫面中央一個字一個字打出標題，下面幾行台詞。
+// 開著時蓋住整個畫面、鍵盤滑鼠都交給它，關掉後底下的畫面照常（關卡簡報、選關…）
+struct Cutscene {
+    bool open = false;
+    std::string label;                  // 標題上面的小字（例如 SERIES CLEAR），可以是空的
+    std::string title;                  // 打字效果的大標題
+    std::vector<std::string> lines;     // 標題下面的台詞（自動換行）
+    Color color{};                      // 標題的顏色（系列主色）
+    float t = 0;                        // 已經播了幾秒
+    bool still = false;                 // 截圖模式：停在全部打完的樣子，不會自己關掉
+};
+
 // 編輯器的 undo 快照
 struct EditSnap {
     std::vector<std::string> src;
@@ -39,13 +72,20 @@ struct EditSnap {
 
 struct App {
     Screen screen = Screen::Title;
-    std::vector<LevelInfo> levels;
+    LevelSet set;                       // levels/series.txt：系列和所有關卡
+    WorldMap world;                     // levels/map.txt（set.map 指到這裡）
+    MapView view;                       // 世界地圖畫面：CodeBot 的位置、鏡頭、動畫
+    Reference ref;                      // levels/reference.txt（關卡簡報的指令說明和範例）
+    std::string refError;               // 讀不到就留著錯誤訊息，簡報裡顯示，遊戲照常玩
+    SkillTree tree;                     // levels/skilltree.txt（技能樹的排法）
+    std::string treeError;
     Progress progress;
     std::string fatal;                  // 啟動就失敗（契約不一致、關卡檔壞掉）
     bool noSave = false;                // 截圖模式：過關不寫存檔
 
     // ---- 目前關卡 ----
-    int cur = 0;                        // 0–15（= 關卡編號）
+    int cur = 0;                        // set.levels 的 index
+    std::string progressNote;           // 舊進度轉換成新格式時的訊息（顯示在選關畫面）
     Program prog;
     std::string progSource;             // 程式是從哪個檔案讀的（顯示用）
     bool prepared = false;              // 已經組譯成功並 Reset
@@ -57,6 +97,19 @@ struct App {
     int hintsShown = 0;
     bool showResult = false;
     bool showHints = false;             // 提示書視窗（Hint 按鈕 / F1）
+    bool showBrief = false;             // 關卡簡報（進關卡時自動打開、Intro 按鈕）
+    int briefSel = 0;                   // 簡報裡選中第幾個新指令
+    // ---- 技能樹（skilltree.cpp）：選關畫面和關卡畫面都能打開（F2）----
+    bool showSkills = false;
+    bool skillFromLevel = false;        // 從關卡打開：點亮 = 這關能用
+    bool skillDetail = false;           // 選中指令的完整說明和範例
+    std::string skillSel;               // 選中的指令名稱
+    float skillScroll = 0;
+    int skillTab = 0;                   // 上方分頁：0 = 指令（樹）、1 暫存器、2 旗標、3 語法、4 格子
+    std::string docSel;                 // 分頁 1–4 選中的條目名稱
+    // ---- 選關畫面的側邊欄（左上角三條槓）----
+    bool sideMenu = false;
+    float sideMenuT = 0;                // 0 = 收起來、1 = 完全拉出（動畫用）
     std::string message;                // 控制列右邊的訊息
     bool messageError = false;
     int progScroll = 0;                 // 程式區捲到第幾行
@@ -73,6 +126,9 @@ struct App {
     bool scrollToCursor = false;
     std::vector<EditSnap> undo, redo;
     int lastEdit = 0, lastEditLine = -1;  // 連續打字合併成一次 undo
+    int editSerial = 0;                 // 每修改一次 +1（補全用來分辨「剛打字」和「只是移動游標」）
+    Completion comp;
+    Cutscene cut;
 };
 
 // main.cpp
@@ -83,6 +139,7 @@ void StepOnce(App& a);
 void StepBack(App& a);
 void ResetRun(App& a);
 void ProgramChanged(App& a);            // 程式被改了：停止執行、地圖回到初始狀態
+void SaveAppProgress(App& a);           // 寫 saves/progress.txt（截圖模式 noSave 時不寫）
 
 // render.cpp
 void DrawMapPanel(const App& a, Rectangle r);
@@ -94,7 +151,33 @@ void SetProgramText(App& a, const std::string& text, bool undoable = false);  //
 void ReparseProgram(App& a);            // src → prog：重新切積木、套上中斷點
 void EditorKeyboard(App& a);            // 每幀：打字、方向鍵、Ctrl 快捷鍵
 void EditorTypeScript(App& a, const std::string& keys);  // 截圖模式用：模擬打字（\n = Enter，\b = Backspace）
-void SaveProgram(App& a);               // 寫 saves/levelNN.asm
+void SaveProgram(App& a);               // 寫 saves/<系列>/<名稱>.asm
 void SaveIfDirty(App& a);
 void EditorAutosave(App& a);            // 停止打字 2 秒後自動存檔
 void ProgramPanel(App& a, Rectangle r);
+void DrawAsmLine(const std::string& s, float x, float y);   // 一行組語，用編輯器的顏色畫
+
+bool EditorLastEditWasTyping(const App& a);   // 最後一次修改是打字或 Backspace
+void EditorReplace(App& a, int line, int fromCol, int toCol, const std::string& text);   // 一步復原
+bool EditorCaret(Vector2& pos);         // 上一幀游標畫在哪裡（看不到時回傳 false）
+// complete.cpp
+bool CompletionKeyboard(App& a);        // 清單開著時接手 Tab / ↑↓ / Esc / Enter；回傳 true = 方向鍵和 Tab 被用掉了
+void CompletionAfterInput(App& a, int serialBefore, int lineBefore, int colBefore);  // 打字後更新、移動後關掉
+void DrawCompletion(App& a);
+bool CompletionAcceptSelected(App& a);  // 截圖模式的 \t：清單開著就補完（跟按 Tab 一樣）            // 畫清單（蓋在所有面板上面）、處理滑鼠
+// briefing.cpp
+void OpenBriefing(App& a);              // 關卡簡報：任務說明 + 這關新開放的指令和範例
+void DrawBriefing(App& a);              // 畫簡報並處理它的按鍵（開著時鍵盤交給它）
+void DrawRefEntry(const RefEntry& e, int x, int y, int w, int bottom);   // 一個指令的用法、說明、範例（技能樹也用）
+// cutscene.cpp
+void OpenSeriesIntro(App& a, int series);     // 系列標題過場（沒有 intro: 的系列不顯示），記 seen 並存檔；世界地圖的 I 鍵重看也用這個
+bool MaybeSeriesIntro(App& a, int series);    // 第一次進這個系列（seen 沒有它）才打開；回傳有沒有打開
+void OpenSeriesEnding(App& a, int series);    // 系列全部破完才顯示 ending:（沒破完或沒寫 ending: 就不做事）
+bool MaybeOpening(App& a);                    // 新存檔第一次開始遊戲：開場台詞，記 seen opening
+bool OpenCutsceneShot(App& a, const std::string& what);   // 截圖模式的 opening / series:<id> / ending:<id>；不是這幾種回傳 false
+void UpdateCutscene(App& a);                  // 按任意鍵或點滑鼠跳過
+void DrawCutscene(App& a);                    // 畫過場、計時，播完自己關掉
+// skilltree.cpp
+void OpenSkillTree(App& a, bool fromLevel);
+void OpenSkillTreeAt(App& a, const std::string& word);  // Ctrl+F2：直接打開這個字的說明（指令、暫存器、旗標…）
+void DrawSkillTree(App& a);             // 畫技能樹並處理它的按鍵（開著時鍵盤交給它）
