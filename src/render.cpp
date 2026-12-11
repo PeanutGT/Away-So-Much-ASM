@@ -100,7 +100,7 @@ static void DrawTile(uint8_t cell, float x, float y, float s) {
     }
     case T_BIT:                                           // 資料位元
         if (g_tex.bit.id != 0) { DrawTex(g_tex.bit, x + s * 0.1f, y + s * 0.1f, s * 0.8f); break; }
-        DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.22f, 45, ACCENT);
+        DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.22f, 45, ACCENT_DEFAULT);
         DrawPoly({ x + s / 2, y + s / 2 }, 4, s * 0.12f, 45, WHITE);
         break;
     case T_PACKET:                                        // 封包
