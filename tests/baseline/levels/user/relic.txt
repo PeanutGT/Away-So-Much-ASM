@@ -1,0 +1,24 @@
+# AwaySoMuch user/relic
+title: Relic
+text: The User's desk is buried in dust. Pick up every data relic (*), then stand on E.
+goal: bits exit
+dir: right
+stars: 14 14          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+new: Pick
+hint: Walk onto a data relic (*) and call Pick to pick it up.
+hint: Calling Pick where there is nothing to pick up stops the program, so count your steps.
+hint: The level is only cleared when every relic is picked up AND you exit on the socket.
+hint: There are 3 relics: two on the first corridor, one right after the turn.
+hint: Forward 2, Pick, Forward 3, Pick, Forward, TurnRight, Forward, Pick, Forward 2, exit.
+map:
+################
+################
+##@.*..*.#######
+########*#######
+########.#######
+########E#######
+################
+################
+################
+################

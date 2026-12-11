@@ -1,0 +1,35 @@
+# AwaySoMuch user/tally
+title: Tally
+text: Nobody knows how many records survived. Read them all (I), write the count at (U).
+goal: output
+dir: right
+stars: 10 36          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 12 -5 33 8 0 41 7
+output: 7
+new: data INC
+hint: You need a number that remembers the count. Declare a variable in .data, for example count WORD 0.
+hint: inc count adds 1 to it. Do that once for every number you read.
+hint: Read until ReadInt sets CF = 1 (jc), like in the I/O Port level. You do not need the numbers themselves.
+hint: When the input is empty, walk to the output port, mov ax, count and call WriteInt.
+hint: again: ReadInt / jc done / inc count / jmp again. done: Forward 2, mov ax, count, WriteInt, exit.
+code: .data
+code: count WORD 0              ; a variable in memory, starts at 0
+code: 
+code: .code
+code: main PROC
+code:     call Forward            ; onto the input port (I)
+code:     ; ? read until the input is empty, adding 1 to count each time
+code:     exit
+code: main ENDP
+map:
+################
+################
+################
+################
+##@I.U##########
+################
+################
+################
+################
+################

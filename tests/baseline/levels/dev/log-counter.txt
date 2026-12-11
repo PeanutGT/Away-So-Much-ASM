@@ -1,0 +1,26 @@
+# AwaySoMuch dev/log-counter
+title: Log Counter
+text: The build log lost its line count. Read every entry (I), then write how many at (U).
+goal: output
+dir: right
+stars: 10 44          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 404 200 500 301 200 418 503 200 201
+output: 9
+new: data INC
+hint: Declare a variable in .data to hold the count, for example lines WORD 0.
+hint: inc lines adds 1 to it. Do that once for every entry you read.
+hint: Read until ReadInt sets CF = 1 (jc). The entries themselves do not matter.
+hint: The output port is two tiles further. mov ax, lines, then call WriteInt there.
+hint: again: ReadInt / jc done / inc lines / jmp again. done: Forward 2, mov ax, lines, WriteInt, exit.
+map:
+################
+################
+################
+##@I.U##########
+################
+################
+################
+################
+################
+################

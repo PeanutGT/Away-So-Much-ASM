@@ -53,6 +53,8 @@ map:
 | `lock` | `<鎖值> <正確密碼>`：`call ReadLock` 讀到鎖值，`call Unlock` 要給正確密碼。<br>或 `random <運算> <數字> …`：每次執行抽一個鎖值，密碼 = 鎖值依序套用這些運算（xor and or add sub shl shr rol ror），例如 `random xor 0F0Fh shl 2`。CoreTest 會用 8 個鎖值測，寫死密碼的解答過不了 | |
 | `flags` | `hidden`：戰爭迷霧，只看得到走過的附近 | |
 | `map` | 後面接地圖，一直讀到 **空行、下一個 `key:` 行或檔案結尾**。有幾行就是多高、最長那行有幾個字就是多寬，最大 **32 × 20**；比較短的行後面當牆。地圖外面也當牆（撞牆、`call Scan` 回傳 1）。<br>地圖裡的 `#` 開頭的行是牆，不是註解，所以地圖區塊中間不能寫註解 | |
+| `code` | （選用）**起始程式**：一行一個 `code:`，冒號後面的內容照原樣（縮排、`;` 註解都保留）。玩家第一次進關卡、還沒有存檔時，程式區先放這段。入門關卡用來給骨架，要玩家填的地方寫成有 `?` 的註解，例如 `; ? jump to found`。`--check` 會檢查：拿掉有 `?` 的行之後組譯得過、只用這關開放的指令，而且**直接跑不能過關** | 空程式 |
+| `variant` | （選用）**地圖變體**：寫在 `map:` 後面，接一張完整的地圖（跟 `map:` 一樣的寫法，大小可以不同），可以寫好幾個。進關卡時隨機挑一張，地圖右下角顯示 `Map 2/3`。過關時遊戲會用同一個程式跑其他每一張，有一張過不了就換到那張、不算過關。`CoreTest --all` 每一張都跑。用來逼玩家寫通用的程式（例如用 Scan，不能數格子）。變體不套用 `params:`，也不能跟 `deco:` 一起用；`stars:` 的時脈數用最長那張的 | 無 |
 | `params` | （選用）要寫在 `map:` 後面，接跟地圖一樣大（或比較小）的 16 進位數字 `0`–`f`，放進該格的高 4 位元：門 / 開關的顏色、傳送門的配對編號。`.` 或空白 = 0 | 全部 0 |
 
 ## 地圖字元
@@ -241,5 +243,7 @@ dev/adder    (4,4) must stay a wall (next to the play area), found '.'
 3. 在 `solutions/<系列>/<名稱>.asm` 寫參考解答
 4. `.\bin\Debug\CoreTest.exe dev/adder solutions\dev\adder.asm -v` 一步一步看（關卡也可以寫編號，例如 `D2`）
 5. 把解答的積木數 / 時脈數填進 `stars:`
-6. `.\bin\Debug\CoreTest.exe --all` 確認每關都過，`.\bin\Debug\CoreTest.exe --check` 確認指令說明齊全、每個關卡檔都在清單裡、每關都有解答
+6. `.\bin\Debug\CoreTest.exe --all` 確認每關都過，`.\bin\Debug\CoreTest.exe --check` 確認指令說明齊全、每個關卡檔都在清單裡、每關都有解答。
+   `.\bin\Debug\CoreTest.exe --curve` 看學習曲線：一關只教一件新東西、開放的都要用到、解答不要突然長一倍（原則見 [docs/關卡擴充計畫.md](../docs/關卡擴充計畫.md)）
+   新關卡也複製一份到 `tests/baseline/levels/<系列>/<名稱>.txt`，之後改畫面的人才不會不小心改到玩法
 7. `.\bin\Debug\AwaySoMuch.exe --shot check.png dev/adder:end` 看畫面，`D2:intro` 看關卡簡報，`D2:skills` 看技能樹

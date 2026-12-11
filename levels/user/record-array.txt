@@ -1,0 +1,26 @@
+# AwaySoMuch user/record-array
+title: Record Array
+text: The records came in backwards. Read them all, write them at (U) in reverse order.
+goal: output
+dir: right
+stars: 17 81          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 4 8 15 16 23 42
+output: 42 23 16 15 8 4
+new: ADD DEC
+hint: Keep every number in an array: arr WORD 16 DUP(0) gives 16 words, all 0.
+hint: arr[si] is the word at byte offset SI. A WORD is 2 bytes, so the next one is at SI + 2: add si, 2.
+hint: After reading, SI points just past the last number. Walk back down: dec si twice, then mov ax, arr[si].
+hint: Stop writing when SI is back to 0 (cmp si, 0 / je done).
+hint: read: ReadInt / jc write / mov arr[si], ax / add si, 2 / jmp read. write: cmp si,0 / je done / dec si / dec si / mov ax, arr[si] / WriteInt / jmp write.
+map:
+################
+################
+################
+################
+##@I.U##########
+################
+################
+################
+################
+################

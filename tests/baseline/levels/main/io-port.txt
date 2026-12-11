@@ -7,7 +7,7 @@ stars: 14 52          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 7 3 9 1
 output: 7 3 9 1
-new: ReadInt WriteInt JC
+new: JC
 hint: Step onto the input port (I). call ReadInt puts the next number into AX.
 hint: Walk to the output port (U) and call WriteInt: it writes whatever is in AX.
 hint: The four tiles form a small loop. Walking around it with Forward and TurnRight brings you back to the input.

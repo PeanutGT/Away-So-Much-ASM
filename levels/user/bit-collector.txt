@@ -5,7 +5,6 @@ goal: bits exit
 dir: right
 stars: 12 410          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
-new: Pick INC DEC data
 hint: call Scan tells you what is in front: 1 wall, 2 data bit (*), 5 CPU socket (E), 10 cryo-bus (~).
 hint: Start from your Follow the Wall program: turn right at a wall, otherwise call Forward.
 hint: When Scan saw a data bit (2), call Forward and then call Pick: Pick grabs the bit you are standing on.

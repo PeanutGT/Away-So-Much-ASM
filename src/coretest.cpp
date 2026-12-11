@@ -6,6 +6,7 @@
 //    CoreTest <level.txt> <program.asm> -v  每一步用 Irvine32 印出 CPU 狀態（Core_DumpState）
 //    CoreTest --check                       檢查 levels/reference.txt：每關 new: 的指令都有說明，
 //                                           範例組譯得過、只用到那一關開放的東西、放得進關卡簡報
+//    CoreTest --curve                       學習曲線報表：每關新開放幾個、參考解答有沒有用到、積木數
 //
 //  push 之前先跑一次 --all，確定沒有把別人的關卡弄壞。
 // =============================================================================
@@ -25,17 +26,21 @@
 #include <cctype>
 
 // 跑一個程式；回傳 true = 過關。lock: random 的關卡用 seed 抽鎖值；quietWin = 過關時不印
+// variant = 第幾張地圖（variant: 的關卡）
 static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbose,
-                   uint32_t seed = 1, bool quietWin = false) {
+                   uint32_t seed = 1, bool quietWin = false, int variant = 0) {
     std::string text;
     char head[128];
+    std::string title = lv.title;
+    if (lv.VariantCount() > 1) title += " [map " + std::to_string(variant + 1) + "/" + std::to_string(lv.VariantCount()) + "]";
     if (lv.lockRandom) {
         LevelDef d = lv.def;
         RollLock(lv, d, seed);
-        char t[64];
-        std::snprintf(t, sizeof t, "%s [lock %04Xh]", lv.title.c_str(), d.lockValue);
-        std::snprintf(head, sizeof head, "%-3s %-22s %-18s", lv.code.c_str(), lv.id.c_str(), t);
-    } else std::snprintf(head, sizeof head, "%-3s %-22s %-18s", lv.code.c_str(), lv.id.c_str(), lv.title.c_str());
+        char t[16];
+        std::snprintf(t, sizeof t, " [lock %04Xh]", d.lockValue);
+        title += t;
+    }
+    std::snprintf(head, sizeof head, "%-3s %-22s %-18s", lv.code.c_str(), lv.id.c_str(), title.c_str());
     if (!ReadTextFile(progPath, text)) {
         std::printf("%s SKIP   (no %s)\n", head, progPath.c_str());
         return false;
@@ -54,6 +59,7 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
         return false;
     }
     g_level = lv.def;
+    ApplyVariant(lv, g_level, variant);
     RollLock(lv, g_level, seed);
     if (UploadProgram(p) != ASM_OK) {
         std::printf("%s ERROR  line %d: %s\n", head, p.errorLine, p.error.c_str());
@@ -79,13 +85,113 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
     return false;
 }
 
-// 鎖值隨機的關卡要用好幾個鎖值都過關才算過（擋掉把密碼寫死的解答）
+// 鎖值隨機的關卡要用好幾個鎖值都過關才算過（擋掉把密碼寫死的解答）；
+// 有 variant: 的關卡每張地圖都要過（擋掉數格子寫死的解答），每張印一行
 static bool RunLevel(const LevelInfo& lv, const std::string& progPath, bool verbose) {
-    if (!lv.lockRandom) return RunOne(lv, progPath, verbose);
-    const uint32_t kSeeds = 8;
-    for (uint32_t s = 1; s < kSeeds; s++)
-        if (!RunOne(lv, progPath, verbose, s, true)) return false;
-    return RunOne(lv, progPath, verbose, kSeeds);
+    const uint32_t kSeeds = lv.lockRandom ? 8 : 1;
+    bool ok = true;
+    for (int v = 0; v < lv.VariantCount(); v++) {
+        bool vok = true;
+        for (uint32_t s = 1; s < kSeeds && vok; s++)
+            if (!RunOne(lv, progPath, verbose, s, true, v)) vok = false;
+        if (vok) vok = RunOne(lv, progPath, verbose, kSeeds, false, v);
+        ok = ok && vok;
+    }
+    return ok;
+}
+
+// 跑參考解答拿積木數（--curve 用）；過不了回傳 -1
+static int SolutionBlocks(const LevelInfo& lv) {
+    std::string text;
+    if (!ReadTextFile(SolutionPath(lv), text)) return -1;
+    Program p;
+    LoadProgramText(text, p);
+    if (!BuildProgram(p)) return -1;
+    g_level = lv.def;
+    ApplyVariant(lv, g_level, 0);
+    RollLock(lv, g_level, 1);
+    if (UploadProgram(p) != ASM_OK) return -1;
+    Core_Reset();
+    int guard = 0;
+    while (g_state.status <= ST_RUNNING && guard++ < 200000) Core_Step();
+    return g_state.status == ST_WON ? (int)g_blockCount : -1;
+}
+
+// 參考解答有沒有用到 new: 的某一項（照字看：指令 / call 的程序名稱、data = 有 .data、PROC = 自己寫了程序）
+static bool SolutionUses(const std::string& solution, const std::string& item) {
+    std::string want = Lower(item);
+    std::set<std::string> words;
+    int procs = 0;
+    bool data = false;
+    for (auto& raw : SplitLines(solution)) {
+        std::string line = raw.substr(0, raw.find(';'));
+        std::string cur;
+        std::vector<std::string> ws;
+        for (char c : line + " ") {
+            if (std::isalnum((unsigned char)c) || c == '_' || c == '.') cur += (char)std::tolower((unsigned char)c);
+            else { if (!cur.empty()) ws.push_back(cur); cur.clear(); }
+        }
+        for (auto& w : ws) words.insert(w);
+        if (!ws.empty() && ws[0] == ".data") data = true;
+        if (ws.size() >= 2 && ws[1] == "proc" && ws[0] != "main") procs++;
+    }
+    if (want == "data" || want == ".data") return data;
+    if (want == "proc") return procs > 0;
+    if (want == "ret") return words.count("ret") > 0;
+    return words.count(want) > 0;
+}
+
+// ---------------------------------------------------------------- --curve
+// 學習曲線報表（docs/關卡擴充計畫.md F3）：只是警告，不算錯誤
+static int CurveReport(const LevelSet& set) {
+    int warnings = 0;
+    for (const auto& ser : set.series) {
+        if (ser.levels.empty()) continue;
+        std::printf("\n%s (%s)\n  %-4s %-24s %-4s %-6s %-7s %s\n", ser.title.c_str(), ser.id.c_str(),
+                    "", "level", "new", "blocks", "x prev", "new items (* = not in the reference solution; a family like JA JAE JB JBE counts once)");
+        int prevBlocks = -1;
+        for (int li : ser.levels) {
+            const LevelInfo& lv = set.levels[li];
+            std::string sol;
+            ReadTextFile(SolutionPath(lv), sol);
+            int blocks = SolutionBlocks(lv);
+            // 同一家族（例如 JA JAE JB JBE、PUSH POP）算一件新東西；家族裡有一個用到就不算「沒用到」
+            static const std::vector<std::vector<std::string>> families = {
+                { "ja", "jae", "jb", "jbe" }, { "jg", "jge", "jl", "jle" }, { "js", "jns" }, { "je", "jne" },
+                { "push", "pop" }, { "pick", "drop" }, { "readint", "writeint" }, { "readlock", "unlock" },
+                { "loopz", "loopnz" }, { "proc", "ret" }, { "data", "inc", "dec" },
+            };
+            auto familyOf = [&](const std::string& it) {
+                std::string l = Lower(it);
+                for (size_t f = 0; f < families.size(); f++)
+                    for (auto& m : families[f]) if (m == l) return (int)f;
+                return -1;
+            };
+            std::string items, warn;
+            int unused = 0, things = 0;
+            std::set<int> famSeen, famUsed;
+            for (auto& it : lv.newItems) if (SolutionUses(sol, it) && familyOf(it) >= 0) famUsed.insert(familyOf(it));
+            for (auto& it : lv.newItems) {
+                bool used = SolutionUses(sol, it);
+                int f = familyOf(it);
+                items += " " + it + (used ? "" : "*");
+                if (f < 0 || famSeen.insert(f).second) things++;
+                if (!used && (f < 0 || !famUsed.count(f))) unused++;
+            }
+            char ratio[16] = "";
+            if (prevBlocks > 0 && blocks > 0) std::snprintf(ratio, sizeof ratio, "%.1f", (double)blocks / prevBlocks);
+            if (things > 3) warn += " [teaches " + std::to_string(things) + " things]";
+            if (unused) warn += " [" + std::to_string(unused) + " unused]";
+            if (prevBlocks > 0 && blocks > 2 * prevBlocks) warn += " [solution more than 2x longer]";
+            if (blocks < 0) warn += " [solution does not pass]";
+            std::printf("  %-4s %-24s %-4d %-6d %-7s%s%s\n", lv.code.c_str(), lv.id.c_str(), things, blocks,
+                        ratio, items.c_str(), warn.empty() ? "" : ("   WARN" + warn).c_str());
+            if (!warn.empty()) warnings++;
+            if (blocks > 0) prevBlocks = blocks;
+        }
+    }
+    std::printf("\n%d level(s) with warnings\n", warnings);
+    return 0;
 }
 
 // ---------------------------------------------------------------- --check
@@ -353,6 +459,26 @@ static int CheckReference(const LevelSet& set) {
         std::string why = CheckPlayArea(base, lv.file);
         if (!why.empty()) fail(lv.id, why);
     }
+    // 8. 起始程式 code:：拿掉有 ? 的行（要玩家填的空）之後要組譯得過、只用這關開放的指令，而且直接跑不能過關
+    for (auto& lv : levels) {
+        if (lv.starter.empty()) continue;
+        std::string kept;
+        for (auto& l : SplitLines(lv.starter)) if (l.find('?') == std::string::npos) kept += l + "\n";
+        Program p;
+        LoadProgramText(kept, p);
+        if (!BuildProgram(p)) { fail(lv.id, "code: line " + std::to_string(p.errorLine) + ": " + p.error); continue; }
+        int eb;
+        std::string why = CheckAllowed(lv, p, eb);
+        if (!why.empty()) { fail(lv.id, "code: uses something this level does not have: " + why); continue; }
+        g_level = lv.def;
+        ApplyVariant(lv, g_level, 0);
+        RollLock(lv, g_level, 1);
+        if (UploadProgram(p) != ASM_OK) { fail(lv.id, "code: " + p.error); continue; }
+        Core_Reset();
+        int guard = 0;
+        while (g_state.status <= ST_RUNNING && guard++ < 200000) Core_Step();
+        if (g_state.status == ST_WON) fail(lv.id, "code: already solves the level - leave something for the player");
+    }
     std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; "
                 "play area vs baseline: %d levels; %d problem(s)\n",
                 (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), (int)wm.nodes.size(), baselines, problems);
@@ -393,6 +519,7 @@ int main(int argc, char** argv) {
     }
 
     if (argc >= 2 && std::strcmp(argv[1], "--check") == 0) return CheckReference(set);
+    if (argc >= 2 && std::strcmp(argv[1], "--curve") == 0) return CurveReport(set);
 
     // --progress：讀 saves/progress.txt（舊格式會轉換成新格式），印出每關紀錄
     if (argc >= 2 && std::strcmp(argv[1], "--progress") == 0) {
@@ -426,6 +553,6 @@ int main(int argc, char** argv) {
         return RunLevel(lv, argv[2], verbose) ? 0 : 1;
     }
 
-    std::printf("usage:\n  CoreTest --all\n  CoreTest --check\n  CoreTest --progress\n  CoreTest <level id | code | level.txt> <program.asm> [-v]\n    (level id = dev/adder, code = D2)\n");
+    std::printf("usage:\n  CoreTest --all\n  CoreTest --check\n  CoreTest --curve\n  CoreTest --progress\n  CoreTest <level id | code | level.txt> <program.asm> [-v]\n    (level id = dev/adder, code = D2)\n");
     return 2;
 }

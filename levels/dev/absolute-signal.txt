@@ -7,7 +7,7 @@ stars: 15 79          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 3000
 input: 7 -12 0 -1 300 -250
 output: 7 12 0 1 300 250
-new: NEG JS JNS
+new: TEST NEG JS JNS
 hint: Stand on the input port (I) to read and on the output port (U) to write. They are next to each other.
 hint: A negative number has its top bit (the sign bit) set. TEST AX, AX sets SF to that bit.
 hint: JS jumps if SF = 1 (negative), JNS if SF = 0. NEG AX turns -12 into 12.

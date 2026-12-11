@@ -10,7 +10,7 @@
 series: main
 title: BOOT SEQUENCE
 color: 4FD1FF
-levels: tutorial boot long-bus follow-wall io-port
+levels: tutorial boot long-bus dark-hall turn-signal follow-wall echo io-port
 
 series: user
 title: mov user, AWAY
@@ -18,7 +18,7 @@ after: main
 color: FFB347
 intro: The User just stepped away. In silicon time, centuries pass.
 ending: The User is back with tea. Three human minutes. To you, a thousand years.
-levels: bit-collector sorting-core
+levels: relic bit-collector tally record-array backup-copies sorting-core
 
 series: dev
 title: mov dev, AWAY
@@ -26,7 +26,7 @@ after: main
 color: B478FF
 intro: The devs forgot the hardware long ago. Someone has to clean up underneath.
 ending: The devs push a new framework and never notice. The machine runs because of you.
-levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
+levels: belt-ride courier log-counter packet-mover adder patrol firewall absolute-signal signed-ranking bit-counter
 
 series: earth
 title: mov earth, AWAY
@@ -34,7 +34,7 @@ after: main
 color: 5A8CFF
 intro: Billions of miles from Earth. No signal, low power. Only ASM is left.
 ending: A faint ping from Earth, forty hours late: "Still there?" You answer in ASM.
-levels: encrypted-gate reverse dark-core star-map
+levels: echo-key xor-key encrypted-gate reverse subroutine dark-core bit-mask star-map
 
 series: you
 title: mov you, ASM

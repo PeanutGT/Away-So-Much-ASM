@@ -1,0 +1,62 @@
+# AwaySoMuch main/turn-signal
+title: Turn Signal
+text: Still dark. The bus bends right at random spots. Turn at walls, reach the socket (E).
+goal: exit
+dir: right
+stars: 11 173          # <blocks> <clocks> for the 2nd and 3rd star; clocks = the longest map
+maxclocks: 2000
+flags: hidden
+new: JMP JNE
+hint: Three checks, in this order: socket ahead? wall ahead? otherwise floor.
+hint: jne jumps when the last cmp was NOT equal. jmp always jumps, so it can build a loop that never ends by itself.
+hint: Socket ahead (5): step on it and exit. Wall ahead (1): TurnRight. Anything else: Forward.
+hint: After each turn or step, jmp back to the top and Scan again.
+hint: again: Scan / cmp ax,5 / je arrive / cmp ax,1 / jne go / TurnRight / jmp again / go: Forward / jmp again / arrive: Forward / exit.
+code: main PROC
+code: again:
+code:     call Scan
+code:     cmp  ax, 5
+code:     je   arrive             ; socket ahead
+code:     ; ? wall ahead (1)? if not, jump to go
+code:     call TurnRight
+code:     ; ? back to again
+code: go:
+code:     call Forward
+code:     ; ? back to again
+code: arrive:
+code:     call Forward
+code:     exit
+code: main ENDP
+map:
+################
+##@.....########
+#######.########
+#######.########
+####E...########
+################
+################
+################
+################
+################
+variant:
+################
+#@..........####
+###########.####
+###########.####
+###########.####
+###########.####
+###E........####
+################
+################
+################
+variant:
+################
+##@......#######
+###E####.#######
+###.####.#######
+###.####.#######
+###......#######
+################
+################
+################
+################

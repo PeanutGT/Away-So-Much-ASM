@@ -5,7 +5,6 @@ goal: exit
 dir: right
 stars: 11 467          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
-new: Scan CMP JMP JE JNE
 hint: call Scan puts the code of the tile in front of you into AX: 0 empty, 1 wall, 5 CPU socket. Mouse over a tile to see its code.
 hint: CMP AX, value, then JE label jumps if they are equal and JNE label jumps if not. JMP always jumps.
 hint: Make one decision and repeat it: socket ahead? wall ahead? otherwise step forward. JMP back to Scan after each move.

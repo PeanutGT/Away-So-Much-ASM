@@ -1,0 +1,26 @@
+# AwaySoMuch earth/bit-mask
+title: Bit Mask
+text: Star code from Earth: 4 moves of 2 bits, lowest first. Write each move (0-3) at (U).
+goal: output
+dir: right
+stars: 11 26          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 180
+output: 0 1 3 2
+new: AND SHR
+hint: 180 is 10 11 01 00 in binary. Read from the right, 2 bits at a time: 00, 01, 11, 10 = 0, 1, 3, 2.
+hint: and ax, 3 keeps only the lowest 2 bits (3 = 11b) and clears the rest.
+hint: shr bx, 2 shifts BX right by 2: the next 2 bits become the lowest ones.
+hint: Keep the code in BX. For each move: mov ax, bx / and ax, 3 / WriteInt / shr bx, 2.
+hint: Forward / ReadInt / mov bx, ax / Forward / mov cx, 4 / next: mov ax,bx / and ax,3 / WriteInt / shr bx,2 / loop next / exit.
+map:
+################
+################
+################
+##@IU###########
+################
+################
+################
+################
+################
+################

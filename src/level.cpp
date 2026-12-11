@@ -161,6 +161,51 @@ static bool CheckDeco(const LevelInfo& lv, std::string& err) {
     return true;
 }
 
+// map: / variant: 的地圖列填進 d（大小、lmap、起點、病毒）。lineBase = 第一列在檔案的第幾行（錯誤訊息用）
+static bool FillMap(LevelDef& d, const std::vector<std::string>& rows, int lineBase, const std::string& key,
+                    std::string& err) {
+    int h = (int)rows.size(), w = 0;
+    for (auto& r : rows) w = std::max(w, (int)r.size());
+    if (h == 0) { err = key + ": needs at least one row (line " + std::to_string(lineBase - 1) + ")"; return false; }
+    for (int y = 0; y < h; y++)
+        if ((int)rows[y].size() > MAP_MAX_W) {
+            err = key + ": row is " + std::to_string(rows[y].size()) + " wide, max " + std::to_string(MAP_MAX_W) +
+                  " (line " + std::to_string(lineBase + y) + ")";
+            return false;
+        }
+    if (h > MAP_MAX_H) {
+        err = key + ": " + std::to_string(h) + " rows, max " + std::to_string(MAP_MAX_H) +
+              " (line " + std::to_string(lineBase + MAP_MAX_H) + ")";
+        return false;
+    }
+    d.mapW = (uint8_t)w; d.mapH = (uint8_t)h;
+    std::memset(d.lmap, T_WALL, sizeof d.lmap);     // 實際大小以外、比較短的行後面都是牆
+    d.nenemies = 0;
+    std::memset(d.lenemies, 0, sizeof d.lenemies);
+    bool haveRobot = false;
+    for (int y = 0; y < h; y++) {
+        const std::string& row = rows[y];
+        for (int x = 0; x < (int)row.size(); x++) {
+            char c = row[x];
+            int tile = TileFromChar(c);
+            if (tile < 0) {
+                err = std::string("Unknown map char '") + c + "' at row " + std::to_string(y) +
+                      " col " + std::to_string(x) + " (line " + std::to_string(lineBase + y) + ")";
+                return false;
+            }
+            d.lmap[y * MAP_STRIDE + x] = (uint8_t)tile;
+            if (c == '@') { d.startX = (uint8_t)x; d.startY = (uint8_t)y; haveRobot = true; }
+            if ((c == 'X' || c == 'Y') && d.nenemies < MAX_ENEMIES) {
+                Enemy& e = d.lenemies[d.nenemies++];
+                e.ex = (uint8_t)x; e.ey = (uint8_t)y; e.ealive = 1;
+                e.edir = c == 'X' ? DIR_RIGHT : DIR_DOWN;
+            }
+        }
+    }
+    if (!haveRobot) { err = key + ": map has no robot '@' (line " + std::to_string(lineBase) + ")"; return false; }
+    return true;
+}
+
 bool ReadLevelText(const std::string& path, LevelText& out, std::string& err) {
     std::string text;
     if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }
@@ -173,6 +218,12 @@ bool ReadLevelText(const std::string& path, LevelText& out, std::string& err) {
         if (colon == std::string::npos) continue;
         std::string key = Lower(Trim(t.substr(0, colon)));
         std::string val = Trim(t.substr(colon + 1));
+        if (key == "variant") {                         // 其他地圖：整塊跳過（新關卡才會有，沒有基準檔）
+            size_t li = i + 1;
+            while (li < lines.size() && !IsBlockEnd(lines[li])) li++;
+            i = li - 1;
+            continue;
+        }
         if (key == "map" || key == "params" || key == "deco") {
             std::vector<std::string>& rows = key == "map" ? out.map : key == "params" ? out.params : out.deco;
             rows.clear();
@@ -194,6 +245,9 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }
     lv.file = path;
     lv.deco.clear();
+    lv.starter.clear();
+    lv.variants.clear();
+    std::vector<std::pair<int, std::vector<std::string>>> variantRows;   // variant: 的地圖列（最後才處理）
     LevelDef& d = lv.def;
     std::memset(&d, 0, sizeof(d));
     d.maxClocks = 2000;
@@ -218,6 +272,14 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
         char where[64];
         std::snprintf(where, sizeof where, " (line %d)", (int)i + 1);
 
+        if (key == "code") {
+            // 起始程式：一行一個 code:，冒號後面的一個空白拿掉，其他照原樣（縮排、; 註解都保留）
+            std::string raw = line.substr(line.find(':') + 1);
+            if (!raw.empty() && raw[0] == ' ') raw.erase(0, 1);
+            while (!raw.empty() && (raw.back() == ' ' || raw.back() == '\t' || raw.back() == '\r')) raw.pop_back();
+            lv.starter += raw + "\n";
+            continue;
+        }
         if (key == "title") lv.title = val;
         else if (key == "text") lv.text = lv.text.empty() ? val : lv.text + " " + val;
         else if (key == "hint") lv.hints.push_back(val);
@@ -316,6 +378,14 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                     if (rows[y][x] != ' ') lv.deco[y * MAP_STRIDE + x] = rows[y][x];
             i = li - 1;
         }
+        else if (key == "variant") {
+            if (!haveMap) { err = "variant: must come after map:" + std::string(where); return false; }
+            std::vector<std::string> rows;
+            size_t li = i + 1;
+            while (li < lines.size() && !IsBlockEnd(lines[li])) rows.push_back(lines[li++]);
+            variantRows.push_back({ (int)i + 2, rows });
+            i = li - 1;
+        }
         else if (key == "map" || key == "params") {
             // 地圖區塊：一直讀到空行、下一個 key: 行或檔案結尾。
             // 地圖列常常是 # 開頭，所以這裡面不能把 # 開頭的行當註解。
@@ -324,52 +394,25 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             std::vector<std::string> rows;
             size_t li = i + 1;
             while (li < lines.size() && !IsBlockEnd(lines[li])) rows.push_back(lines[li++]);
-            int h = (int)rows.size(), w = 0;
-            for (auto& r : rows) w = std::max(w, (int)r.size());
-            if (h == 0) { err = key + ": needs at least one row" + std::string(where); return false; }
-            for (int y = 0; y < h; y++)
-                if ((int)rows[y].size() > MAP_MAX_W) {
-                    err = key + ": row is " + std::to_string(rows[y].size()) + " wide, max " + std::to_string(MAP_MAX_W) +
-                          " (line " + std::to_string(i + 2 + y) + ")";
+            if (isMap) {
+                if (!FillMap(d, rows, (int)i + 2, key, err)) return false;
+                haveRobot = true;
+            } else {
+                int h = (int)rows.size(), w = 0;
+                for (auto& r : rows) w = std::max(w, (int)r.size());
+                if (w > d.mapW || h > d.mapH) {
+                    err = "params: is " + std::to_string(w) + "x" + std::to_string(h) + ", bigger than map: " +
+                          std::to_string(d.mapW) + "x" + std::to_string(d.mapH) + std::string(where);
                     return false;
                 }
-            if (h > MAP_MAX_H) {
-                err = key + ": " + std::to_string(h) + " rows, max " + std::to_string(MAP_MAX_H) +
-                      " (line " + std::to_string(i + 2 + MAP_MAX_H) + ")";
-                return false;
-            }
-            if (isMap) {
-                d.mapW = (uint8_t)w; d.mapH = (uint8_t)h;
-                std::memset(d.lmap, T_WALL, sizeof d.lmap);     // 實際大小以外、比較短的行後面都是牆
-            } else if (w > d.mapW || h > d.mapH) {
-                err = "params: is " + std::to_string(w) + "x" + std::to_string(h) + ", bigger than map: " +
-                      std::to_string(d.mapW) + "x" + std::to_string(d.mapH) + std::string(where);
-                return false;
-            }
-            for (int y = 0; y < h; y++) {
-                const std::string& row = rows[y];
-                for (int x = 0; x < (int)row.size(); x++) {
-                    char c = row[x];
-                    int cell = y * MAP_STRIDE + x;
-                    if (isMap) {
-                        int tile = TileFromChar(c);
-                        if (tile < 0) {
-                            err = std::string("Unknown map char '") + c + "' at row " + std::to_string(y) +
-                                  " col " + std::to_string(x) + " (line " + std::to_string(i + 2 + y) + ")";
-                            return false;
-                        }
-                        d.lmap[cell] = (uint8_t)tile;
-                        if (c == '@') { d.startX = (uint8_t)x; d.startY = (uint8_t)y; haveRobot = true; }
-                        if ((c == 'X' || c == 'Y') && d.nenemies < MAX_ENEMIES) {
-                            Enemy& e = d.lenemies[d.nenemies++];
-                            e.ex = (uint8_t)x; e.ey = (uint8_t)y; e.ealive = 1;
-                            e.edir = c == 'X' ? DIR_RIGHT : DIR_DOWN;
-                        }
-                    } else if (std::isxdigit((unsigned char)c)) {
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < (int)rows[y].size(); x++) {
+                        char c = rows[y][x];
+                        if (!std::isxdigit((unsigned char)c)) continue;
+                        int cell = y * MAP_STRIDE + x;
                         int v = std::isdigit((unsigned char)c) ? c - '0' : std::tolower(c) - 'a' + 10;
                         d.lmap[cell] = (uint8_t)((d.lmap[cell] & 0x0F) | (v << 4));
                     }
-                }
             }
             if (isMap) haveMap = true;
             i = li - 1;
@@ -379,6 +422,15 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     if (!haveMap)   { err = "Missing map:"; return false; }
     if (!haveRobot) { err = "Map has no robot '@'"; return false; }
     if (!lv.deco.empty() && !CheckDeco(lv, err)) return false;
+    if (!variantRows.empty()) {
+        if (!lv.deco.empty()) { err = "deco: can't be used together with variant:"; return false; }
+        lv.variants.push_back(d);                       // 第 0 張 = map:
+        for (auto& [line, rows] : variantRows) {
+            LevelDef v = d;                             // 其他欄位（電量、輸入、鎖…）都一樣，只換地圖
+            if (!FillMap(v, rows, line, "variant", err)) return false;
+            lv.variants.push_back(v);
+        }
+    }
     return true;
 }
 
@@ -660,6 +712,17 @@ void RecordWin(Progress& p, const std::string& id, int stars, int blocks, int cl
 
 std::string SavePath(const LevelInfo& lv) { return "saves/" + lv.id + ".asm"; }
 std::string SolutionPath(const LevelInfo& lv) { return "solutions/" + lv.id + ".asm"; }
+
+// ---------------------------------------------------------------- 地圖變體
+void ApplyVariant(const LevelInfo& lv, LevelDef& d, int k) {
+    if (lv.variants.empty()) return;
+    const LevelDef& v = lv.variants[(size_t)k % lv.variants.size()];
+    d.mapW = v.mapW; d.mapH = v.mapH;
+    std::memcpy(d.lmap, v.lmap, sizeof d.lmap);
+    d.startX = v.startX; d.startY = v.startY;
+    d.nenemies = v.nenemies;
+    std::memcpy(d.lenemies, v.lenemies, sizeof d.lenemies);
+}
 
 // ---------------------------------------------------------------- 隨機鎖值
 void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed) {

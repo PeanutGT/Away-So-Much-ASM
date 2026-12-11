@@ -1,0 +1,24 @@
+# AwaySoMuch dev/courier
+title: Courier
+text: One packet (P) fell out of a dev build. Carry it to the slot (S) and drop it in.
+goal: packets
+dir: right
+stars: 11 11          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+new: Pick Drop
+hint: Stand on the packet (P) and call Pick. CodeBot can carry one packet at a time.
+hint: Walk onto the slot (S) and call Drop to put the packet in.
+hint: The slot is around the corner: right along the corridor, then down.
+hint: The level is cleared as soon as every packet is in a slot. You still end with exit.
+hint: Forward / Pick / Forward 4 / TurnRight / Forward 2 / Drop / exit.
+map:
+################
+##@P....########
+#######.########
+#######S########
+################
+################
+################
+################
+################
+################

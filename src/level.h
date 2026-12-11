@@ -54,6 +54,12 @@ struct LevelInfo {
     // deco:（只影響畫面，組語核心不知道）：位址跟 lmap 一樣 = y * MAP_STRIDE + x。
     // '.' = 沒有裝飾、'_' = 留白（畫背景）、其他字元 = 裝飾圖的左上角（DecoCatalog）。沒寫 deco: 就是空字串
     std::string deco;
+    // code:（一行一個 code:）：玩家第一次進關卡、還沒有存檔時，程式區先放這段。空字串 = 用預設的空程式
+    std::string starter;
+    // variant:：同一關的其他地圖。variants[0] 就是 map:，有 variant: 時每張都是一份完整的 LevelDef。
+    // 遊戲進關卡時隨機挑一張；過關時要所有地圖都過才算。CoreTest 每一張都跑。沒寫 variant: 就是空的
+    std::vector<LevelDef> variants;
+    int VariantCount() const { return variants.empty() ? 1 : (int)variants.size(); }
 };
 
 struct LevelSet {
@@ -80,6 +86,8 @@ bool ReadLevelText(const std::string& path, LevelText& out, std::string& err);
 bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err);
 // lockRandom 的關卡：用 seed 抽 d.lockValue，再算出 d.unlockKey（其他關卡不動）
 void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed);
+// variant: 的關卡：把第 k 張地圖（0 = map:）放進 d（地圖、大小、起點、病毒）；其他關卡不動
+void ApplyVariant(const LevelInfo& lv, LevelDef& d, int k);
 // 這關能不能用某個指令 / 機器人程序 / data / PROC（名稱跟 new: 的寫法一樣，不分大小寫）
 bool IsAllowedIn(const LevelInfo& lv, const std::string& name);
 // 檢查程式有沒有用到這關還沒開放的東西；回傳空字串 = 沒問題。errorBlock 指出哪一塊

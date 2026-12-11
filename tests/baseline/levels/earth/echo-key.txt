@@ -1,0 +1,25 @@
+# AwaySoMuch earth/echo-key
+title: Echo Key
+text: A lazy airlock (L): the password is the lock value itself. Unlock it, reach E.
+goal: exit
+dir: right
+stars: 7 7          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+lock: random
+new: ReadLock Unlock
+hint: Walk until the airlock (L) is right in front of you.
+hint: call ReadLock puts the lock value into AX. It is different every run, so you cannot write it down.
+hint: call Unlock tries AX as the password. Here the password is the lock value, so AX is already right.
+hint: Once the airlock opens you can walk through it.
+hint: Forward 2 / ReadLock / Unlock / Forward 2 / exit.
+map:
+################
+################
+################
+##@..LE#########
+################
+################
+################
+################
+################
+################

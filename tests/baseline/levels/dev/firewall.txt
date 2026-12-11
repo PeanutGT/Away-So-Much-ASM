@@ -5,7 +5,7 @@ goal: exit
 dir: right
 stars: 16 31          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
-new: TEST LOOPZ LOOPNZ
+new: LOOPZ LOOPNZ
 hint: Walk over the switch (W) and the gate (D) opens. Walking into a closed gate is a collision.
 hint: Viruses move one tile every 2 clocks and turn around at walls. Wait next to their corridor, not inside it.
 hint: Scan returns 15 when a virus is right in front. LOOPNZ loops while ZF = 0, LOOPZ loops while ZF = 1 (and CX is not 0).

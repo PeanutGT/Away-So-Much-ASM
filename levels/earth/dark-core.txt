@@ -7,7 +7,7 @@ stars: 20 348          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 battery: 40
 flags: hidden
-new: PROC RET Battery
+new: Battery
 hint: Every call Forward uses 1 charge and you only see the tiles around you. Wandering runs the battery dry.
 hint: Follow one wall: at every step try right first, then straight, then left, and turn back only at a dead end.
 hint: Write that choice as your own PROC (Face PROC ... ret / Face ENDP) and call Face in a loop from main.

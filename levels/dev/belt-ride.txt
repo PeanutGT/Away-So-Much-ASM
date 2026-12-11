@@ -1,0 +1,23 @@
+# AwaySoMuch dev/belt-ride
+title: Belt Ride
+text: The devs built belts (>) and forgot why. Ride one to the end, then walk to the socket (E).
+goal: exit
+dir: right
+stars: 8 35          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+hint: Step onto the belt. Every 4 clocks it pushes you one tile in its direction, even if you do nothing.
+hint: You do not know exactly when the ride ends, so keep scanning while you ride.
+hint: The ride is over when there is a wall right in front of you (Scan gives 1).
+hint: After the ride: turn right and walk down to the socket.
+hint: Forward / ride: Scan / cmp ax, 1 / jne ride / TurnRight / Forward / Forward / exit.
+map:
+################
+################
+##@>>>>>>>.#####
+##########.#####
+##########E#####
+################
+################
+################
+################
+################

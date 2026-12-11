@@ -98,6 +98,7 @@ struct App {
 
     // ---- 目前關卡 ----
     int cur = 0;                        // set.levels 的 index
+    int variant = 0;                    // variant: 的關卡：現在顯示第幾張地圖（0 = map:）
     std::string progressNote;           // 舊進度轉換成新格式時的訊息（顯示在選關畫面）
     Program prog;
     std::string progSource;             // 程式是從哪個檔案讀的（顯示用）

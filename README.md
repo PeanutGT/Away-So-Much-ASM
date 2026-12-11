@@ -65,22 +65,23 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 ### CoreTest（改組語之後一定要跑）
 ```powershell
 .\bin\Debug\CoreTest.exe --all                              # 跑每一關的參考解答（最後印每個系列的結果）
-.\bin\Debug\CoreTest.exe M3 solutions\main\follow-wall.asm -v # 跑一個程式（關卡寫 id 或編號：main/follow-wall、M3），-v 每一步印 CPU 狀態
+.\bin\Debug\CoreTest.exe M5 solutions\main\follow-wall.asm -v # 跑一個程式（關卡寫 id 或編號：main/follow-wall、M5），-v 每一步印 CPU 狀態
 .\bin\Debug\CoreTest.exe --progress                          # 印出 saves/progress.txt 的紀錄（舊格式會先轉換）
 .\bin\Debug\CoreTest.exe tests\cpu_test.txt tests\cpu_test.asm   # CPU 語意測試
 .\bin\Debug\CoreTest.exe tests\big_map.txt tests\big_map.asm     # 大地圖（24 × 14）測試
 .\bin\Debug\CoreTest.exe --check                            # 每關 new: 的指令都有說明，範例組譯得過、只用那關開放的指令；
                                                             # 每個關卡檔都在 series.txt、每關都有參考解答
+.\bin\Debug\CoreTest.exe --curve                            # 學習曲線報表：每關新開放幾件事、解答有沒有用到、積木數跟前一關比（只是警告）
 ```
 **push 之前請確認 `--all` 的結果沒有變差。**
 
 ### 截圖模式（寫報告、檢查畫面用）
 ```powershell
-.\bin\Debug\AwaySoMuch.exe --shot shot.png M3:40    # M3（main/follow-wall）、載入參考解答、執行 40 步後截圖
+.\bin\Debug\AwaySoMuch.exe --shot shot.png M5:40    # M5（main/follow-wall）、載入參考解答、執行 40 步後截圖
 .\bin\Debug\AwaySoMuch.exe --shot shot.png dev/adder:end   # 關卡也可以寫 id；執行到結束（會出現結算視窗）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png map      # 世界地圖（照目前進度）；map:new = 新存檔、map:all = 全部破完、
                                                  # map:zoom = 全部破完並縮小、map:D2 = CodeBot 站在 D2；select:menu = 拉出側邊欄；title = 標題畫面
-.\bin\Debug\AwaySoMuch.exe --shot shot.png D1:intro:2  # D1 的關卡簡報，選第 3 個新指令（其他截圖不會開簡報）
+.\bin\Debug\AwaySoMuch.exe --shot shot.png D4:intro:2  # D4 的關卡簡報，選第 3 個新指令（其他截圖不會開簡報）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png skills     # 技能樹（照目前進度；skills:all = 假裝全部破完）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M3 --type "j"   # 打字後截補全清單（\t = Tab：清單開著就補完）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png D1:skills   # 從 D1 打開技能樹（D1:skills:detail = 打開說明）

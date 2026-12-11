@@ -11,6 +11,13 @@ hint: Writing call Forward 15 times needs 15 blocks, but this level allows only 
 hint: LOOP label decrements CX, then jumps back to label while CX is not zero.
 hint: Put the repeat count into CX before the loop, and put a label on the line you want to repeat.
 hint: mov cx, 15 / again: / call Forward / loop again / exit
+code: main PROC
+code:     mov  cx, ?              ; how many times? (the socket is 15 tiles away)
+code: again:
+code:     call Forward
+code:     ; ? loop back to again
+code:     exit
+code: main ENDP
 map:
 ################
 ################

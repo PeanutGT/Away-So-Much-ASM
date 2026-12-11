@@ -329,12 +329,13 @@ syntax: call ReadInt
 short: AX = next input number
 text: Stand on the input port (I). Puts the next input number into AX and sets CF = 0.
 text: When no numbers are left it sets CF = 1 instead, so a jc right after ReadInt finds the end of the input.
-example: next:
-example:     call ReadInt       ; AX = next number
-example:     jc done            ; CF = 1: nothing left
+example:     call ReadInt       ; AX = first number
 example:     mov bx, ax         ; keep it in BX
-example:     jmp next
-example: done:
+example:     call ReadInt       ; AX = second number
+example:     cmp ax, bx         ; the same number twice?
+example:     je same
+example:     call TurnRight
+example: same:
 example:     call TurnLeft
 see: WriteInt jc
 
@@ -452,8 +453,7 @@ syntax: call Unlock
 short: try AX as the password
 text: Face the encrypted gate (L). If AX is the right password the gate opens and you can walk through. A wrong password stops the program with Access Denied.
 text: The level text tells you how the password is made from the lock value.
-example:     call ReadLock      ; AX = lock value
-example:     xor ax, 0F0Fh      ; (a made-up rule)
+example:     mov ax, 1234h      ; this gate never changes it
 example:     call Unlock        ; AX is the password
 example:     call Forward       ; walk through the gate
 see: ReadLock

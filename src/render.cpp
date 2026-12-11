@@ -508,6 +508,16 @@ void DrawMapPanel(App& a, Rectangle r) {
         DrawText(z, (int)fb.x - zw - 12, (int)fb.y + 5, FONT, TEXT);
         Button(fb, "FIT");
     }
+    // 變體地圖：左上角顯示現在是第幾張（程式要在每一張都能過關）
+    int nVar = a.set.levels[a.cur].VariantCount();
+    if (nVar > 1) {
+        char v[48];
+        std::snprintf(v, sizeof v, "Map %d/%d - must work on all", a.variant + 1, nVar);
+        int vw = MeasureText(v, FONT);
+        int vx = (int)(r.x + r.width) - vw - 18, vy = (int)(r.y + r.height) - 32;   // 右下角（左下角是滑鼠提示）
+        DrawRectangle(vx, vy, vw + 12, 26, Fade(BLACK, 0.6f));
+        DrawText(v, vx + 6, vy + 5, FONT, C_YELLOW);
+    }
     if (g_state.status == ST_FAULT) DrawRectangleLinesEx(r, 4, C_RED);
     else if (g_state.status == ST_WON) DrawRectangleLinesEx(r, 4, C_GREEN);
     else DrawRectangleLinesEx(r, 2, BORDER);

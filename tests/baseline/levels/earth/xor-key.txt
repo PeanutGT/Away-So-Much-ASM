@@ -1,0 +1,25 @@
+# AwaySoMuch earth/xor-key
+title: XOR Key
+text: This airlock (L) scrambles its password: password = lock XOR 1234h. Unlock it and reach E.
+goal: exit
+dir: right
+stars: 9 9          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+lock: random xor 1234h
+new: XOR
+hint: Same as the last airlock: walk up to it and call ReadLock.
+hint: xor ax, 1234h flips exactly the bits of AX that are 1 in 1234h.
+hint: Do the XOR between ReadLock and Unlock.
+hint: XOR twice with the same number gives back the original. That is why it is popular for simple ciphers.
+hint: Forward 3 / ReadLock / xor ax, 1234h / Unlock / Forward 2 / exit.
+map:
+################
+################
+################
+##@...LE########
+################
+################
+################
+################
+################
+################

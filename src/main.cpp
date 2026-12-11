@@ -38,7 +38,32 @@ static uint32_t s_lockSeed = (uint32_t)std::time(nullptr);
 static void LoadLevelDef(App& a) {
     const LevelInfo& lv = a.set.levels[a.cur];
     g_level = lv.def;
+    ApplyVariant(lv, g_level, a.variant);
     RollLock(lv, g_level, ++s_lockSeed);
+}
+
+// variant: 的關卡過關時，其他地圖也要能過：用同一個程式（已經上傳）在每張地圖上跑一次。
+// 回傳第一張過不了的地圖（-1 = 全部都過）。跑完把狀態還原成剛過關的樣子
+static int FirstFailingVariant(App& a) {
+    const LevelInfo& lv = a.set.levels[a.cur];
+    int n = lv.VariantCount();
+    if (n <= 1) return -1;
+    GameState savedState = g_state;
+    LevelDef savedLevel = g_level;
+    int failed = -1;
+    for (int k = 0; k < n && failed < 0; k++) {
+        if (k == a.variant) continue;
+        g_level = lv.def;
+        ApplyVariant(lv, g_level, k);
+        RollLock(lv, g_level, ++s_lockSeed);
+        Core_Reset();
+        int guard = 0;
+        while (g_state.status <= ST_RUNNING && guard++ < 200000) Core_Step();
+        if (g_state.status != ST_WON) failed = k;
+    }
+    g_level = savedLevel;
+    g_state = savedState;
+    return failed;
 }
 
 // 讓地圖顯示關卡初始狀態（程式有錯時也要看得到地圖）
@@ -104,6 +129,17 @@ static void OnFinished(App& a) {
     a.running = false;
     a.showResult = true;
     if (g_state.status == ST_WON) {
+        int bad = FirstFailingVariant(a);
+        if (bad >= 0) {
+            // 這張地圖過了，但別張過不了：換到那張地圖讓玩家看哪裡出錯
+            int n = a.set.levels[a.cur].VariantCount(), was = a.variant;
+            a.variant = bad;
+            a.showResult = false;
+            PrepareProgram(a);
+            SetMessage(a, "Map " + std::to_string(was + 1) + " OK, but map " + std::to_string(bad + 1) + "/" + std::to_string(n) +
+                          " fails. Try it here.", true);
+            return;
+        }
         RecordWin(a.progress, a.set.levels[a.cur].id, g_state.stars, g_blockCount, (int)g_state.clocks);
         SaveAppProgress(a);
         SetMessage(a, "Level clear!");
@@ -140,7 +176,11 @@ void ResetRun(App& a) {
 static void LoadProgramFile(App& a, const std::string& path, bool fallbackToDefault) {
     std::string text;
     if (ReadTextFile(path, text)) a.progSource = path;
-    else if (fallbackToDefault) { text = DefaultProgramText(); a.progSource = "(new program)"; }
+    else if (fallbackToDefault) {
+        const std::string& starter = a.set.levels[a.cur].starter;     // 關卡檔的 code:（入門關卡的骨架）
+        text = starter.empty() ? DefaultProgramText() : starter;
+        a.progSource = "(new program)";
+    }
     else { SetMessage(a, "No file " + path, true); return; }
     SetProgramText(a, text, !fallbackToDefault);
     PrepareProgram(a);
@@ -160,6 +200,7 @@ void EnterLevel(App& a, int index) {
     a.showSkills = false;
     a.comp = Completion{};
     ResetMapCamera(a);
+    a.variant = (int)(++s_lockSeed % (uint32_t)a.set.levels[index].VariantCount());   // 變體地圖：每次進關卡隨機一張
     LoadProgramFile(a, SavePath(a.set.levels[index]), true);
     OpenBriefing(a);                    // 任務說明 + 這關的新指令和範例
     MaybeSeriesIntro(a, a.set.levels[index].series);   // 第一次進這個系列：標題過場（蓋在簡報上面）
@@ -611,6 +652,7 @@ static void SetupShot(App& a, const ShotMode& s) {
     EnterLevel(a, level);
     a.showBrief = false;                    // 其他截圖不要被簡報蓋住；要看簡報用 N:intro
     a.cut.open = false;                     // 也不要被系列過場蓋住；要看過場用 series:<id>
+    a.variant = 0;                          // 變體地圖：截圖固定用第一張
     if (!s.type.empty()) {
         SetProgramText(a, DefaultProgramText());
         a.progSource = "(new program)";

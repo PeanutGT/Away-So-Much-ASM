@@ -1,0 +1,58 @@
+# AwaySoMuch main/dark-hall
+title: Dark Hall
+text: Lights out, and the hall changes length every run. Scan and stop before the socket (E).
+goal: exit
+dir: right
+stars: 8 56          # <blocks> <clocks> for the 2nd and 3rd star; clocks = the longest map
+maxclocks: 2000
+flags: hidden
+new: Scan CMP JE
+hint: You can only see the tiles right next to you, and the hall length changes every run. Counting tiles will not work.
+hint: call Scan looks at the tile in front of you and puts its kind into AX: 0 floor, 1 wall, 5 the CPU socket.
+hint: cmp ax, 5 compares AX with 5. je jumps to a label when they were equal.
+hint: Inside the loop: Scan, compare with 5, je found. Otherwise step forward and try again.
+hint: The starter code already has the loop. Add cmp ax, 5 and je found after call Scan.
+code: main PROC
+code:     mov  cx, 20             ; more than enough tries
+code: search:
+code:     call Scan               ; AX = kind of the tile in front
+code:     ; ? if AX is 5 (the socket), jump to found
+code:     call Forward
+code:     loop search
+code: found:
+code:     call Forward            ; step onto the socket
+code:     exit
+code: main ENDP
+map:
+################
+################
+################
+################
+##@....E########
+################
+################
+################
+################
+################
+variant:
+################
+################
+################
+################
+##@.......E#####
+################
+################
+################
+################
+################
+variant:
+################
+################
+################
+################
+##@..........E##
+################
+################
+################
+################
+################

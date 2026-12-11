@@ -7,7 +7,7 @@ stars: 27 50          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 3000
 input: 25 -40 7 -3 18
 output: 25 -40 -8
-new: SAR
+new: SAR JG JGE JL JLE
 hint: Read the first number into both a max register and a min register, then compare every other number with them.
 hint: The readings are signed. JG / JL compare signed numbers; JA / JB would think -40 is bigger than 25.
 hint: Keep max in BX and min in DX: ReadInt does not touch them.

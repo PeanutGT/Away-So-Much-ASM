@@ -5,7 +5,7 @@ goal: packets
 dir: right
 stars: 23 160          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
-new: Pick Drop INC data JA JB JG JL JAE JBE JGE JLE
+new: JA JAE JB JBE
 hint: Stand on a packet (P) and call Pick; stand on a slot (S) and call Drop. You can carry one packet at a time.
 hint: Belts push you one tile every 4 clocks, so counting your Forward steps does not work: the belt adds steps.
 hint: Scan can go out of date: you see the slot ahead, the belt pushes you onto it, and your next Forward hits the wall.

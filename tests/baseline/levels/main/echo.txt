@@ -1,0 +1,43 @@
+# AwaySoMuch main/echo
+title: Echo
+text: The I/O port hums awake. Copy the 3 numbers from input (I) to output (U).
+goal: output
+dir: right
+stars: 14 36          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 7 42 5
+output: 7 42 5
+new: ReadInt WriteInt
+hint: Stand on the input port (I) and call ReadInt: the next number goes into AX.
+hint: Stand on the output port (U) and call WriteInt: it writes the number in AX.
+hint: The four tiles form a small square. Forward and TurnRight take you around it and back to I.
+hint: There are exactly 3 numbers, so mov cx, 3 and a loop does the job.
+hint: The starter code walks the square for you. Put call ReadInt and call WriteInt in the two marked places.
+code: main PROC
+code:     call Forward            ; onto the input port (I)
+code:     mov  cx, 3              ; 3 numbers to copy
+code: again:
+code:     ; ? read a number here
+code:     call Forward
+code:     call TurnRight
+code:     call Forward            ; on the output port (U)
+code:     ; ? write it here
+code:     call TurnRight
+code:     call Forward
+code:     call TurnRight
+code:     call Forward            ; back on the input port
+code:     call TurnRight
+code:     loop again
+code:     exit
+code: main ENDP
+map:
+################
+################
+################
+################
+##@I.###########
+###.U###########
+################
+################
+################
+################

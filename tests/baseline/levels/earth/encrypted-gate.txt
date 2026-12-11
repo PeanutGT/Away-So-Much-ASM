@@ -6,7 +6,7 @@ dir: right
 stars: 10 16          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 lock: random xor 0F0Fh shl 2     # 每次執行抽一個鎖值，密碼 = (鎖值 XOR 0F0Fh) SHL 2
-new: ReadLock Unlock AND OR XOR SHL SHR ROL MUL
+new: SHL
 hint: Walk until the encrypted gate (L) is right in front of you, then call ReadLock: the lock value goes into AX.
 hint: Compute in AX: XOR with 0F0Fh first, then shift left by 2 (SHL). The order matters.
 hint: call Unlock checks AX against the password. If it is right, the gate opens and you can walk through it to E.

@@ -1,0 +1,26 @@
+# AwaySoMuch earth/subroutine
+title: Subroutine
+text: Debris blocks the corridor 3 times. Detour the same way each time; max 28 blocks.
+goal: exit
+dir: right
+stars: 24 42          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+maxblocks: 28
+new: PROC RET
+hint: Going around one block takes 8 blocks: up, over two tiles, back down, facing right again.
+hint: Three detours written out would not fit in 28 blocks. Write the detour once as your own procedure.
+hint: Detour PROC ... ret ... Detour ENDP defines it (after main ENDP). call Detour runs it and comes back to the next line.
+hint: Inside Detour: TurnLeft, Forward, TurnRight, Forward, Forward, TurnRight, Forward, TurnLeft, ret.
+hint: main: Forward 2, call Detour, Forward 3, call Detour, Forward 4, call Detour, Forward 2, exit.
+map:
+####################
+####################
+####################
+###...##...###...###
+#@..#....#.....#..E#
+####################
+####################
+####################
+####################
+####################
+####################
