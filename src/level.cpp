@@ -86,10 +86,86 @@ static bool IsBlockEnd(const std::string& line) {
     return k < t.size() && t[k] == ':';
 }
 
+// ---------------------------------------------------------------- 裝飾圖清單 assets/deco/deco.txt
+//   # 字元  檔名               寬 高（格）  說明
+//   C       main/chip.png       2 2          晶片
+static std::map<char, DecoDef> s_deco;
+static std::string s_decoErr;
+static bool s_decoLoaded = false;
+
+static void LoadDecoCatalog() {
+    s_decoLoaded = true;
+    std::string text;
+    const char* path = "assets/deco/deco.txt";
+    if (!ReadTextFile(path, text)) return;                  // 還沒有裝飾圖
+    auto lines = SplitLines(text);
+    for (size_t i = 0; i < lines.size(); i++) {
+        std::string t = Trim(lines[i]);
+        if (t.empty() || t[0] == '#') continue;
+        auto w = SplitWords(t);
+        std::string where = std::string(" (") + path + " line " + std::to_string(i + 1) + ")";
+        DecoDef d;
+        if (w.size() < 4 || w[0].size() != 1 || !ParseNumber(w[2], d.w) || !ParseNumber(w[3], d.h)) {
+            s_decoErr = "Expected: <char> <file> <width> <height> [note]" + where; return;
+        }
+        d.ch = w[0][0];
+        if (d.ch == '.' || d.ch == '_' || d.ch == '#' || !std::isalnum((unsigned char)d.ch)) {
+            s_decoErr = std::string("Deco char must be a letter or digit, not '") + d.ch + "'" + where; return;
+        }
+        if (d.w < 1 || d.h < 1 || d.w > MAP_MAX_W || d.h > MAP_MAX_H) { s_decoErr = "Bad deco size" + where; return; }
+        if (s_deco.count(d.ch)) { s_decoErr = std::string("Deco char '") + d.ch + "' is defined twice" + where; return; }
+        d.file = w[1];
+        for (size_t k = 4; k < w.size(); k++) d.note += (k > 4 ? " " : "") + w[k];
+        s_deco[d.ch] = d;
+    }
+}
+
+const std::map<char, DecoDef>& DecoCatalog() { if (!s_decoLoaded) LoadDecoCatalog(); return s_deco; }
+const std::string& DecoCatalogError() { if (!s_decoLoaded) LoadDecoCatalog(); return s_decoErr; }
+
+// deco: 的規則：_ 和裝飾只能放在牆上；一張裝飾蓋到的格子都要是牆、不能超出地圖、不能跟別的重疊
+static bool CheckDeco(const LevelInfo& lv, std::string& err) {
+    const LevelDef& d = lv.def;
+    if (!DecoCatalogError().empty()) { err = DecoCatalogError(); return false; }
+    const auto& cat = DecoCatalog();
+    std::vector<char> used(MAP_CELLS, 0);                   // 被哪個字元蓋住了
+    auto at = [](int x, int y) { return "(" + std::to_string(x) + "," + std::to_string(y) + ")"; };
+    for (int y = 0; y < d.mapH; y++)
+        for (int x = 0; x < d.mapW; x++) {
+            char c = lv.deco[y * MAP_STRIDE + x];
+            if (c == '.') continue;
+            int w = 1, h = 1;
+            if (c != '_') {
+                auto it = cat.find(c);
+                if (it == cat.end()) { err = std::string("deco: '") + c + "' at " + at(x, y) + " is not in assets/deco/deco.txt"; return false; }
+                w = it->second.w; h = it->second.h;
+            }
+            if (x + w > d.mapW || y + h > d.mapH) {
+                err = std::string("deco: '") + c + "' at " + at(x, y) + " is " + std::to_string(w) + "x" + std::to_string(h) + " and goes outside the map";
+                return false;
+            }
+            for (int yy = y; yy < y + h; yy++)
+                for (int xx = x; xx < x + w; xx++) {
+                    int cell = yy * MAP_STRIDE + xx;
+                    if ((d.lmap[cell] & TILE_TYPE_MASK) != T_WALL) {
+                        err = std::string("deco: '") + c + "' at " + at(x, y) + " covers " + at(xx, yy) + ", which is not a wall '#'";
+                        return false;
+                    }
+                    if (used[cell]) {
+                        err = std::string("deco: '") + c + "' at " + at(x, y) + " overlaps '" + used[cell] + "' at " + at(xx, yy);
+                        return false;
+                    }
+                    used[cell] = c;
+                }
+        }
+    return true;
+}
+
 bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     std::string text;
     if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }
     lv.file = path;
+    lv.deco.clear();
     LevelDef& d = lv.def;
     std::memset(&d, 0, sizeof(d));
     d.maxClocks = 2000;
@@ -193,6 +269,25 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 else { err = "Unknown flag '" + w + "'" + where; return false; }
             }
         }
+        else if (key == "deco") {
+            // 跟 map: 一樣大（比較短的行、沒寫到的地方當 .）
+            if (!haveMap) { err = "deco: must come after map:" + std::string(where); return false; }
+            std::vector<std::string> rows;
+            size_t li = i + 1;
+            while (li < lines.size() && !IsBlockEnd(lines[li])) rows.push_back(lines[li++]);
+            int w = 0;
+            for (auto& r : rows) w = std::max(w, (int)r.size());
+            if (w > d.mapW || (int)rows.size() > d.mapH) {
+                err = "deco: is " + std::to_string(w) + "x" + std::to_string(rows.size()) + ", bigger than map: " +
+                      std::to_string(d.mapW) + "x" + std::to_string(d.mapH) + std::string(where);
+                return false;
+            }
+            lv.deco.assign(MAP_CELLS, '.');
+            for (int y = 0; y < (int)rows.size(); y++)
+                for (int x = 0; x < (int)rows[y].size(); x++)
+                    if (rows[y][x] != ' ') lv.deco[y * MAP_STRIDE + x] = rows[y][x];
+            i = li - 1;
+        }
         else if (key == "map" || key == "params") {
             // 地圖區塊：一直讀到空行、下一個 key: 行或檔案結尾。
             // 地圖列常常是 # 開頭，所以這裡面不能把 # 開頭的行當註解。
@@ -255,6 +350,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     }
     if (!haveMap)   { err = "Missing map:"; return false; }
     if (!haveRobot) { err = "Map has no robot '@'"; return false; }
+    if (!lv.deco.empty() && !CheckDeco(lv, err)) return false;
     return true;
 }
 
