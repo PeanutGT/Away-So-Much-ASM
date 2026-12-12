@@ -119,6 +119,8 @@ C       main/chip.png               2 2          chip
 c       main/cap.png                1 1          capacitor
 ```
 
+**區塊中間不能有空行**：空行代表 `map:` / `params:` / `deco:` 結束。整行都是 `.` 的 `deco:` 列至少要留一個 `.`，不要整行刪掉（後面的列會被當成多餘的行，讀檔時報錯）。
+
 圖還沒畫好也可以先寫進 `deco.txt`：遊戲會畫一個框和字元代替，方便先排版面。
 
 **牆的內部**：上下左右和四個斜角都是牆（或留白、地圖外）的牆，畫 `wall_inner.png`，讓大片的牆不會一格一格看起來很吵。找圖的順序：`assets/themes/<系列>/wall_inner.png` → `assets/tiles/wall_inner.png` → 一般的牆。`void.png` 一樣，最後退回面板底色。
