@@ -200,6 +200,7 @@ constexpr size_t REF_SHORT_MAX = 40;        // short: 的字數
 constexpr size_t REF_TEXT_MAX = 300;        // 全部 text: 加起來的字數
 constexpr size_t REF_EXAMPLE_LINES = 9;     // 範例最多幾行
 constexpr size_t REF_EXAMPLE_WIDTH = 56;    // 範例每行最多幾個字
+constexpr size_t STARTER_WIDTH = 44;        // 起始程式每行最多幾個字（含縮排）：程式區只放得下這麼寬
 
 static bool IsAscii(const std::string& s) {
     for (unsigned char c : s) if (c >= 128) return false;
@@ -463,7 +464,11 @@ static int CheckReference(const LevelSet& set) {
     for (auto& lv : levels) {
         if (lv.starter.empty()) continue;
         std::string kept;
-        for (auto& l : SplitLines(lv.starter)) if (l.find('?') == std::string::npos) kept += l + "\n";
+        for (auto& l : SplitLines(lv.starter)) {
+            if (l.size() > STARTER_WIDTH)
+                fail(lv.id, "code: line is longer than " + std::to_string(STARTER_WIDTH) + " characters (the program pane cuts it off): " + l);
+            if (l.find('?') == std::string::npos) kept += l + "\n";
+        }
         Program p;
         LoadProgramText(kept, p);
         if (!BuildProgram(p)) { fail(lv.id, "code: line " + std::to_string(p.errorLine) + ": " + p.error); continue; }

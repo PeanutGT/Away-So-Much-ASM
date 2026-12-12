@@ -13,11 +13,11 @@ hint: cmp ax, 5 compares AX with 5. je jumps to a label when they were equal.
 hint: Inside the loop: Scan, compare with 5, je found. Otherwise step forward and try again.
 hint: mov cx, 20 / search: call Scan / cmp ax, 5 / je found / call Forward / loop search / found: call Forward / exit.
 code: main PROC
-code:     ; The hall length changes every run, so counting tiles will not work.
-code:     ; 1. Look at the tile in front of you (Scan puts its kind in AX)
-code:     ; 2. Is it the socket (5)? Then step onto it and stop
-code:     ; 3. Otherwise step forward and LOOP back to step 1
-code:     ;    (give CX more tries than any hall could be long)
+code:     ; The hall length changes every run.
+code:     ; 1. Scan the tile in front (AX = kind)
+code:     ; 2. Socket (5)? Step onto it and stop
+code:     ; 3. Else step forward, LOOP to step 1
+code:     ;    (set CX higher than any hall)
 code:     exit
 code: main ENDP
 map:

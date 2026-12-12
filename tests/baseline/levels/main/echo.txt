@@ -15,8 +15,8 @@ hint: There are exactly 3 numbers, so mov cx, 3 and a loop does the job.
 hint: Forward onto I, mov cx, 3, then loop: ReadInt / Forward / TurnRight / Forward / WriteInt / TurnRight / Forward / TurnRight / Forward / TurnRight.
 code: main PROC
 code:     ; Do this 3 times:
-code:     ; 1. Stand on the input port (I) and read a number
-code:     ; 2. Walk to the output port (U) and write it
+code:     ; 1. On the input port (I), read one
+code:     ; 2. Walk to the output (U), write it
 code:     ; 3. Walk back to the input port
 code:     exit
 code: main ENDP

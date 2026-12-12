@@ -13,13 +13,13 @@ hint: inc count adds 1 to it. Do that once for every number you read.
 hint: Read until ReadInt sets CF = 1 (jc), like in the I/O Port level. You do not need the numbers themselves.
 hint: When the input is empty, walk to the output port, mov ax, count and call WriteInt.
 hint: again: ReadInt / jc done / inc count / jmp again. done: Forward 2, mov ax, count, WriteInt, exit.
-code: ; Make a variable in .data to count with, starting at 0.
+code: ; Make a count variable in .data (0).
 code:
 code: main PROC
 code:     ; 1. Step onto the input port (I)
-code:     ; 2. Read a number. Input empty? Go to step 4
-code:     ; 3. Add 1 to your variable, go back to step 2
-code:     ; 4. Walk to the output port (U) and write the count
+code:     ; 2. Read. Input empty? Go to step 4
+code:     ; 3. Add 1 to the count, go to step 2
+code:     ; 4. Walk to output (U), write count
 code:     exit
 code: main ENDP
 map:

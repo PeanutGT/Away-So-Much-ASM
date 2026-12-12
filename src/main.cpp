@@ -288,9 +288,16 @@ static void DrawTopBar(const App& a) {
     std::snprintf(title, sizeof title, "%s  %s", lv.code.c_str(), lv.title.c_str());
     DrawText(title, 16, 12, ui::FONT, ui::SeriesColor(a.set.series[lv.series].color));
     int x = 32 + MeasureText(title, ui::FONT);
-    std::string goal = lv.text;
-    while (!goal.empty() && MeasureText(goal.c_str(), ui::FONT) > SCREEN_W - x - 20) goal.pop_back();
-    DrawText(goal.c_str(), x, 12, ui::FONT, ui::TEXT);
+    // 放不下的任務說明就慢慢往左捲：停 3 秒 → 捲到結尾 → 停 3 秒 → 跳回開頭（完整內容也在 Intro 簡報裡）
+    int avail = SCREEN_W - x - 16, w = MeasureText(lv.text.c_str(), ui::FONT);
+    if (w <= avail) { DrawText(lv.text.c_str(), x, 12, ui::FONT, ui::TEXT); return; }
+    const float PAUSE = 3.0f, SPEED = 40.0f;
+    float over = (float)(w - avail), run = over / SPEED;
+    float t = std::fmod((float)GetTime(), PAUSE + run + PAUSE);
+    float off = t < PAUSE ? 0.0f : t < PAUSE + run ? (t - PAUSE) * SPEED : over;
+    BeginScissorMode(x, 0, avail, (int)RECT_TOPBAR.height);
+    DrawText(lv.text.c_str(), x - (int)off, 12, ui::FONT, ui::TEXT);
+    EndScissorMode();
 }
 
 static void DrawControls(App& a) {
