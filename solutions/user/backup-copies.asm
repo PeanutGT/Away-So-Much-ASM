@@ -1,11 +1,12 @@
-; user/backup-copies - Backup Copies: two loops, push/pop keeps the outer CX safe
+; user/backup-copies - Backup Copies: two
+; loops, push/pop keeps the outer CX safe
 .data
 arr WORD 16 DUP(0)
 n   WORD 0
 
 .code
 main PROC
-    call Forward            ; onto the input port
+    call Forward  ; onto the input port
     mov  si, 0
 readLoop:
     call ReadInt
@@ -19,7 +20,7 @@ walk:
     call Forward            ; output port
     mov  cx, 3              ; three copies
 outer:
-    push cx                 ; the inner loop also uses CX
+    push cx  ; the inner loop also uses CX
     mov  cx, n
     mov  si, 0
 inner:

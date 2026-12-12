@@ -1,4 +1,5 @@
-; earth/xor-key - XOR Key: password = lock XOR 1234h
+; earth/xor-key - XOR Key: password = lock
+; XOR 1234h
 main PROC
     call Forward
     call Forward

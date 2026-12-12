@@ -1,10 +1,12 @@
-; user/record-array - Record Array: store the inputs in an array, write them back from the end
+; user/record-array - Record Array: store
+; the inputs in an array, write them back
+; from the end
 .data
 arr WORD 16 DUP(0)
 
 .code
 main PROC
-    call Forward            ; onto the input port
+    call Forward  ; onto the input port
     mov  si, 0
 readLoop:
     call ReadInt
@@ -19,7 +21,7 @@ writeLoop:
     cmp  si, 0
     je   done
     dec  si
-    dec  si                 ; back one WORD
+    dec  si  ; back one WORD
     mov  ax, arr[si]
     call WriteInt
     jmp  writeLoop

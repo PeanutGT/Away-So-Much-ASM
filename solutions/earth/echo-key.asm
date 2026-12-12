@@ -1,9 +1,12 @@
-; earth/echo-key - Echo Key: the password is the lock value
+; earth/echo-key - Echo Key: the password
+; is the lock value
 main PROC
     call Forward
-    call Forward            ; the lock is in front now
-    call ReadLock           ; AX = lock value
-    call Unlock             ; AX is already the password
+    ; the lock is in front now
+    call Forward
+    call ReadLock  ; AX = lock value
+    ; AX is already the password
+    call Unlock
     call Forward
     call Forward
     exit

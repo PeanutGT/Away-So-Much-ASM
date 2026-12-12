@@ -1,4 +1,5 @@
-; user/relic - Relic: pick up 3 relics on a fixed path
+; user/relic - Relic: pick up 3 relics on
+; a fixed path
 main PROC
     call Forward
     call Forward

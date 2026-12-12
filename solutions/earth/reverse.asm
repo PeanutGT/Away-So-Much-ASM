@@ -1,6 +1,8 @@
-; earth/reverse - Reverse: reverse the input with the stack (uses a wormhole)
+; earth/reverse - Reverse: reverse the
+; input with the stack (uses a wormhole)
 main PROC
-    call Forward            ; step onto the input pad
+    ; step onto the input pad
+    call Forward
     mov  cx, 0
 readLoop:
     call ReadInt
@@ -9,7 +11,9 @@ readLoop:
     inc  cx
     jmp  readLoop
 walk:
-    mov  dx, cx             ; LOOP uses CX, so keep the count in DX
+    ; LOOP uses CX, so keep the count in
+    ; DX
+    mov  dx, cx
     mov  cx, 6
 step:
     call Forward

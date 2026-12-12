@@ -14,7 +14,7 @@ hint: Inside the loop: Scan, compare with 5, je found. Otherwise step forward an
 hint: mov cx, 20 / search: call Scan / cmp ax, 5 / je found / call Forward / loop search / found: call Forward / exit.
 code: main PROC
 code:     ; The hall length changes every run.
-code:     ; 1. Scan the tile in front (AX = kind)
+code:     ; 1. Scan the tile ahead (AX = kind)
 code:     ; 2. Socket (5)? Step onto it and stop
 code:     ; 3. Else step forward, LOOP to step 1
 code:     ;    (set CX higher than any hall)

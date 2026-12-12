@@ -1,4 +1,5 @@
-; main/follow-wall - Follow the Wall: CMP and conditional jumps
+; main/follow-wall - Follow the Wall: CMP
+; and conditional jumps
 main PROC
 again:
     call Scan

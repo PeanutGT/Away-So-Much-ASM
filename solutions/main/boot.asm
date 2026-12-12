@@ -1,4 +1,5 @@
-; main/boot - Boot: instructions run one after another
+; main/boot - Boot: instructions run one
+; after another
 main PROC
     call Forward
     call Forward
