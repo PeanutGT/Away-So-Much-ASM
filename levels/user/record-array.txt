@@ -14,13 +14,22 @@ hint: After reading, SI points just past the last number. Walk back down: dec si
 hint: Stop writing when SI is back to 0 (cmp si, 0 / je done).
 hint: read: ReadInt / jc write / mov arr[si], ax / add si, 2 / jmp read. write: cmp si,0 / je done / dec si / dec si / mov ax, arr[si] / WriteInt / jmp write.
 map:
-################
-################
-################
-################
-##@I.U##########
-################
-################
-################
-################
-################
+##############
+##############
+##############
+##############
+#####@I.U#####
+##############
+##############
+##############
+##############
+deco:
+______________
+_____......___
+___.........__
+_............_
+.
+.
+_............_
+__..........__
+___........___
