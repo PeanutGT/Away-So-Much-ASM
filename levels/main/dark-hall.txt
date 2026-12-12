@@ -11,16 +11,13 @@ hint: You can only see the tiles right next to you, and the hall length changes 
 hint: call Scan looks at the tile in front of you and puts its kind into AX: 0 floor, 1 wall, 5 the CPU socket.
 hint: cmp ax, 5 compares AX with 5. je jumps to a label when they were equal.
 hint: Inside the loop: Scan, compare with 5, je found. Otherwise step forward and try again.
-hint: The starter code already has the loop. Add cmp ax, 5 and je found after call Scan.
+hint: mov cx, 20 / search: call Scan / cmp ax, 5 / je found / call Forward / loop search / found: call Forward / exit.
 code: main PROC
-code:     mov  cx, 20             ; more than enough tries
-code: search:
-code:     call Scan               ; AX = kind of the tile in front
-code:     ; ? if AX is 5 (the socket), jump to found
-code:     call Forward
-code:     loop search
-code: found:
-code:     call Forward            ; step onto the socket
+code:     ; The hall length changes every run, so counting tiles will not work.
+code:     ; 1. Look at the tile in front of you (Scan puts its kind in AX)
+code:     ; 2. Is it the socket (5)? Then step onto it and stop
+code:     ; 3. Otherwise step forward and LOOP back to step 1
+code:     ;    (give CX more tries than any hall could be long)
 code:     exit
 code: main ENDP
 map:
