@@ -54,8 +54,9 @@ static bool AllowItem(LevelInfo& lv, const std::string& item, std::string& err) 
     }
     if (l == "data" || l == ".data") { lv.allowData = true; return true; }
     if (l == "proc")                 { lv.allowProc = true; lv.allowedOps.insert(OP_CALL); return true; }
-    if (l == "endp" || l == "offset" || l == "ptr" || l == "type" || l == "lengthof" || l == "sizeof")
-        return true;                             // 只是顯示用的名稱
+    if (l == "endp" || l == "offset" || l == "ptr" || l == "type" || l == "lengthof" || l == "sizeof" ||
+        l == "dup" || l == "addressing" || l == "index")
+        return true;                             // 只是顯示用的名稱（語法，不用開放）
     int op = LookupMnemonic(l);
     if (op >= 0) { lv.allowedOps.insert(op); return true; }
     int bi = LookupBuiltin(l);
@@ -68,6 +69,7 @@ bool IsAllowedIn(const LevelInfo& lv, const std::string& name) {
     std::string l = Lower(name);
     if (l == "data" || l == ".data") return lv.allowData;
     if (l == "proc") return lv.allowProc;
+    if (l == "dup" || l == "addressing" || l == "index") return lv.allowData;   // 陣列語法：有 .data 就能用
     int op = LookupMnemonic(l);
     if (op >= 0) return lv.allowedOps.count(op) > 0;
     int bi = LookupBuiltin(l);

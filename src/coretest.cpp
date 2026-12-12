@@ -122,9 +122,10 @@ static bool SolutionUses(const std::string& solution, const std::string& item) {
     std::string want = Lower(item);
     std::set<std::string> words;
     int procs = 0;
-    bool data = false;
+    bool data = false, brackets = false;
     for (auto& raw : SplitLines(solution)) {
         std::string line = raw.substr(0, raw.find(';'));
+        if (line.find('[') != std::string::npos) brackets = true;
         std::string cur;
         std::vector<std::string> ws;
         for (char c : line + " ") {
@@ -137,6 +138,7 @@ static bool SolutionUses(const std::string& solution, const std::string& item) {
     }
     if (want == "data" || want == ".data") return data;
     if (want == "proc") return procs > 0;
+    if (want == "addressing" || want == "index") return brackets;
     if (want == "ret") return words.count("ret") > 0;
     return words.count(want) > 0;
 }
@@ -159,7 +161,7 @@ static int CurveReport(const LevelSet& set) {
             static const std::vector<std::vector<std::string>> families = {
                 { "ja", "jae", "jb", "jbe" }, { "jg", "jge", "jl", "jle" }, { "js", "jns" }, { "je", "jne" },
                 { "push", "pop" }, { "pick", "drop" }, { "readint", "writeint" }, { "readlock", "unlock" },
-                { "loopz", "loopnz" }, { "proc", "ret" }, { "data", "inc", "dec" },
+                { "loopz", "loopnz" }, { "proc", "ret" }, { "data", "inc", "dec" }, { "dup", "addressing", "index" },
             };
             auto familyOf = [&](const std::string& it) {
                 std::string l = Lower(it);

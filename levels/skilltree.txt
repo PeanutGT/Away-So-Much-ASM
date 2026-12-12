@@ -19,7 +19,7 @@
 trunk: 4FD1FF Forward exit TurnLeft TurnRight mov loop Scan cmp jmp je jne
 
 branch: I/O       4FD1FF ReadInt WriteInt jc
-branch: MEMORY    FFB347 .data inc dec Pick Drop
+branch: MEMORY    FFB347 .data inc dec DUP Index Pick Drop
 branch: MATH      B478FF add div neg adc
 branch: UNSIGNED  B478FF ja jb jae jbe
 branch: SIGNED    B478FF jg jl jge jle js jns

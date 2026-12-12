@@ -861,15 +861,24 @@ example:     mov bx, 1010b      ; 10
 example:     mov cx, 'A'        ; 65
 see: AX
 
-[Addressing]
+[Index]
 kind: syntax
 syntax: arr[si]   [bx]   [bx+si]   arr+2
 short: read or write memory at an address
 text: Square brackets mean "the memory at this address". arr[si] is SI bytes after arr; [bx+si] adds two registers. Only BX, BP, SI and DI can go inside the brackets.
-example:     mov si, 2
-example:     mov ax, arr[si]    ; the second WORD
-example:     mov arr[si], 0     ; write it back
+example: .data
+example: arr WORD 10, 20, 30
+example: .code
+example: main PROC
+example:     mov si, 2          ; 2 bytes in = the 2nd WORD
+example:     mov ax, arr[si]    ; AX = 20
+example:     mov arr[si], 0     ; arr is now 10, 0, 30
+example:     exit
+example: main ENDP
 see: SI byte ptr DUP
+
+[Addressing]
+alias: Index
 
 [byte ptr]
 kind: syntax
@@ -890,8 +899,13 @@ syntax: arr WORD 16 DUP(0)
 short: repeat a value in .data
 text: Builds an array: 16 DUP(0) is sixteen zeros. A WORD is 2 bytes, so element k of a WORD array is at arr[k*2]. You can also list values: nums WORD 3, 1, 4.
 example: .data
-example: arr  WORD 16 DUP(0)
-example: nums WORD 3, 1, 4
+example: arr  WORD 16 DUP(0)    ; 16 WORDs, all 0
+example: nums WORD 3, 1, 4      ; or list the values
+example: .code
+example: main PROC
+example:     mov ax, nums       ; AX = 3, the first one
+example:     exit
+example: main ENDP
 see: .data Addressing
 
 [offset]
