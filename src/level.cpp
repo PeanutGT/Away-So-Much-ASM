@@ -265,7 +265,11 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
         std::string t = Trim(line);
         if (t.empty() || t[0] == '#') continue;          // 註解（地圖列會在 map: 裡整批讀掉）
         size_t colon = t.find(':');
-        if (colon == std::string::npos) continue;
+        if (colon == std::string::npos) {
+            // 多半是地圖區塊中間的空行把區塊提早結束了，後面的列被當成沒用的行（以前會默默忽略）
+            err = "Line " + std::to_string(i + 1) + " has no 'key:' - a blank line ends map:/params:/deco:/variant:, so rows after it are lost";
+            return false;
+        }
         std::string key = Lower(Trim(t.substr(0, colon)));
         std::string val = Trim(t.substr(colon + 1));
         size_t hash = val.find(" #");                    // 行尾註解
