@@ -47,7 +47,7 @@ map:
 | `stars` | `<積木數> <時脈數>`：積木數 ≤ 第一個數字多一顆星，時脈數 ≤ 第二個數字多一顆星。**用參考解答的數字** | 999 9999 |
 | `maxclocks` | 超過就 Timeout | 2000 |
 | `maxblocks` | 積木數上限（M2 Long Bus 用來逼玩家用 LOOP） | 不限 |
-| `ban` | （選用）這關「故障」不能用的指令或機器人程序，例如 `ban: TurnLeft LOOP`。前面開放過的也會拿掉（只有這一關），技能樹、Tab 補全跟著變暗；程式用到時錯誤訊息寫 broken。關卡簡報和世界地圖會列出來。隱藏系列的 Hardware Failure 用 | 無 |
+| `ban` | （選用）這關「故障」不能用的指令或機器人程序，例如 `ban: TurnLeft LOOP`。前面開放過的也會拿掉（只有這一關，後面的關卡照常繼承），技能樹、Tab 補全跟著變暗；程式用到時錯誤訊息寫 broken。關卡簡報和世界地圖會列出來。寫法跟 `new:` 一樣（也可以寫 `data`、`PROC`），但只能禁這關本來就能用的東西，也不能跟同一關的 `new:` 重複，否則讀檔報錯。隱藏系列的 Hardware Failure 用 | 無 |
 | `battery` | 電量：每次 Forward 扣 1，用完就 Battery Empty | 沒有電量 |
 | `input` | `call ReadInt` 依序讀到的數字（最多 32 個） | |
 | `output` | `call WriteInt` 必須依序寫出的數字 | |

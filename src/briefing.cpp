@@ -72,6 +72,13 @@ void DrawBriefing(App& a) {
         DrawText(line.c_str(), x, y, FONT, TEXT);
         y += 26;
     }
+    if (!lv.banned.empty()) {                                   // ban:：這關故障不能用的東西
+        std::string broken = "BROKEN IN THIS LEVEL:";
+        for (const auto& b : lv.banned) broken += "  " + b;
+        y += 6;
+        DrawText(broken.c_str(), x, y, FONT, C_RED);
+        y += 26;
+    }
     y += 10;
     DrawLine(x, y, right, y, BORDER);
     y += 16;
@@ -83,11 +90,6 @@ void DrawBriefing(App& a) {
         DrawText("NOTHING NEW TO LEARN HERE", x, y, FONT, C_YELLOW);
         DrawText("Everything you need is already unlocked. Combine what you know.", x, y + 40, FONT, TEXT);
         DrawText("Stuck? Press F1 (Hint) for tips, one at a time.", x, y + 72, FONT, DIM);
-        if (!lv.banItems.empty()) {
-            std::string b = "HARDWARE FAILURE - broken in this level:";
-            for (auto& it : lv.banItems) b += " " + it;
-            DrawText(b.c_str(), x, y + 120, FONT, C_RED);
-        }
     } else {
         char head[64];
         std::snprintf(head, sizeof head, "NEW IN THIS LEVEL  (%d)", count);

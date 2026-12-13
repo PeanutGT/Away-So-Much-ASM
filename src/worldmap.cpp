@@ -64,9 +64,9 @@ static std::string NewItemsText(const LevelInfo& lv) {
     std::string s;
     for (auto& it : lv.newItems) s += (s.empty() ? "" : "  ") + it;
     if (s.empty()) s = "(none - use what you know)";
-    if (!lv.banItems.empty()) {
-        s += "   Broken:";
-        for (auto& b : lv.banItems) s += " " + b;
+    if (!lv.banned.empty()) {                       // ban:：這關故障的東西
+        s += "    Broken:";
+        for (auto& b : lv.banned) s += " " + b;
     }
     return s;
 }
@@ -142,16 +142,14 @@ void DrawWorldMap(App& a, bool menuBlocks) {
         for (float gy = std::fmod(oy - MAP_AREA.y, s); gy < MAP_AREA.height; gy += s)
             DrawCircleV({ MAP_AREA.x + gx + s / 2, MAP_AREA.y + gy + s / 2 }, 1.5f, ui::PCB_LINE);
 
-    // series.txt 寫 hidden: yes 的系列：還沒開放的節點、只通往它們的銅線都不畫（門打開之前看不到後面有東西）
-    auto hiddenNode = [&](int i) {
-        const MapNode& nd = m.nodes[i];
-        return nd.series >= 0 && a.set.series[nd.series].hidden && !st.open[i];
-    };
-    auto hiddenEdge = [&](int e) { return hiddenNode(m.edges[e].a) || hiddenNode(m.edges[e].b); };
-    auto hiddenCell = [&](int x, int y) {
+    // hidden: yes 的系列（彩蛋）：還沒開放的關卡節點，和只通到這些節點的銅線，都不畫
+    std::vector<bool> secret(m.nodes.size(), false);
+    for (size_t i = 0; i < m.nodes.size(); i++)
+        secret[i] = m.nodes[i].kind == MN_LEVEL && !st.open[i] && a.set.series[a.set.levels[m.nodes[i].level].series].hidden;
+    auto secretCell = [&](int x, int y) {
         const auto& es = m.cellEdges[(size_t)y * m.w + x];
         if (es.empty()) return false;
-        for (int e : es) if (!hiddenEdge(e)) return false;
+        for (int e : es) if (!secret[m.edges[e].a] && !secret[m.edges[e].b]) return false;
         return true;
     };
 
@@ -159,7 +157,7 @@ void DrawWorldMap(App& a, bool menuBlocks) {
     Color dark = Darken(ui::PCB_LINE, 1.6f);
     for (int y = 0; y < m.h; y++)
         for (int x = 0; x < m.w; x++)
-            if (m.Copper(x, y) && !hiddenCell(x, y)) DrawCopperCell(m, x, y, cellCenter((float)x, (float)y), s, dark, s * 0.08f);
+            if (m.Copper(x, y) && !secretCell(x, y)) DrawCopperCell(m, x, y, cellCenter((float)x, (float)y), s, dark, s * 0.08f);
     for (size_t e = 0; e < m.edges.size(); e++) {
         if (!st.lit[e]) continue;
         const MapEdge& ed = m.edges[e];
@@ -179,7 +177,7 @@ void DrawWorldMap(App& a, bool menuBlocks) {
     int hover = -1;
     for (int i = 0; i < (int)m.nodes.size(); i++) {
         const MapNode& nd = m.nodes[i];
-        if (hiddenNode(i)) continue;
+        if (secret[i]) continue;
         Vector2 c = cellCenter((float)nd.x, (float)nd.y);
         Rectangle r = { c.x - s * 0.43f, c.y - s * 0.43f, s * 0.86f, s * 0.86f };
         if (!menuBlocks && CheckCollisionPointRec(GetMousePosition(), MAP_AREA) && ui::Hover(r)) hover = i;
