@@ -1,0 +1,37 @@
+# AwaySoMuch you/heartbeat
+title: Clockwork Heartbeat
+text: Viruses pace the memory lanes like clock hands. Cross each lane right after its virus passes, ride the belt down, and reach the CPU socket (E).
+goal: exit
+dir: right
+stars: 30 161          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+maxblocks: 34
+hint: Each virus walks one tile every 2 clocks and turns around at the end of its lane. You only need it to be somewhere else while you cross.
+hint: Stand in front of a lane and wait for the beat: Scan until you see the virus (15), then Scan until it is gone. Now it is walking away from you.
+hint: You do that four times, and the ROM is too small to write it out four times. Put the waiting in a PROC (Sync) and call it before every lane.
+hint: The belt (v) carries you down one tile every 4 clocks. Face right and keep Scanning: the wall on your right opens when you reach the bottom corridor.
+hint: Forward 2, Sync, Forward 4, Sync, Forward 5 (onto the belt), ride, Forward 2, Sync, Forward 3, Sync, Forward 3, exit.
+map:
+######################
+######################
+#@..........v##.##.###
+####.###.###v##.##.###
+####.###.###v##Y##.###
+####Y###.###v##.##Y###
+####.###.###v##.##.###
+####.###Y###........E#
+########.#############
+######################
+######################
+deco:
+______________________
+....................__
+....................__
+....................__
+___..._..._.........__
+___..._..._.........__
+___..._..._
+___..._..._
+___..._..._
+_______...____________
+______________________

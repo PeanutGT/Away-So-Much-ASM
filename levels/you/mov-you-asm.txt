@@ -1,0 +1,77 @@
+# AwaySoMuch you/mov-you-asm
+title: mov you, ASM
+text: Everything you learned, on one board. Save the bits on the ice, deliver the packet, slip past the virus, open the encrypted lock, report the bits you saved (3) at the output port (U), and reach the CPU socket (E).
+goal: bits packets output exit
+dir: right
+stars: 50 157          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+output: 3
+lock: random xor 0A5A5h
+hint: Ice: you slide until something stops you, and a bit (*) is not ice. So every slide here ends right on a bit. Pick it up.
+hint: Carry the packet (P) past the virus lane the way you did in Clockwork Heartbeat: wait for the virus to pass, then cross.
+hint: Drop the packet on the slot (S). The switch (W) opens the gate (D), and the portal (O) behind it takes you to the lock.
+hint: Face the lock (L), ReadLock, then XOR the value with 0A5A5h and Unlock. The lock value changes every run.
+hint: Stand on the output port (U) and WriteInt 3, then walk down and right to the CPU socket.
+map:
+################################
+################################
+##@.~~~~~~~*####################
+###########~####################
+###########~########O..L...#####
+###########~##############.#####
+###########~##############.#####
+###########~##############.#####
+####*~~~~~~*##############.#####
+####.#####################U#####
+####.#####################.#####
+####.#####################.#####
+####.#####################.#####
+####P.......S.W.D.O#######.#####
+#########Y################.#####
+#########.################.#####
+#########.################...E##
+#########.######################
+#########.######################
+################################
+params:
+.
+.
+.
+.
+....................1
+.
+.
+.
+.
+.
+.
+.
+.
+..................1
+.
+.
+.
+.
+.
+.
+deco:
+________________________________
+_............___________________
+_............___________________
+_............______.........____
+__________...______.........____
+__________...______.........____
+__________...____________...____
+___..........____________...____
+___..........____________...____
+___..........____________...____
+___...___________________...____
+___...___________________...____
+___................._____...____
+___................._____...____
+___................._____...____
+________...______________......_
+________...______________......_
+________...______________......_
+________..._____________________
+________..._____________________

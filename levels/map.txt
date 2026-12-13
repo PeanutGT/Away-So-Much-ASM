@@ -55,10 +55,15 @@ node: T earth/momentum-surf
 node: U earth/parity-check
 node: V earth/packet-packer
 soon: 2 earth
-# 門：三個系列都破完才開（之後接隱藏系列 mov you, ASM）
-gate: Z user dev earth
+# 門：三個系列都破完才開，後面接隱藏系列 mov you, ASM
+gate: Z main user dev earth
+# mov you, ASM（隱藏系列：門打開之前地圖上看不到）
+node: n you/stack-maze
+node: o you/heartbeat
+node: W you/hardware-failure
+node: X you/mov-you-asm
 map:
-........................g--h--i--j--k--l--m--L--M--N--P--Q--R--Z
+........................g--h--i--j--k--l--m--L--M--N--P--Q--R--Z--n--o--W--X
 ........................|
 ........................f
 ........................|
