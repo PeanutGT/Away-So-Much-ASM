@@ -21,7 +21,7 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 
 | 項目 | 狀態 |
 |---|---|
-| 組語核心：組譯器、CPU 主迴圈、MOV / ADD…XOR / 位移旋轉 / JMP / Jcc / LOOP / PUSH / POP / CALL / RET | ✅ 可用（另外 MUL、DIV 也做好了），`tests/cpu_test.asm` 22 項（`build.ps1` 每次都會跑） |
+| 組語核心：組譯器、CPU 主迴圈、MOV / ADD…XOR / 位移旋轉 / JMP / Jcc / LOOP / PUSH / POP / CALL / RET | ✅ 可用（另外 MUL、DIV 也做好了），`tests/cpu_test.asm` 25 項、`tests/cpu_test2.asm` 14 項（XCHG、字串指令；`build.ps1` 每次都會跑） |
 | 機器人內建程序 11 個（`BI_COUNT`）：Forward、TurnLeft、TurnRight、Scan、Pick、Drop、ReadInt、WriteInt、Battery、ReadLock、Unlock | ✅ 11 個都可用 |
 | 錯誤：Collision、Stack Fault、Invalid Memory、Timeout、Wrong Output… | ✅ 會停在出錯的那塊積木 |
 | 星等判定 | ✅ |
@@ -68,6 +68,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\CoreTest.exe M5 solutions\main\follow-wall.asm -v # 跑一個程式（關卡寫 id 或編號：main/follow-wall、M5），-v 每一步印 CPU 狀態
 .\bin\Debug\CoreTest.exe --progress                          # 印出 saves/progress.txt 的紀錄（舊格式會先轉換）
 .\bin\Debug\CoreTest.exe tests\cpu_test.txt tests\cpu_test.asm   # CPU 語意測試
+.\bin\Debug\CoreTest.exe tests\cpu_test2.txt tests\cpu_test2.asm # XCHG、字串指令（REP）測試
 .\bin\Debug\CoreTest.exe tests\big_map.txt tests\big_map.asm     # 大地圖（24 × 14）測試
 .\bin\Debug\CoreTest.exe --check                            # 每關 new: 的指令都有說明，範例組譯得過、只用那關開放的指令；
                                                             # 每個關卡檔都在 series.txt、每關都有參考解答
@@ -252,8 +253,7 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 | 指令 | 檔案 | 哪一關需要 |
 |---|---|---|
 | `IDIV` `IMUL` `CBW` `CWD`（`DIV` `MUL` 已完成） | `exec_alu.asm` | 額外 |
-| `MOVZX` `MOVSX` `XCHG` `LEA` | `exec_data.asm` | 額外 |
-| `MOVS` `CMPS` `SCAS` `STOS` `LODS`（含 REP） | `exec_data.asm` | 額外 |
+| `MOVZX` `MOVSX` `LEA` | `exec_data.asm` | 額外 |
 | `PUSHA` `POPA` `PUSHF` `POPF` | `exec_flow.asm` | 額外 |
 
 DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`，**不能** 讓真的 CPU 觸發例外。

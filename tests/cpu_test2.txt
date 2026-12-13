@@ -1,0 +1,18 @@
+# CPU 語意測試（第 2 部分）：XCHG 和字串指令，每個 WriteInt 都要等於下面的 output
+title: CPU string test
+text: Every WriteInt must match the expected output list.
+goal: output
+dir: right
+new: all
+output: 9 5 10 77 3 8 0 3 -255 1 1 2 30 0
+map:
+@U##############
+################
+################
+################
+################
+################
+################
+################
+################
+################

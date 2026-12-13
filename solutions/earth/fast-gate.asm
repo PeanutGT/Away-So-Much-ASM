@@ -1,7 +1,8 @@
-; earth/fast-gate - Fast Gate (clock golf):
-; password = lock / 4 * 8 within 11 clocks.
-; No loop and no DIV / MUL: a shift is one
-; block, and blocks are clocks.
+; earth/fast-gate - Fast Gate (clock
+; golf): password = lock / 4 * 8 within 11
+; clocks. No loop and no DIV / MUL: a
+; shift is one block, and blocks are
+; clocks.
 main PROC
     call Forward
     call Forward

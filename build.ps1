@@ -25,6 +25,9 @@ if (-not $NoTest) {
         Write-Host "`n=== CPU semantics test (tests\cpu_test) ===" -ForegroundColor Cyan
         & $coretest tests\cpu_test.txt tests\cpu_test.asm
         $cpuResult = $LASTEXITCODE
+        # XCHG 和字串指令（MOVS / CMPS / SCAS / STOS / LODS、REP）- tests\cpu_test2
+        & $coretest tests\cpu_test2.txt tests\cpu_test2.asm
+        if ($LASTEXITCODE -ne 0) { $cpuResult = $LASTEXITCODE }
         # 比 16 x 10 大的地圖（地圖可變大小）：邊界、傳送門、終點在右下角 - tests\big_map
         & $coretest tests\big_map.txt tests\big_map.asm
         if ($LASTEXITCODE -ne 0) { $cpuResult = $LASTEXITCODE }
