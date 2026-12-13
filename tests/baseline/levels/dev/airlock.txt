@@ -1,0 +1,23 @@
+# AwaySoMuch dev/airlock
+title: Airlock
+text: The switch (W) flips both airlock gates: one opens, one shuts. Bring the packet (P) to the slot (S).
+goal: packets
+dir: right
+stars: 29 47          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+hint: Gates with the same color all flip together. Stepping on the switch turns every open gate (d) of its color into a closed one (D), and the other way round.
+hint: The outer gate is open and the inner one is closed. Step into the airlock, then onto the switch in the side nook.
+hint: Now the inner gate is open, but the outer one has shut behind you. You will need the switch once more on the way out.
+hint: Each visit to the switch: TurnRight (or TurnLeft) / Forward / turn back twice / Forward / turn to face the corridor again.
+hint: Forward 3 / switch / Forward 4, Pick / turn back / Forward 4 / switch / Forward 4, Drop / exit.
+map:
+################
+################
+################
+###S@.d.D..P####
+#######W########
+################
+################
+################
+################
+################

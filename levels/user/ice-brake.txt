@@ -1,0 +1,23 @@
+# AwaySoMuch user/ice-brake
+title: Ice Brake
+text: A closed gate (D) is the only brake on the cryo-bus (~). Grab the relic (*), flip the switch (W), slide to E.
+goal: bits exit
+dir: right
+stars: 15 15          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+hint: On the cryo-bus you slide until something blocks you. A closed gate (D) blocks you like a wall, so you stop on the ice right before it.
+hint: Stopping there is useful: from that tile the side lane down to the relic is right below you.
+hint: Stepping on the switch (W) opens the gate: D becomes d. An open gate is not ice, so you stop on it, and the next Forward slides on.
+hint: You cannot stop in the middle of the ice, so each turn happens where a slide ends: at the gate, at the relic, at the switch.
+hint: Forward / TurnRight / Forward / Pick / TurnLeft / Forward (switch) / turn back / Forward / TurnRight / Forward / TurnRight / Forward / Forward / exit.
+map:
+################
+################
+##@~~~~D~~~~E###
+######~#########
+######~#########
+######*~~~W#####
+################
+################
+################
+################

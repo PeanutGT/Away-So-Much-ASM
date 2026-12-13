@@ -1,0 +1,23 @@
+# AwaySoMuch dev/virus-trap
+title: Virus Trap
+text: A virus guards the packet corridor. Shut it in the side room with the switch (W), then bring P to S.
+goal: packets
+dir: up
+stars: 24 124          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+hint: Viruses cannot pass a closed gate (D): they turn around in front of it, just like at a wall.
+hint: The switch (W) is the corridor tile right above you. Stepping on it shuts the open gate (d) to the side room.
+hint: Wait below the switch. Scan gives 15 while the virus is on the switch tile. When it moves on, it is heading into the side room.
+hint: Step on the switch right after the virus has gone: the gate shuts behind it. The corridor is safe until you step on the switch again.
+hint: Forward 2 / seek: Scan until 15 / pass: Scan while 15 / Forward / TurnRight / Forward 8 / Pick / turn back / Forward 8 / TurnLeft / Forward 2 / Drop / exit.
+map:
+################
+################
+##..dWX......P##
+#####.##########
+#####S##########
+#####@##########
+################
+################
+################
+################

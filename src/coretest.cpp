@@ -162,6 +162,7 @@ static int CurveReport(const LevelSet& set) {
                 { "ja", "jae", "jb", "jbe" }, { "jg", "jge", "jl", "jle" }, { "js", "jns" }, { "je", "jne" },
                 { "push", "pop" }, { "pick", "drop" }, { "readint", "writeint" }, { "readlock", "unlock" },
                 { "loopz", "loopnz" }, { "proc", "ret" }, { "data", "inc", "dec" }, { "dup", "addressing", "index" },
+                { "jo", "jno" }, { "jp", "jnp" }, { "rol", "ror" }, { "sub", "sbb" },
             };
             auto familyOf = [&](const std::string& it) {
                 std::string l = Lower(it);

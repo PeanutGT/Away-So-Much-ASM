@@ -667,6 +667,91 @@ example:     add ax, 1          ; AX = 0, CF = 1
 example:     adc dx, 0          ; DX = 1: the carry moved up
 see: add jc
 
+# ---------------------------------------------------------------- 新關卡（issue #27）：有號溢位、32 位元減法
+[jo]
+kind: op
+syntax: jo label
+short: jump if overflow (OF = 1)
+text: Jumps if OF = 1: the last signed result did not fit, like 30000 + 30000. CF is different: it is about unsigned numbers, so -1 + 5 sets CF but not OF.
+example:     mov ax, 30000
+example:     add ax, 30000      ; 60000 > 32767: OF = 1
+example:     jo  alarm          ; jumps
+example:     call TurnLeft      ; skipped
+example: alarm:
+example:     call Forward
+see: jno OF jc
+
+[jno]
+kind: op
+syntax: jno label
+short: jump if no overflow (OF = 0)
+text: Jumps if OF = 0: the last signed result fits in the register. -1 + 5 = 4 fits, even though it sets CF.
+example:     mov ax, -1
+example:     add ax, 5          ; AX = 4, CF = 1, OF = 0
+example:     jno fine           ; jumps
+example:     call TurnLeft      ; skipped
+example: fine:
+example:     call Forward
+see: jo OF
+
+[sub]
+kind: op
+syntax: sub dest, source
+short: dest = dest - source
+text: Subtracts source from dest. CF = 1 when it had to borrow (dest was smaller, unsigned). cmp does the same subtraction but only keeps the flags.
+example:     mov ax, 10
+example:     sub ax, 3          ; AX = 7, CF = 0
+example:     sub ax, 9          ; AX = -2 (0FFFEh), CF = 1
+see: sbb add cmp
+
+[sbb]
+kind: op
+syntax: sbb dest, source
+short: dest = dest - source - CF
+text: Subtracts source and the carry flag (the borrow) from dest. For numbers bigger than 16 bits: sub the low words, then sbb the high words.
+example:     mov ax, 0          ; 20000h: low word
+example:     mov dx, 2          ;         high word
+example:     sub ax, 1          ; AX = 0FFFFh, CF = 1
+example:     sbb dx, 0          ; DX = 1: 1FFFFh
+see: sub adc
+
+# ---------------------------------------------------------------- 新關卡（issue #27）：同位元、旋轉
+[jp]
+kind: op
+syntax: jp label
+short: jump if parity even (PF = 1)
+text: Jumps if PF = 1: the low byte of the last result has an even number of 1 bits. Same as jpe.
+example:     mov ax, 3          ; 0000 0011: two 1s
+example:     and ax, 7Fh        ; PF = 1 (even)
+example:     jp  even           ; jumps
+example:     or  ax, 80h        ; skipped
+example: even:
+example:     call Forward
+see: jnp PF or
+
+[jnp]
+kind: op
+syntax: jnp label
+short: jump if parity odd (PF = 0)
+text: Jumps if PF = 0: the low byte of the last result has an odd number of 1 bits. Same as jpo.
+example:     mov ax, 7          ; 0000 0111: three 1s
+example:     and ax, 7Fh        ; PF = 0 (odd)
+example:     jnp odd            ; jumps
+example:     call TurnLeft      ; skipped
+example: odd:
+example:     call Forward
+see: jp PF
+
+[ror]
+kind: op
+syntax: ror dest, count
+short: rotate bits right
+text: Like shr, but the bits pushed out on the right come back in on the left, so no bit is lost. CF = the last bit that went around.
+example:     mov ax, 1234h
+example:     ror ax, 4          ; AX = 4123h
+example:     ror ax, 8          ; AX = 2341h
+see: rol shr
+
 # ================================================================ 技能樹的其他分頁（百科）
 # kind: reg / flag / syntax / tile 的條目不在技能樹上，顯示在技能樹上方的
 # Registers / Flags / Syntax / Tiles 分頁（src/skilltree.cpp），所有關卡都看得到。
@@ -830,6 +915,16 @@ text: 1 when the signed answer does not fit, for example 32767 + 1. JL, JGE, JLE
 example:     mov ax, 32767
 example:     add ax, 1          ; AX = -32768, OF = 1
 see: SF jg jl
+
+[PF]
+kind: flag
+syntax: PF  parity flag
+short: 1 when the low byte has even 1s
+text: 1 when the low 8 bits of the last result have an even number of 1 bits (0, 2, 4...). Set by add, sub, cmp, and, or, xor, inc, dec and the shifts.
+text: Read by JP and JNP.
+example:     mov ax, 5          ; 0000 0101: two 1s
+example:     and ax, 0FFh       ; PF = 1
+see: jp jnp
 
 # ---------------------------------------------------------------- 語法
 [Labels]

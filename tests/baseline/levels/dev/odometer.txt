@@ -1,0 +1,25 @@
+# AwaySoMuch dev/odometer
+title: Odometer
+text: 32-bit distances: low word, then high. Per trip read the target, then the distance done. Write what is left.
+goal: output
+dir: right
+stars: 27 79          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 86A0h 1 1170h 1 0 2 1 0 5 5 3 2
+output: 7530h 0 0FFFFh 1 2 3
+new: SUB SBB
+hint: A 32-bit number is two words: 100000 = 186A0h is low word 86A0h and high word 1.
+hint: Subtract the low words with sub. When it has to borrow, CF = 1.
+hint: Then subtract the high words with sbb: it also takes away CF, the borrow from the low words.
+hint: ReadInt clears CF, so read all four numbers first and keep them in BX, DX, SI and AX. Then sub, then sbb at once.
+hint: Read BX (target low), DX (target high), SI (done low), AX (done high) / sub bx, si / sbb dx, ax / walk / write BX, then DX / walk back.
+map:
+##############
+##############
+##############
+#####@I.U#####
+######...#####
+##############
+##############
+##############
+##############

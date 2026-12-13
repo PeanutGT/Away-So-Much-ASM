@@ -20,10 +20,10 @@ trunk: 4FD1FF Forward exit TurnLeft TurnRight mov loop Scan cmp jmp je jne
 
 branch: I/O       4FD1FF ReadInt WriteInt jc
 branch: MEMORY    FFB347 .data inc dec DUP Index Pick Drop
-branch: MATH      B478FF add div neg adc
+branch: MATH      B478FF add div neg adc sub sbb
 branch: UNSIGNED  B478FF ja jb jae jbe
-branch: SIGNED    B478FF jg jl jge jle js jns
+branch: SIGNED    B478FF jg jl jge jle js jns jo jno
 branch: LOOPS     B478FF test loopz loopnz
-branch: BITS      5A8CFF and xor shl shr sar
+branch: BITS      5A8CFF and xor shl shr sar or jp jnp rol ror
 branch: STACK     5A8CFF push pop PROC ret
 branch: DEVICE    5A8CFF ReadLock Unlock Battery
