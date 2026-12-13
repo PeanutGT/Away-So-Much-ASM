@@ -1,0 +1,57 @@
+# AwaySoMuch earth/signpost
+title: Signpost
+text: Scan here also puts a tile's setting in DX. For a belt: 0 up, 1 right, 2 down, 3 left. Follow the sign.
+goal: exit
+dir: up
+stars: 21 43          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+battery: 8
+flags: scandx
+hint: The arrow in front of you is a belt used as a sign. call Scan: AX = 12 (belt) and DX = the way it points.
+hint: Copy DX into BX right away. Every call Scan writes DX again, so the sign's direction would be lost.
+hint: There are 4 maps and the battery only covers the right path, so turn the way the sign points, not the way you guess.
+hint: Walk until Scan says wall (1), turn up toward the socket, then walk until wall again and exit.
+map:
+################
+##E#########.###
+##.#########.###
+##.####<####.###
+##.....@.....###
+################
+################
+################
+################
+################
+variant:
+################
+##.#########E###
+##.#########.###
+##.####>####.###
+##.....@.....###
+################
+################
+################
+################
+################
+variant:
+################
+####E#####.#####
+####.#####.#####
+####.##<##.#####
+####...@...#####
+################
+################
+################
+################
+################
+variant:
+################
+####.#####E#####
+####.#####.#####
+####.##>##.#####
+####...@...#####
+################
+################
+################
+################
+################

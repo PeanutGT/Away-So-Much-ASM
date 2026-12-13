@@ -95,7 +95,7 @@ enum : uint8_t {
 constexpr uint8_t SLOT_FILLED = 0x10;
 enum : uint8_t { DIR_UP, DIR_RIGHT, DIR_DOWN, DIR_LEFT };
 enum : uint8_t { GOAL_AT_EXIT = 1, GOAL_ALL_BITS = 2, GOAL_ALL_PACKETS = 4, GOAL_ALL_OUTPUT = 8 };
-enum : uint8_t { LF_HIDDEN = 1, LF_BATTERY = 2 };
+enum : uint8_t { LF_HIDDEN = 1, LF_BATTERY = 2, LF_SCAN_DX = 4 };   // LF_SCAN_DX：call Scan 也把格子參數放進 DX
 
 // =============================================================================
 //  struct（跟 core.inc 的 STRUCT 一個欄位一個欄位對應，1 byte 對齊）

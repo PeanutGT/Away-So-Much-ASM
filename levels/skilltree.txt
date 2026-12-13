@@ -27,3 +27,4 @@ branch: LOOPS     B478FF test loopz loopnz
 branch: BITS      5A8CFF and xor shl shr sar or jp jnp rol ror
 branch: STACK     5A8CFF push pop PROC ret
 branch: DEVICE    5A8CFF ReadLock Unlock Battery
+branch: STRINGS   B478FF rep stosw scasw

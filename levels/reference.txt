@@ -208,8 +208,8 @@ example: main ENDP
 kind: call
 syntax: call Drop
 short: put the packet into a slot
-text: CodeBot must hold a packet and stand on an empty slot (S). The packet goes into the slot.
-text: No packet, not a slot, or the slot is already full: Invalid Action.
+text: CodeBot must hold a packet and stand on an empty slot (S): the packet goes into the slot. On empty floor the packet is put down as a P that you can Pick again later.
+text: No packet, a full slot, or any other tile: Invalid Action.
 example:     call Pick          ; standing on a packet (P)
 example:     call Forward
 example:     call Forward       ; now on an empty slot (S)
@@ -751,6 +751,43 @@ example:     mov ax, 1234h
 example:     ror ax, 4          ; AX = 4123h
 example:     ror ax, 8          ; AX = 2341h
 see: rol shr
+
+# ---------------------------------------------------------------- 新關卡（issue #27 第三節）：字串指令
+[stosw]
+kind: op
+syntax: stosw
+short: store AX at [DI], then DI + 2
+text: Writes AX to the WORD at [DI] and moves DI to the next WORD. stosb does the same with AL and 1 byte. After std, DI moves back instead (cld turns that off).
+example:     mov di, 100h       ; where to write
+example:     mov ax, 7
+example:     stosw              ; [100h] = 7, DI = 102h
+example:     stosw              ; [102h] = 7, DI = 104h
+see: rep scasw
+
+[scasw]
+kind: op
+syntax: scasw
+short: compare AX with [DI], then DI + 2
+text: Sets the flags like cmp ax, [di] and moves DI to the next WORD. scasb compares AL with 1 byte. Put rep, repne or repe in front to search a whole array.
+example:     mov di, 100h
+example:     mov ax, 0
+example:     scasw              ; is the WORD at 100h 0?
+example:     je  zero           ; ZF = 1: equal
+example:     call TurnLeft
+example: zero:
+example:     call Forward
+see: rep stosw cmp
+
+[rep]
+kind: op
+syntax: rep stosw
+short: repeat a string instruction CX times
+text: Repeats the instruction after it, counting CX down to 0. repne scasw also stops at the first match (ZF = 1), repe at the first difference. Each repeat takes a clock, but it is still one block.
+example:     mov di, 100h
+example:     mov ax, 0
+example:     mov cx, 8          ; 8 WORDs
+example:     rep stosw          ; clear 100h to 10Fh
+see: stosw scasw
 
 # ================================================================ 技能樹的其他分頁（百科）
 # kind: reg / flag / syntax / tile 的條目不在技能樹上，顯示在技能樹上方的

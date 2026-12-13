@@ -411,6 +411,10 @@ static bool ParseCodeBlock(Ctx& ctx, Block& b, std::string& err) {
     if (!m) { err = "Unknown instruction '" + words[start] + "'"; return false; }
     in.op = m->op;
     b.mnemonic = mn;
+    if (start && (in.op < OP_MOVS || in.op > OP_LODS)) {
+        err = words[0] + " only works in front of a string instruction (movsb, stosw, scasw ...)";
+        return false;
+    }
     if (m->size) in.dst.psize = m->size;       // MOVSB / MOVSW
 
     // 指令名稱後面的文字 = 運算元

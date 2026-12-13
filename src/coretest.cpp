@@ -140,6 +140,10 @@ static bool SolutionUses(const std::string& solution, const std::string& item) {
     if (want == "proc") return procs > 0;
     if (want == "addressing" || want == "index") return brackets;
     if (want == "ret") return words.count("ret") > 0;
+    if (want == "rep") {                                    // REP 前綴的各種寫法都算
+        for (const char* r : { "rep", "repe", "repz", "repne", "repnz" }) if (words.count(r)) return true;
+        return false;
+    }
     return words.count(want) > 0;
 }
 
