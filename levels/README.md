@@ -48,6 +48,7 @@ map:
 | `stars` | `<積木數> <時脈數>`：積木數 ≤ 第一個數字多一顆星，時脈數 ≤ 第二個數字多一顆星。**用參考解答的數字** | 999 9999 |
 | `maxclocks` | 超過就 Timeout | 2000 |
 | `maxblocks` | 積木數上限（M2 Long Bus 用來逼玩家用 LOOP） | 不限 |
+| `ban` | （選用）這關「故障」不能用的指令或機器人程序，例如 `ban: TurnLeft LOOP`。前面開放過的也會拿掉（只有這一關，後面的關卡照常繼承），技能樹、Tab 補全跟著變暗；程式用到時錯誤訊息寫 broken。關卡簡報和世界地圖會列出來。寫法跟 `new:` 一樣（也可以寫 `data`、`PROC`），但只能禁這關本來就能用的東西，也不能跟同一關的 `new:` 重複，否則讀檔報錯。隱藏系列的 Hardware Failure 用 | 無 |
 | `battery` | 電量：每次 Forward 扣 1，用完就 Battery Empty | 沒有電量 |
 | `input` | `call ReadInt` 依序讀到的數字（最多 32 個） | |
 | `output` | `call WriteInt` 必須依序寫出的數字 | |
@@ -182,7 +183,7 @@ levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
 | `after` | 前置系列（可以寫好幾個）。指令會從這些系列繼承；世界地圖做好之前，也代表「這些系列全部破完才開放」 |
 | `color` | 系列主色（16 進位 RGB） |
 | `intro` / `ending` | 第一次進入 / 全部破完的台詞（過場還沒做，先寫好） |
-| `hidden` | `yes` = 還沒開放前不顯示 |
+| `hidden` | `yes` = 還沒開放前不顯示：世界地圖上這個系列還沒開放的節點、只通往它們的銅線都不畫，門打開才看得到 |
 | `levels` | 依序列出這個系列的關卡名稱（資料夾裡的檔名，不含 `.txt`）。**新增關卡 = 在這裡加一個名稱** |
 
 **指令開放規則**：一關能用的指令 = `after:` 系列全部的 `new:` ＋ 同系列前面關卡的 `new:` ＋ 這一關的 `new:`。

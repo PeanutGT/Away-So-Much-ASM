@@ -1,73 +1,69 @@
-; you/mov-you-asm - mov you, ASM: every
-; mechanic from user, dev and earth in a
-; row
+; you/mov-you-asm - mov you, ASM: one more
+; time, everything together
 main PROC
-    call Forward    ; slide to the 1st bit
+    ; user: slide from bit to bit
+    call Forward
+    call Forward    ; slide to bit 1
     call Pick
     call TurnRight
-    call Forward    ; slide down
-    call Pick
-    call TurnLeft
-    call Forward    ; slide right
-    call Pick
-    call TurnLeft
-    call Forward    ; slide up
-    call TurnRight
-    call Forward
-    call TurnRight
-    call Forward    ; onto the belt
-ride:
-    call Scan
-    cmp  ax, 8      ; switch ahead?
-    jne  ride
-seek:
-    call Scan
-    cmp  ax, 15     ; virus on it?
-    jne  seek
-pass:
-    call Scan
-    cmp  ax, 15     ; still there?
-    je   pass
-    call Forward    ; switch: gate shuts
-    call TurnLeft
-    mov  cx, 8
-fetch:
-    call Forward
-    loop fetch
+    call Forward    ; bit 2
     call Pick
     call TurnRight
-    call Forward    ; onto the belt
-slot:
-    call Scan
-    cmp  ax, 0
-    jne  slot
-    call Drop
-    call Forward
-    call Forward    ; wormhole
-    call Forward    ; input port
-    xor  cx, cx
-echo:
-    call ReadInt
-    jc   back
-    push ax
-    inc  cx
-    jmp  echo
-back:
-    call Forward
-    call Forward
-write:
-    pop  ax
-    call WriteInt
-    loop write
+    call Forward    ; bit 3
+    call Pick
+    ; dev: packet, virus, slot, switch
     call TurnLeft
     mov  cx, 5
-walk:
-    call Forward
-    loop walk
+    call Walk
+    call Pick       ; the packet
+    call TurnLeft
+    mov  cx, 4
+    call Walk
+    call Sync       ; virus lane
+    mov  cx, 4
+    call Walk
+    call Drop       ; slot
+    mov  cx, 6      ; switch, door, portal
+    call Walk
+    ; earth: encrypted lock, report, home
+    mov  cx, 2
+    call Walk
     call ReadLock
-    xor  ax, 1F2Eh
+    xor  ax, 0A5A5h
     call Unlock
-    call Forward
-    call Forward
+    mov  cx, 4
+    call Walk
+    call TurnRight
+    mov  cx, 5
+    call Walk
+    mov  ax, 3      ; bits saved
+    call WriteInt
+    mov  cx, 7
+    call Walk
+    call TurnLeft
+    mov  cx, 3
+    call Walk
     exit
 main ENDP
+
+; Walk: Forward CX times
+Walk PROC
+step:
+    call Forward
+    loop step
+    ret
+Walk ENDP
+
+; Sync: wait until the virus in front has
+; just walked away
+Sync PROC
+come:
+    call Scan
+    cmp  ax, 15
+    jne  come
+go:
+    call Scan
+    cmp  ax, 15
+    je   go
+    ret
+Sync ENDP
