@@ -40,4 +40,7 @@ series: you
 title: mov you, ASM
 after: user dev earth
 hidden: yes
-levels:
+color: 5AE68C
+intro: Every series is clear. One question is left: who has been running all this code?
+ending: mov you, ASM. You were never inside the machine. You are the machine.
+levels: hardware-failure stack-frame clockwork-heartbeat mov-you-asm

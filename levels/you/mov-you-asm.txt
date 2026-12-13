@@ -1,0 +1,37 @@
+# AwaySoMuch you/mov-you-asm
+title: mov you, ASM
+text: Everything at once: bits on the ice, a virus and a packet, a wormhole, a lock, and a reply to Earth.
+goal: bits packets output exit
+dir: right
+stars: 59 128          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+battery: 30
+input: 7 3 9 1
+output: 1 9 3 7
+lock: random xor 1F2Eh
+hint: Battery is short. Ice, belts and the wormhole move you for free; only call Forward costs charge.
+hint: Ice: each slide stops on the data bit. Pick, turn, slide again. The last slide ends at the belt.
+hint: Ride the belt down to the switch. Wait until the virus walks into the side room, then step on the switch.
+hint: Fetch the packet, ride the next belt to the slot and Drop. The wormhole sends you to Earth's ports.
+hint: Read every number (push), then write them back in reverse (pop). The lock key is the lock value xor 1F2Eh.
+map:
+################################
+#@~~~~*#####..##################
+######~#####~v##################
+######~#####~v##################
+######~#####~v##################
+######*~~~~~*.##################
+##########..dW.X.....P##########
+#####################v##########
+#####################v##########
+#####################S##########
+#####################.##########
+#####################O##########
+################################
+###O############################
+###I############################
+###.############################
+###U.....LE#####################
+################################
+################################
+################################

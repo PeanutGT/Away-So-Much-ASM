@@ -42,6 +42,7 @@ struct LevelInfo {
     std::string title, text;
     std::vector<std::string> hints;
     std::vector<std::string> newItems;  // 這關新開放的指令（顯示用）
+    std::vector<std::string> banned;    // ban:：這關「故障」不能用的指令 / 機器人程序（只影響這一關，不會往後傳）
     std::set<int> allowedOps;           // 這關能用的 opcode（主幹 + 同系列前面 + 這關，見 series.txt）
     std::set<int> allowedBuiltins;      // 開放的 call 機器人程序
     bool allowData = false;             // 可以用 .data
@@ -90,6 +91,8 @@ void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed);
 void ApplyVariant(const LevelInfo& lv, LevelDef& d, int k);
 // 這關能不能用某個指令 / 機器人程序 / data / PROC（名稱跟 new: 的寫法一樣，不分大小寫）
 bool IsAllowedIn(const LevelInfo& lv, const std::string& name);
+// 這個名稱是不是被這關的 ban: 禁用（別名也算，例如 ban: je 也禁 jz）
+bool IsBannedIn(const LevelInfo& lv, const std::string& name);
 // 檢查程式有沒有用到這關還沒開放的東西；回傳空字串 = 沒問題。errorBlock 指出哪一塊
 std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock);
 

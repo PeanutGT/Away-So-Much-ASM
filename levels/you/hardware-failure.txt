@@ -1,0 +1,21 @@
+# AwaySoMuch you/hardware-failure
+title: Hardware Failure
+text: Your left motor burned out: call TurnLeft is broken. Spiral in to the CPU socket with right turns only.
+goal: exit
+dir: down
+stars: 15 397          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+ban: TurnLeft
+hint: Three right turns face the same way as one left turn.
+hint: Wrap the three turns in your own PROC (Left PROC ... ret / Left ENDP) and call Left like a builtin.
+hint: Main loop: Scan. A wall ahead means call Left; anything else means Forward. Stop when the socket is ahead.
+map:
+#############
+#@#.........#
+#.#.#######.#
+#.#.#E....#.#
+#.#.#####.#.#
+#.#.......#.#
+#.#########.#
+#...........#
+#############

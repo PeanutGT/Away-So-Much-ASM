@@ -77,6 +77,27 @@ bool IsAllowedIn(const LevelInfo& lv, const std::string& name) {
     return false;
 }
 
+// ban: 的名稱：跟 new: 一樣的寫法（指令、別名、機器人程序、data、proc），但不能是 all 或只是語法的名稱
+static bool BanItemValid(const std::string& item) {
+    std::string l = Lower(item);
+    if (l == "data" || l == ".data" || l == "proc") return true;
+    return LookupMnemonic(l) >= 0 || LookupBuiltin(l) >= 0;
+}
+
+bool IsBannedIn(const LevelInfo& lv, const std::string& name) {
+    std::string l = Lower(name);
+    int op = LookupMnemonic(l), bi = LookupBuiltin(l);
+    for (const auto& b : lv.banned) {
+        std::string lb = Lower(b);
+        if (lb == ".data") lb = "data";
+        if ((l == "data" || l == ".data") && lb == "data") return true;
+        if (l == "proc" && lb == "proc") return true;
+        if (op >= 0 && LookupMnemonic(lb) == op) return true;
+        if (bi >= 0 && LookupBuiltin(lb) == bi) return true;
+    }
+    return false;
+}
+
 // 地圖區塊在這一行結束嗎：空行，或下一個 key: 行（地圖字元裡沒有冒號）
 static bool IsBlockEnd(const std::string& line) {
     std::string t = Trim(line);
@@ -291,6 +312,12 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
         else if (key == "hint") lv.hints.push_back(val);
         else if (key == "new") {
             for (auto& w : words) { if (!AllowItem(lv, w, err)) return false; lv.newItems.push_back(w); }
+        }
+        else if (key == "ban") {
+            for (auto& w : words) {
+                if (!BanItemValid(w)) { err = "Unknown name in 'ban:': " + w + where; return false; }
+                lv.banned.push_back(w);
+            }
         }
         else if (key == "goal") {
             d.goal = 0;
@@ -569,6 +596,19 @@ bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
             lv.allowedBuiltins = base.allowedBuiltins;
             lv.allowData = base.allowData;
             lv.allowProc = base.allowProc;
+            // ban:：只拿掉這一關的（硬體故障關卡），後面的關卡照常繼承
+            for (const auto& b : lv.banned) {
+                std::string where = dir + "/" + lv.id + ".txt: ban: " + b;
+                if (!IsAllowedIn(lv, b)) { err = where + " is not available in this level anyway"; return false; }
+                for (const auto& n : lv.newItems)
+                    if (IsBannedIn(lv, n)) { err = where + " is also in new: of the same level"; return false; }
+                std::string l = Lower(b);
+                if (l == "data" || l == ".data") { lv.allowData = false; continue; }
+                if (l == "proc") { lv.allowProc = false; continue; }
+                int op = LookupMnemonic(l);
+                if (op >= 0) { lv.allowedOps.erase(op); continue; }
+                lv.allowedBuiltins.erase(LookupBuiltin(l));
+            }
         }
     }
     if (out.levels.empty()) { err = listPath + ": no levels"; return false; }
@@ -577,24 +617,27 @@ bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
 
 std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock) {
     errorBlock = -1;
-    if (!p.data.empty() && !lv.allowData) return ".data variables are not available yet";
+    if (!p.data.empty() && !lv.allowData)
+        return IsBannedIn(lv, "data") ? ".data variables are broken in this level" : ".data variables are not available yet";
     int blocks = 0;
     for (size_t i = 0; i < p.code.size(); i++) {
         const Insn& in = p.code[i].insn;
         if (in.op == OP_PROC && !lv.allowProc && i != 0) {
             // 第一個 PROC（main）永遠可以用；其他 PROC 要等開放
             errorBlock = (int)i;
-            return "Writing your own PROC is not available yet";
+            return IsBannedIn(lv, "proc") ? "Writing your own PROC is broken in this level" : "Writing your own PROC is not available yet";
         }
         if (in.op < OP_FIRST_REAL) continue;
         blocks++;
         if (!lv.allowedOps.count(in.op)) {
             errorBlock = (int)i;
+            if (IsBannedIn(lv, p.code[i].mnemonic)) return "'" + p.code[i].mnemonic + "' is broken in this level";
             return "'" + p.code[i].mnemonic + "' is not available in this level";
         }
         if (in.op == OP_CALL) {
             if (in.dst.kind == OPK_BUILTIN && !lv.allowedBuiltins.count(in.dst.val)) {
                 errorBlock = (int)i;
+                if (IsBannedIn(lv, BuiltinName(in.dst.val))) return std::string("call ") + BuiltinName(in.dst.val) + " is broken in this level";
                 return std::string("call ") + BuiltinName(in.dst.val) + " is not available yet";
             }
             if (in.dst.kind == OPK_LABEL && !lv.allowProc) {

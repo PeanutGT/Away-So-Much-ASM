@@ -63,7 +63,12 @@ static void DrawCopperCell(const WorldMap& m, int x, int y, Vector2 c, float s, 
 static std::string NewItemsText(const LevelInfo& lv) {
     std::string s;
     for (auto& it : lv.newItems) s += (s.empty() ? "" : "  ") + it;
-    return s.empty() ? "(none - use what you know)" : s;
+    if (s.empty()) s = "(none - use what you know)";
+    if (!lv.banned.empty()) {                       // ban:：這關故障的東西
+        s += "    Broken:";
+        for (auto& b : lv.banned) s += " " + b;
+    }
+    return s;
 }
 
 void DrawWorldMap(App& a, bool menuBlocks) {
@@ -137,11 +142,22 @@ void DrawWorldMap(App& a, bool menuBlocks) {
         for (float gy = std::fmod(oy - MAP_AREA.y, s); gy < MAP_AREA.height; gy += s)
             DrawCircleV({ MAP_AREA.x + gx + s / 2, MAP_AREA.y + gy + s / 2 }, 1.5f, ui::PCB_LINE);
 
+    // hidden: yes 的系列（彩蛋）：還沒開放的關卡節點，和只通到這些節點的銅線，都不畫
+    std::vector<bool> secret(m.nodes.size(), false);
+    for (size_t i = 0; i < m.nodes.size(); i++)
+        secret[i] = m.nodes[i].kind == MN_LEVEL && !st.open[i] && a.set.series[a.set.levels[m.nodes[i].level].series].hidden;
+    auto secretCell = [&](int x, int y) {
+        const auto& es = m.cellEdges[(size_t)y * m.w + x];
+        if (es.empty()) return false;
+        for (int e : es) if (!secret[m.edges[e].a] && !secret[m.edges[e].b]) return false;
+        return true;
+    };
+
     // 銅線：先畫暗的，再畫亮的（動畫中的只亮一部分）
     Color dark = Darken(ui::PCB_LINE, 1.6f);
     for (int y = 0; y < m.h; y++)
         for (int x = 0; x < m.w; x++)
-            if (m.Copper(x, y)) DrawCopperCell(m, x, y, cellCenter((float)x, (float)y), s, dark, s * 0.08f);
+            if (m.Copper(x, y) && !secretCell(x, y)) DrawCopperCell(m, x, y, cellCenter((float)x, (float)y), s, dark, s * 0.08f);
     for (size_t e = 0; e < m.edges.size(); e++) {
         if (!st.lit[e]) continue;
         const MapEdge& ed = m.edges[e];
@@ -161,6 +177,7 @@ void DrawWorldMap(App& a, bool menuBlocks) {
     int hover = -1;
     for (int i = 0; i < (int)m.nodes.size(); i++) {
         const MapNode& nd = m.nodes[i];
+        if (secret[i]) continue;
         Vector2 c = cellCenter((float)nd.x, (float)nd.y);
         Rectangle r = { c.x - s * 0.43f, c.y - s * 0.43f, s * 0.86f, s * 0.86f };
         if (!menuBlocks && CheckCollisionPointRec(GetMousePosition(), MAP_AREA) && ui::Hover(r)) hover = i;
@@ -260,7 +277,7 @@ void DrawWorldMap(App& a, bool menuBlocks) {
             DrawText("GATE", ix, iy, ui::FONT, ui::ACCENT);
             std::string need = "Clear every level of";
             for (size_t k = 0; k < nd.gate.size(); k++) need += (k ? (k + 1 == nd.gate.size() ? " and " : ", ") : " ") + a.set.series[nd.gate[k]].id;
-            DrawText(open ? "The gate is open. Something is waiting beyond it... soon." : need.c_str(), ix, iy + 34, ui::FONT, open ? ui::TEXT : ui::DIM);
+            DrawText(open ? "The gate is open. Something is waiting beyond it." : need.c_str(), ix, iy + 34, ui::FONT, open ? ui::TEXT : ui::DIM);
         } else {
             const SeriesInfo& ser = a.set.series[nd.series];
             DrawText(ser.title.c_str(), ix, iy, ui::FONT, ui::SeriesColor(ser.color));

@@ -1,0 +1,21 @@
+# AwaySoMuch you/clockwork-heartbeat
+title: Clockwork Heartbeat
+text: Viruses patrol across the bus like clockwork. Time every step so none of them touches you.
+goal: exit
+dir: right
+stars: 36 36          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 40
+hint: Every block takes exactly 1 clock. Viruses move every 2 clocks, belts push every 4. Nothing here is random.
+hint: Waiting for a virus to leave is not enough: it can come back while you stand in its path. Plan the beats.
+hint: Any 1-clock block can be a rest beat, for example call Scan. Watch one run, count the clocks, then fix your timing.
+hint: A loop costs clocks too (mov cx, loop), so it shifts every later beat. Straight-line code is easier to tune.
+map:
+##############################
+###########Y#############Y####
+####Y######.#######Y#####.####
+####.##Y###.##Y####.##Y##.####
+#@......>>>....>>>..........E#
+####.##.###.##.####.##.##.####
+###########.##.####.##########
+##############################
+##############################

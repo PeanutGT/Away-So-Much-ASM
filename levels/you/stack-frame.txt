@@ -1,0 +1,51 @@
+# AwaySoMuch you/stack-frame
+title: Stack Frame Maze
+text: A dark maze that changes every run. Grab every data bit (*). A PROC that calls itself never gets lost.
+goal: bits
+dir: down
+stars: 22 2289          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+flags: hidden
+hint: Each run picks one of three mazes with a different number of bits, so you cannot just count them.
+hint: Explore one tile: try left, ahead and right. For each open way, step in, explore from there, then step back.
+hint: "Explore from there" is the same job again: call Explore from inside Explore. Every call pushes a return address.
+hint: Save CX with push before the deeper call and pop it after. After the call, Forward and two TurnRights bring you back.
+hint: Each call costs stack bytes. The stack has under 1 KB: go too deep and you get a Stack Fault.
+map:
+#################
+#@#..*#.......#*#
+#.#.###.#.###.#.#
+#.#.....#.#*..#.#
+#.#.#####.###.#.#
+#.#*#...#...#...#
+#.###.#.###.###.#
+#.....#.#...#*#.#
+#######.#.###.#.#
+#*........#*....#
+#################
+
+variant:
+#################
+#@....#.........#
+#####.#.#####.#.#
+#...#.#..*#...#.#
+#.#.#.#####.###.#
+#.#...#.....#*#.#
+#.#####.#####.#.#
+#.#*....#*#...#.#
+#.###.###.#.#.#.#
+#.....#*....#...#
+#################
+
+variant:
+#################
+#@#*...........*#
+#.###.###.#######
+#...#..*#.......#
+###.#.#########.#
+#*#.#*#...#.....#
+#.#.###.#.#.###.#
+#.#.....#...#*#.#
+#.###########.#.#
+#...............#
+#################

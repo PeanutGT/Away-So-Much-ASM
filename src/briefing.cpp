@@ -72,6 +72,13 @@ void DrawBriefing(App& a) {
         DrawText(line.c_str(), x, y, FONT, TEXT);
         y += 26;
     }
+    if (!lv.banned.empty()) {                                   // ban:：這關故障不能用的東西
+        std::string broken = "BROKEN IN THIS LEVEL:";
+        for (const auto& b : lv.banned) broken += "  " + b;
+        y += 6;
+        DrawText(broken.c_str(), x, y, FONT, C_RED);
+        y += 26;
+    }
     y += 10;
     DrawLine(x, y, right, y, BORDER);
     y += 16;
