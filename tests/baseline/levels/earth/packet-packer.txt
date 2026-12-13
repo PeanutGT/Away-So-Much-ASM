@@ -1,0 +1,26 @@
+# AwaySoMuch earth/packet-packer
+title: Packet Packer
+text: Pack every 4 readings (0-15, lowest part first) into one word: 3 0 15 1 becomes 1F03h.
+goal: output
+dir: down
+stars: 16 91          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 3 0 15 1 10 11 12 13 7 7 0 0
+output: 1F03h 0DCBAh 0077h
+new: ROL ROR
+hint: 1F03h in hex digits is 1 F 0 3. Each reading is one hex digit (4 bits), and the first reading is the lowest digit.
+hint: rol and ror rotate: bits that fall off one end come back in at the other end, so nothing is lost.
+hint: Start BX at 0. For each reading: or bx, ax puts it in the lowest 4 bits, then ror bx, 4 moves those 4 bits to the top.
+hint: After 4 readings every digit has moved down into place: the first reading is at the bottom, the last at the top.
+hint: next: mov bx, 0 / mov cx, 4 / pack: ReadInt, jc done, or bx, ax, ror bx, 4, loop pack / mov ax, bx / Forward, WriteInt, Forward, Forward / jmp next.
+map:
+################
+################
+################
+######@#########
+#####OIUO#######
+################
+################
+################
+################
+################

@@ -1,0 +1,24 @@
+# AwaySoMuch earth/momentum-surf
+title: Momentum Surf
+text: 3 battery steps left. Belts, cryo-buses (~) and wormholes (O) move you for free. Ride them to E.
+goal: exit
+dir: right
+stars: 11 42          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+battery: 3
+hint: Only call Forward uses battery. Belts push you, buses slide you and wormholes warp you for free. Turning is free too.
+hint: The long hallway on the left is a trap: walking it takes 8 steps.
+hint: Step onto the first belt and wait. A ride is over when a wall is ahead of you (Scan gives 1).
+hint: The ride ends on the far wormhole, still facing right. Turn around and step onto the lower bus: it slides you onto the second belt.
+hint: Write the waiting as a PROC: Ride PROC / again: Scan, cmp ax, 1, jne again / ret / Ride ENDP. Then: Forward, call Ride, TurnLeft, TurnLeft, Forward, call Ride, exit.
+map:
+################
+#@>>>>~~~O######
+#.##############
+#.#E<<<<~~~O####
+#.#.############
+#...############
+################
+################
+################
+################

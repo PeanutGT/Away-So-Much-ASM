@@ -1,0 +1,45 @@
+# AwaySoMuch earth/wormhole-relay
+title: Wormhole Relay
+text: The wormhole (O) keeps your facing, but its exit moves. Find the cryo-bus (~) and slide to E.
+goal: exit
+dir: right
+stars: 9 22          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+hint: Walk into the wormhole. You come out of its partner, still facing right.
+hint: This level has 3 maps, so the bus can lead up, down or right from where you land. Do not count turns; look.
+hint: call Scan gives 10 for a cryo-bus tile. If it is not ahead, turn right and scan again.
+hint: One Forward onto the bus slides you all the way, and the slide stops on E.
+hint: Forward / Forward / look: Scan, cmp ax, 10, je go, TurnRight, jmp look / go: Forward / exit.
+map:
+################
+################
+##@.O###########
+################
+################
+#######O~~~~E###
+################
+################
+################
+################
+variant:
+################
+#######E########
+##@.O##~########
+#######~########
+#######~########
+#######O########
+################
+################
+################
+################
+variant:
+################
+################
+##@.O###########
+################
+#######O########
+#######~########
+#######~########
+#######~########
+#######E########
+################

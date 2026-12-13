@@ -1,0 +1,25 @@
+# AwaySoMuch dev/courier-receipt
+title: Courier Receipt
+text: Read how many packets to deliver, fill the slots (S), write how many are left on the shelf at U, go to E.
+goal: packets output exit
+dir: right
+stars: 27 75          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 4
+output: 2
+hint: Step onto I and read the count. That is how many times your delivery loop runs (mov cx, ax).
+hint: Each slot is right below its packet: Forward onto the packet, Pick, TurnRight, Forward, Drop, then come back up and face right again.
+hint: After the deliveries, keep walking right. Scan before each step: count the packets (3) you see in DX, stop when the output port (14) is ahead.
+hint: Step onto U, write DX with mov ax, dx / call WriteInt, then one more Forward reaches E.
+hint: Forward / ReadInt / mov cx, ax / carry: Forward, Pick, TurnRight, Forward, Drop, TurnLeft, TurnLeft, Forward, TurnRight, loop carry / count / write / exit.
+map:
+################
+################
+##@IPPPPPP.UE###
+####SSSS########
+################
+################
+################
+################
+################
+################

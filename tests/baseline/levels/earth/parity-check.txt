@@ -1,0 +1,26 @@
+# AwaySoMuch earth/parity-check
+title: Parity Check
+text: Earth wants even parity: every byte must have an even number of 1 bits. Set bit 7 where needed.
+goal: output
+dir: down
+stars: 13 62          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 3 7 0 100 85 1
+output: 3 135 0 228 85 129
+new: OR JP JNP
+hint: Each number uses bits 0-6 only. Count its 1 bits: 3 = 11b has two (even), 7 = 111b has three (odd).
+hint: The CPU counts for you: after and, xor, add, cmp... the parity flag PF = 1 when the low byte has an even number of 1s.
+hint: jp jumps when PF = 1 (even), jnp when PF = 0 (odd). and ax, 7Fh changes nothing here but sets PF.
+hint: For an odd count, or ax, 80h sets bit 7: 7 becomes 87h = 135, and now the count is even.
+hint: Forward / TurnLeft / next: ReadInt, jc done, and ax, 7Fh, jp even, or ax, 80h / even: Forward, WriteInt, Forward, Forward, jmp next.
+map:
+################
+################
+################
+######@#########
+#####OIUO#######
+################
+################
+################
+################
+################

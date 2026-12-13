@@ -1,0 +1,25 @@
+# AwaySoMuch dev/overflow-alarm
+title: Overflow Alarm
+text: Write the sum of each signed pair. If the signed sum does not fit in 16 bits, write 7FFFh instead.
+goal: output
+dir: right
+stars: 21 96          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 100 200 -1 5 30000 30000 -20000 -20000 -300 100
+output: 300 4 7FFFh 7FFFh -200
+new: JO JNO
+hint: After add, CF tells you about unsigned numbers and OF about signed numbers. They are not the same thing.
+hint: -1 + 5 = 4 is fine, but as unsigned numbers it is 0FFFFh + 5, so CF = 1. Using jc here raises a false alarm.
+hint: 30000 + 30000 = 60000 does not fit in a signed word (the most is 32767). OF = 1, but CF = 0.
+hint: jo jumps when OF = 1, jno when OF = 0. Check right after add: mov, call and jmp do not change OF.
+hint: ReadInt / jc done / mov bx, ax / ReadInt / add ax, bx / jno fine / mov ax, 7FFFh / fine: walk, WriteInt, walk back / jmp next.
+map:
+##############
+##############
+##############
+#####@I.U#####
+######...#####
+##############
+##############
+##############
+##############
