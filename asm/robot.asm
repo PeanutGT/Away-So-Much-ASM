@@ -110,6 +110,7 @@ Bot_TurnRight ENDP
 
 ;-----------------------------------------------------------------------------
 ; call Scan：AX = 前方一格的格子種類（地圖外當作牆，病毒 = 15）
+;            關卡有 flags: scandx 時，DX = 那一格的參數（高 4 位元；病毒、地圖外 = 0）
 ;-----------------------------------------------------------------------------
 Bot_Scan PROC
     call  Bot_FrontXY
@@ -130,10 +131,19 @@ noVirus:
     jmp   done
 inside:
     mov   g_state.seen[eax], 1      ; 掃描過的格子在隱藏地圖上會顯示
+    movzx edx, g_state.map[eax]
+    shr   edx, 4                    ; 高 4 位元：輸送帶方向、門／開關顏色、傳送門配對、插槽已放
+    mov   edi, edx
     call  World_TileType
+    jmp   haveType
 done:
+    xor   edi, edi                  ; 病毒、地圖外：參數 = 0
+haveType:
     mov   g_state.regs[R_AX*2], ax
-    ret
+    test  g_level.lflags, LF_SCAN_DX
+    jz    @F                        ; 舊關卡：只改 AX，不動 DX（玩家的程式可能把東西放在 DX）
+    mov   g_state.regs[R_DX*2], di
+@@: ret
 Bot_Scan ENDP
 
 ;-----------------------------------------------------------------------------
@@ -162,7 +172,8 @@ pickPacket:
 Bot_Pick ENDP
 
 ;-----------------------------------------------------------------------------
-; call Drop：拿著封包、站在空的插槽上 → 放下
+; call Drop：拿著封包、站在空的插槽上 → 放進插槽；
+;            站在空地（T_EMPTY）上 → 封包放在地上（變回 P，之後可以再 Pick）
 ;-----------------------------------------------------------------------------
 Bot_Drop PROC
     cmp   g_state.holding, 0
@@ -170,11 +181,17 @@ Bot_Drop PROC
     call  Bot_HereIndex
     mov   edi, eax
     mov   al, g_state.map[edi]
+    cmp   al, T_EMPTY
+    je    onFloor
     cmp   al, T_SLOT                ; 已放封包的插槽是 T_SLOT OR SLOT_FILLED，不會相等
     jne   invalid
     mov   g_state.map[edi], T_SLOT OR SLOT_FILLED
     mov   g_state.holding, 0
     dec   g_state.slotsLeft
+    ret
+onFloor:
+    mov   g_state.map[edi], T_PACKET
+    mov   g_state.holding, 0
     ret
 invalid:
     RAISE FAULT_INVALID_ACTION

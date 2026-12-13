@@ -236,6 +236,7 @@ GOAL_ALL_OUTPUT  EQU 8  ; 期望輸出都輸出完
 ; LevelDef.lflags
 LF_HIDDEN     EQU 1     ; 隱藏地圖
 LF_BATTERY    EQU 2     ; 電池關卡
+LF_SCAN_DX    EQU 4     ; call Scan 另外把格子參數（高 4 位元）放進 DX
 
 ; =============================================================================
 ;  STRUCT（全部 1 byte 對齊；C++ 那邊用 #pragma pack(1)）

@@ -41,6 +41,7 @@ node: N dev/legacy-patch
 node: P dev/overflow-alarm
 node: Q dev/odometer
 node: R dev/courier-receipt
+node: n dev/needle
 # mov earth, AWAY（往右）
 node: p earth/echo-key
 node: q earth/xor-key
@@ -54,6 +55,8 @@ node: S earth/wormhole-relay
 node: T earth/momentum-surf
 node: U earth/parity-check
 node: V earth/packet-packer
+node: I earth/signpost
+node: o earth/fast-gate
 soon: 2 earth
 # 門：三個系列都破完才開，後面接隱藏系列 mov you, ASM（hidden: yes，開放前不畫）
 gate: Z user dev earth
@@ -62,7 +65,7 @@ node: X you/stack-frame
 node: Y you/clockwork-heartbeat
 node: O you/mov-you-asm
 map:
-........................g--h--i--j--k--l--m--L--M--N--P--Q--R--Z--W--X--Y--O
+........................g--h--i--j--k--l--m--L--M--N--P--Q--R--n--Z--W--X--Y--O
 ........................|
 ........................f
 ........................|
@@ -70,6 +73,6 @@ map:
 ........................|
 ........................d
 ........................|
-1--K--z--y--x--w--v--u--J--p--q--r--s--t--a--b--c--S--T--U--V--2
+1--K--z--y--x--w--v--u--J--p--q--r--s--t--a--b--c--S--T--U--V--I--o--2
 ........................|
 ...A--B--C--D--E--F--G--H

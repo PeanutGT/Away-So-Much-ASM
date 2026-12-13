@@ -1,0 +1,34 @@
+# AwaySoMuch earth/fast-gate
+title: Fast Gate
+text: Clock golf! Password = lock / 4 * 8 (unsigned). The uplink closes after 11 clocks.
+goal: exit
+dir: right
+stars: 11 11          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 11
+lock: random shr 2 shl 3     # 密碼 = 鎖值 / 4 * 8，用 SHR / SHL 各一塊最快
+hint: Every block costs one clock, and the gate gives you only 11. Count them: walking, reading, math, unlocking, exit.
+hint: A loop costs clocks too (mov cx and every loop). Write the Forward calls out one by one.
+hint: DIV and MUL need DX and a divisor in a register first. Dividing by 4 is shr ax, 2; times 8 is shl ax, 3.
+hint: 4 Forward, ReadLock, shr, shl, Unlock, 2 Forward, exit = 11 clocks.
+map:
+################
+################
+################
+################
+####@....LE#####
+################
+################
+################
+################
+################
+deco:
+________________
+____........____
+___..........___
+__............__
+_.............._
+_.............._
+__............__
+___..........___
+____........____
+________________

@@ -57,6 +57,7 @@ static bool AllowItem(LevelInfo& lv, const std::string& item, std::string& err) 
     if (l == "endp" || l == "offset" || l == "ptr" || l == "type" || l == "lengthof" || l == "sizeof" ||
         l == "dup" || l == "addressing" || l == "index")
         return true;                             // 只是顯示用的名稱（語法，不用開放）
+    if (l == "rep") return true;                 // REP 前綴：跟著字串指令（stosw、scasw…）一起開放
     int op = LookupMnemonic(l);
     if (op >= 0) { lv.allowedOps.insert(op); return true; }
     int bi = LookupBuiltin(l);
@@ -70,6 +71,10 @@ bool IsAllowedIn(const LevelInfo& lv, const std::string& name) {
     if (l == "data" || l == ".data") return lv.allowData;
     if (l == "proc") return lv.allowProc;
     if (l == "dup" || l == "addressing" || l == "index") return lv.allowData;   // 陣列語法：有 .data 就能用
+    if (l == "rep") {                                                       // 有任何字串指令就能用
+        for (int op : { OP_MOVS, OP_CMPS, OP_SCAS, OP_STOS, OP_LODS }) if (lv.allowedOps.count(op)) return true;
+        return false;
+    }
     int op = LookupMnemonic(l);
     if (op >= 0) return lv.allowedOps.count(op) > 0;
     int bi = LookupBuiltin(l);
@@ -389,6 +394,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 std::string f = Lower(w);
                 if (f == "hidden") d.lflags |= LF_HIDDEN;
                 else if (f == "battery") d.lflags |= LF_BATTERY;
+                else if (f == "scandx") d.lflags |= LF_SCAN_DX;
                 else { err = "Unknown flag '" + w + "'" + where; return false; }
             }
         }
