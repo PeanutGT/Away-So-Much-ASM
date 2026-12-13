@@ -1,0 +1,41 @@
+# AwaySoMuch you/hardware-failure
+title: Hardware Failure
+text: A cosmic ray fried part of the CPU. TurnLeft is dead, and so is the LOOP family. Spiral in to the CPU socket (E) with what still works.
+goal: exit
+dir: right
+stars: 22 437          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+ban: TurnLeft LOOP LOOPZ LOOPNZ
+hint: Three right turns face the same way as one left turn. Build your own Left PROC out of TurnRight.
+hint: LOOP is only DEC CX plus a jump. dec cx / jne label does the same thing.
+hint: The spiral turns left every time. Each side is 2 tiles shorter than the side of the same direction before it.
+hint: Keep the long side in BX and the short side in DX. Walk BX, turn left, walk DX, turn left, then take 2 off both.
+hint: The last side is BX = 8 with DX already 0: check DX after walking BX, and exit there.
+map:
+#####################
+###.................#
+###.###############.#
+###.#.............#.#
+###.#.###########.#.#
+###.#.#E........#.#.#
+###.#.#########.#.#.#
+###.#...........#.#.#
+###.#############.#.#
+###...............#.#
+###################.#
+#@..................#
+#####################
+deco:
+__
+__
+__
+__
+__
+__
+__
+__
+__
+__
+.
+.
+.

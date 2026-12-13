@@ -292,6 +292,13 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
         else if (key == "new") {
             for (auto& w : words) { if (!AllowItem(lv, w, err)) return false; lv.newItems.push_back(w); }
         }
+        else if (key == "ban") {
+            for (auto& w : words) {
+                std::string l = Lower(w);
+                if (LookupMnemonic(l) < 0 && LookupBuiltin(l) < 0) { err = "ban: only takes instructions or robot calls, not '" + w + "'"; return false; }
+                lv.banItems.push_back(w);
+            }
+        }
         else if (key == "goal") {
             d.goal = 0;
             for (auto& w : words) {
@@ -569,6 +576,13 @@ bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
             lv.allowedBuiltins = base.allowedBuiltins;
             lv.allowData = base.allowData;
             lv.allowProc = base.allowProc;
+            // ban:：只拿掉這一關的，後面的關卡照樣繼承
+            for (auto& b : lv.banItems) {
+                std::string l = Lower(b);
+                int op = LookupMnemonic(l), bi = LookupBuiltin(l);
+                if (op >= 0) lv.allowedOps.erase(op);
+                if (bi >= 0) lv.allowedBuiltins.erase(bi);
+            }
         }
     }
     if (out.levels.empty()) { err = listPath + ": no levels"; return false; }
@@ -590,11 +604,16 @@ std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock)
         blocks++;
         if (!lv.allowedOps.count(in.op)) {
             errorBlock = (int)i;
+            for (auto& b : lv.banItems)
+                if (LookupMnemonic(Lower(b)) == in.op) return "'" + p.code[i].mnemonic + "' is broken in this level (hardware failure)";
             return "'" + p.code[i].mnemonic + "' is not available in this level";
         }
         if (in.op == OP_CALL) {
             if (in.dst.kind == OPK_BUILTIN && !lv.allowedBuiltins.count(in.dst.val)) {
                 errorBlock = (int)i;
+                for (auto& b : lv.banItems)
+                    if (LookupBuiltin(Lower(b)) == in.dst.val)
+                        return std::string("call ") + BuiltinName(in.dst.val) + " is broken in this level (hardware failure)";
                 return std::string("call ") + BuiltinName(in.dst.val) + " is not available yet";
             }
             if (in.dst.kind == OPK_LABEL && !lv.allowProc) {

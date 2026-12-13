@@ -42,6 +42,9 @@ struct LevelInfo {
     std::string title, text;
     std::vector<std::string> hints;
     std::vector<std::string> newItems;  // 這關新開放的指令（顯示用）
+    // ban:（隱藏系列 Hardware Failure 用）：前面開放過、但這關「故障」不能用的指令 / 機器人程序。
+    // 繼承完 new: 之後才拿掉，所以 IsAllowedIn、技能樹、Tab 補全都會當成沒開放
+    std::vector<std::string> banItems;
     std::set<int> allowedOps;           // 這關能用的 opcode（主幹 + 同系列前面 + 這關，見 series.txt）
     std::set<int> allowedBuiltins;      // 開放的 call 機器人程序
     bool allowData = false;             // 可以用 .data

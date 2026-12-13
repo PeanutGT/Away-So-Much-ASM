@@ -83,6 +83,11 @@ void DrawBriefing(App& a) {
         DrawText("NOTHING NEW TO LEARN HERE", x, y, FONT, C_YELLOW);
         DrawText("Everything you need is already unlocked. Combine what you know.", x, y + 40, FONT, TEXT);
         DrawText("Stuck? Press F1 (Hint) for tips, one at a time.", x, y + 72, FONT, DIM);
+        if (!lv.banItems.empty()) {
+            std::string b = "HARDWARE FAILURE - broken in this level:";
+            for (auto& it : lv.banItems) b += " " + it;
+            DrawText(b.c_str(), x, y + 120, FONT, C_RED);
+        }
     } else {
         char head[64];
         std::snprintf(head, sizeof head, "NEW IN THIS LEVEL  (%d)", count);
