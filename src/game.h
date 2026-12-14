@@ -163,6 +163,8 @@ void ResetMapCamera(App& a);                   // 回到整張地圖、打開跟
 void ZoomMapOnRobot(App& a, float zoom);       // 以機器人為中心放大（截圖模式 --zoom）
 void DrawRegisterPanel(const App& a, Rectangle r);
 void DrawMemoryPanel(App& a, Rectangle r);
+float IoTapeHeight();                          // I/O 紙帶要多高（這關沒有輸入也沒有輸出 = 0）
+void DrawIoTape(Rectangle r);                  // I/O 紙帶：input / output 各一條
 
 // editor.cpp
 void SetProgramText(App& a, const std::string& text, bool undoable = false);  // 換掉整個程式（讀檔、F8）

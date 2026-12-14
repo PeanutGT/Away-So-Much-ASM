@@ -124,6 +124,10 @@ int  TotalStars(const Progress& p, const LevelSet& set);   // 只算清單裡還
 // 過關時更新紀錄（星星、積木數、時脈數各自取最好）
 void RecordWin(Progress& p, const std::string& id, int stars, int blocks, int clocks);
 
+// 剛停下來的錯誤跟輸出有關時的一行說明（照 g_state / g_level 算，遊戲和 CoreTest 共用），其他錯誤回傳空字串：
+//   Wrong Output → "Output #2: wrote 17, expected 18"；Goal Not Met 但數字沒寫完 → "Wrote 3 of 4 numbers"
+std::string OutputFaultDetail();
+
 // 玩家的程式存在 saves/<關卡 id>.asm，參考解答在 solutions/<關卡 id>.asm
 std::string SavePath(const LevelInfo& lv);
 std::string SolutionPath(const LevelInfo& lv);

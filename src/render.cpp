@@ -579,6 +579,74 @@ void DrawRegisterPanel(const App& a, Rectangle r) {
     }
 }
 
+// ---------------------------------------------------------------- I/O 紙帶
+//  IN ：讀過的變灰，下一個要讀的有黃框。
+//  OUT：還沒寫的是暗的（期望值），寫對了變綠、打勾；寫錯的那一格變紅，顯示程式寫了什麼。
+//  放不下時整條往左捲，讓下一格保持在畫面裡。
+constexpr float TAPE_ROW = 30;
+
+float IoTapeHeight() { return TAPE_ROW * ((g_level.ninputs > 0) + (g_level.noutputs > 0)) + (g_level.ninputs || g_level.noutputs ? 8 : 0); }
+
+struct TapeCell { std::string text; Color fg, bg, border; bool tick; };
+
+static void DrawTapeRow(Rectangle r, const char* label, const std::vector<TapeCell>& cells, int focus) {
+    DrawText(label, (int)r.x, (int)r.y + 5, FONT, DIM);
+    const float x0 = r.x + 46, w = r.width - 46, GAP = 4;
+    auto cellW = [&](const TapeCell& c) { return (float)std::max(30, MeasureText(c.text.c_str(), FONT) + 14 + (c.tick ? 16 : 0)); };
+    // 捲動：focus 的右邊再留一格看得到
+    float off = 0, x = 0;
+    for (int i = 0; i < (int)cells.size(); i++) {
+        x += cellW(cells[i]) + GAP;
+        if (i <= focus + 1) off = std::fmax(0.0f, x - GAP - w);
+    }
+    BeginScissorMode((int)x0, (int)r.y, (int)w, (int)r.height);
+    x = x0 - off;
+    for (const auto& c : cells) {
+        Rectangle b = { x, r.y + 1, cellW(c), r.height - 4 };
+        DrawRectangleRec(b, c.bg);
+        DrawRectangleLinesEx(b, 2, c.border);
+        DrawText(c.text.c_str(), (int)b.x + 7, (int)b.y + 4, FONT, c.fg);
+        if (c.tick) {                                       // 打勾（預設字型沒有勾的字元）
+            float tx = b.x + b.width - 18, ty = b.y + 13;
+            DrawLineEx({ tx, ty }, { tx + 4, ty + 5 }, 2, C_GREEN);
+            DrawLineEx({ tx + 4, ty + 5 }, { tx + 12, ty - 6 }, 2, C_GREEN);
+        }
+        x += b.width + GAP;
+    }
+    EndScissorMode();
+}
+
+void DrawIoTape(Rectangle r) {
+    DrawRectangleRec(r, PANEL);
+    DrawRectangleLinesEx(r, 2, BORDER);
+    Rectangle row = { r.x + 10, r.y + 5, r.width - 16, TAPE_ROW };
+    const bool over = g_state.status >= ST_WON;
+    if (g_level.ninputs) {
+        std::vector<TapeCell> cells;
+        for (int i = 0; i < g_level.ninputs; i++) {
+            bool read = i < g_state.inPos, next = i == g_state.inPos && !over;
+            cells.push_back({ std::to_string(g_level.inputs[i]), read ? Color{ 80, 90, 115, 255 } : TEXT,
+                              read ? BG : PANEL_HI, next ? C_YELLOW : BORDER, false });
+        }
+        DrawTapeRow(row, "IN", cells, g_state.inPos);
+        row.y += TAPE_ROW;
+    }
+    if (g_level.noutputs) {
+        std::vector<TapeCell> cells;
+        const bool wrong = g_state.status == ST_FAULT && g_state.fault == FAULT_WRONG_OUTPUT;
+        const std::string wrote = std::to_string((int16_t)g_state.regs[R_AX]);
+        const TapeCell bad = { wrote, WHITE, { 130, 34, 40, 255 }, C_RED, false };
+        for (int i = 0; i < g_level.noutputs; i++) {
+            if (wrong && i == g_state.outPos) { cells.push_back(bad); continue; }
+            bool done = i < g_state.outPos, next = i == g_state.outPos && !over;
+            cells.push_back({ std::to_string(g_level.outputs[i]), done ? C_GREEN : DIM,
+                              done ? Color{ 24, 60, 48, 255 } : BG, next ? C_YELLOW : done ? Color{ 50, 130, 90, 255 } : BORDER, done });
+        }
+        if (wrong && g_state.outPos >= g_level.noutputs) cells.push_back(bad);      // 多寫的
+        DrawTapeRow(row, "OUT", cells, g_state.outPos);
+    }
+}
+
 // ---------------------------------------------------------------- 記憶體視窗
 void DrawMemoryPanel(App& a, Rectangle r) {
     Panel(r, "MEMORY  (wheel to scroll)");

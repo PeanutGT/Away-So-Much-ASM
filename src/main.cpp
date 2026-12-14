@@ -144,7 +144,8 @@ static void OnFinished(App& a) {
         SaveAppProgress(a);
         SetMessage(a, "Level clear!");
     } else {
-        SetMessage(a, std::string("CPU exception: ") + FaultName(g_state.fault), true);
+        std::string detail = OutputFaultDetail();
+        SetMessage(a, detail.empty() ? std::string("CPU exception: ") + FaultName(g_state.fault) : detail, true);
     }
 }
 
@@ -435,15 +436,17 @@ static void DrawResult(App& a) {
         if (ui::Button({ box.x + 300, box.y + 236, 200, 44 }, "Stay")) a.showResult = false;
     } else {
         ui::TextCentered("CPU EXCEPTION", cx, (int)box.y + 24, 40, ui::C_RED);
-        ui::TextCentered(FaultName(g_state.fault), cx, (int)box.y + 84, 30, ui::C_YELLOW);
+        ui::TextCentered(FaultName(g_state.fault), cx, (int)box.y + 76, 30, ui::C_YELLOW);
+        std::string detail = OutputFaultDetail();
+        if (!detail.empty()) ui::TextCentered(detail.c_str(), cx, (int)box.y + 116, ui::FONT, ui::TEXT);
         int ip = g_state.curIP;
         std::string at = ip < (int)a.prog.code.size()
             ? "at block " + std::to_string(ip + 1) + ":  " + a.prog.code[ip].text
             : "at the end of the program";
-        ui::TextCentered(at.c_str(), cx, (int)box.y + 136, ui::FONT, ui::TEXT);
+        ui::TextCentered(at.c_str(), cx, (int)box.y + 148, ui::FONT, detail.empty() ? ui::TEXT : ui::DIM);
         char line[64];
         std::snprintf(line, sizeof line, "clock %u", g_state.clocks);
-        ui::TextCentered(line, cx, (int)box.y + 166, ui::FONT, ui::DIM);
+        ui::TextCentered(line, cx, (int)box.y + 176, ui::FONT, ui::DIM);
         if (ui::Button({ box.x + 30, box.y + 236, 160, 44 }, "Step Back")) StepBack(a);
         if (ui::Button({ box.x + 200, box.y + 236, 160, 44 }, "Reset")) ResetRun(a);
         if (ui::Button({ box.x + 370, box.y + 236, 160, 44 }, "Close")) a.showResult = false;
@@ -456,7 +459,14 @@ static void DrawLevel(App& a) {
     DrawMapPanel(a, RECT_MAP);
     ProgramPanel(a, RECT_PROGRAM);
     DrawRegisterPanel(a, RECT_REGS);
-    DrawMemoryPanel(a, RECT_MEMORY);
+    // 有輸入或輸出的關卡：記憶體面板上面讓出一條放 I/O 紙帶
+    Rectangle mem = RECT_MEMORY;
+    if (float h = IoTapeHeight()) {
+        DrawIoTape({ mem.x, mem.y, mem.width, h });
+        mem.y += h + 6;
+        mem.height -= h + 6;
+    }
+    DrawMemoryPanel(a, mem);
     DrawControls(a);
     if (!a.showResult && !a.showBrief && !a.showHints) DrawCompletion(a);
     else a.comp.open = false;

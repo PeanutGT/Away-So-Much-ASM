@@ -81,7 +81,9 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
     std::string at = ip < (int)p.code.size()
         ? "line " + std::to_string(p.code[ip].line) + ": " + p.code[ip].text
         : "end of program";
-    std::printf("%s FAULT  %s at %s  (clocks=%u)\n", head, FaultName(g_state.fault), at.c_str(), g_state.clocks);
+    std::string detail = OutputFaultDetail();
+    std::printf("%s FAULT  %s%s at %s  (clocks=%u)\n", head, FaultName(g_state.fault),
+                detail.empty() ? "" : (" [" + detail + "]").c_str(), at.c_str(), g_state.clocks);
     return false;
 }
 
