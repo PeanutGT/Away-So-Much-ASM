@@ -817,7 +817,7 @@ see: mov push pop
 kind: op
 syntax: not dest
 short: flip every bit: 0 to 1, 1 to 0
-text: Inverts all bits of dest, like xor with all 1 bits. neg is different: it makes -dest, which is not dest plus 1. Does not change the flags.
+text: Inverts all bits of dest, like xor with all 1 bits. neg is different: it flips the bits and then adds 1. Does not change the flags.
 example:     mov ax, 00FFh
 example:     not ax             ; AX = 0FF00h
 example:     not ax             ; AX = 00FFh again

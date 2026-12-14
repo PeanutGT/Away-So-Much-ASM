@@ -43,4 +43,4 @@ hidden: yes
 color: 7CFFB2
 intro: Past the gate there is no User, no dev, no Earth. Only registers, a stack, and you.
 ending: CodeBot reads its own code and finds MASM. It was ASM all along. mov you, ASM.
-levels: hardware-failure stack-frame heartbeat mov-you-asm
+levels: hardware-failure stack-frame heartbeat mov-you-asm fetch-execute

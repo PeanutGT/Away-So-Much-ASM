@@ -69,8 +69,9 @@ node: n you/hardware-failure
 node: o you/stack-frame
 node: W you/heartbeat
 node: X you/mov-you-asm
+node: 7 you/fetch-execute
 map:
-..............................g--h--5--i--j--k--l--m--L--M--N--P--Q--R--I--Z--n--o--W--X
+..............................g--h--5--i--j--k--l--m--L--M--N--P--Q--R--I--Z--n--o--W--X--7
 ..............................|
 ..............................f
 ..............................|
