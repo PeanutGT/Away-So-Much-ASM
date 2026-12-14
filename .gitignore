@@ -1,5 +1,6 @@
 # 建置輸出（build/ 資料夾放的是共用設定 common.props，要提交）
 bin/
+dist/
 obj/
 *.obj
 *.exe

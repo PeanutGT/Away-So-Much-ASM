@@ -1,0 +1,62 @@
+# CD：推一個 AwaySoMuch-* 的 tag，就建置、測試、打包並建立 GitHub Release
+#   git tag AwaySoMuch-beta.v.2
+#   git push origin AwaySoMuch-beta.v.2
+# - tag 名稱有 alpha → 標成 Pre-release；其他（beta、正式版）→ 標成 Latest
+# - Release 說明：有 docs/release-notes/<tag>.md 就用它，沒有就用 GitHub 自動產生的
+# - 測試沒過就不會發布
+# - 這個 tag 已經有 Release（例如手動用 gh release create 建的）就不動它
+name: Release
+
+on:
+  push:
+    tags: ['AwaySoMuch-*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release, e.g. AwaySoMuch-beta.v.2'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Skip if the release already exists
+        id: exists
+        shell: pwsh
+        run: |
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY *> $null
+          $found = $LASTEXITCODE -eq 0
+          "found=$($found.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($found) { Write-Host "Release $env:TAG already exists, nothing to do." }
+          exit 0
+
+      - name: Build Release and run all tests
+        if: steps.exists.outputs.found != 'true'
+        shell: pwsh
+        run: ./build.ps1 -Release
+
+      - name: Package
+        if: steps.exists.outputs.found != 'true'
+        shell: pwsh
+        run: ./scripts/package.ps1 -Version $env:TAG
+
+      - name: Create GitHub Release
+        if: steps.exists.outputs.found != 'true'
+        shell: pwsh
+        run: |
+          $ghArgs = @($env:TAG, "dist/$env:TAG.zip", '--repo', $env:GITHUB_REPOSITORY, '--title', $env:TAG, '--verify-tag')
+          $notes = "docs/release-notes/$env:TAG.md"
+          if (Test-Path $notes) { $ghArgs += @('--notes-file', $notes) } else { $ghArgs += '--generate-notes' }
+          if ($env:TAG -match 'alpha') { $ghArgs += '--prerelease' } else { $ghArgs += '--latest' }
+          gh release create @args
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

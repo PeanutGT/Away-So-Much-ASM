@@ -2,8 +2,8 @@
 #   .\build.ps1              建 Debug，然後跑測試（CPU 語意測試 + 指令說明檢查 + 每關參考解答）
 #   .\build.ps1 -Release     建 Release
 #   .\build.ps1 -NoTest      只建置
-# 結束代碼：建置失敗、CPU 語意測試沒過、或 levels/reference.txt 檢查沒過 → 非 0。
-# 關卡解答（CoreTest --all）只印進度表，不影響結束代碼：還沒做的關卡本來就會 SKIP / FAULT。
+# 結束代碼：建置失敗、CPU 語意測試沒過、levels/ 檢查（--check）沒過、或有參考解答過不了（--all）→ 非 0。
+# GitHub Actions（.github/workflows/）跑的也是這個腳本。
 param([switch]$Release, [switch]$NoTest)
 
 $ErrorActionPreference = 'Stop'
@@ -39,6 +39,7 @@ if (-not $NoTest) {
 
         Write-Host "`n=== Level solutions (CoreTest --all) ===" -ForegroundColor Cyan
         & $coretest --all
+        $allResult = $LASTEXITCODE
     } finally {
         Pop-Location
     }
@@ -51,6 +52,10 @@ if (-not $NoTest) {
         Write-Host "`nlevels\reference.txt check FAILED (see the list above)" -ForegroundColor Red
         exit 1
     }
-    Write-Host "`nCPU semantics test and reference check passed" -ForegroundColor Green
+    if ($allResult -ne 0) {
+        Write-Host "`n$allResult level solution(s) FAILED (CoreTest --all)" -ForegroundColor Red
+        exit 1
+    }
+    Write-Host "`nCPU tests, level check and all level solutions passed" -ForegroundColor Green
 }
 exit 0
