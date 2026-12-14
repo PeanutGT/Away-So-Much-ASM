@@ -7,6 +7,7 @@
 //    briefing.cpp  進關卡時的關卡簡報
 //    skilltree.cpp 技能樹（所有指令排成一棵樹，學過的點亮）
 //    cutscene.cpp  過場：系列標題（intro:）、系列破關（ending:）、開場
+//    effects.cpp   補間移動、音效、出錯和過關演出
 //    ui.h        按鈕、面板、配色
 //
 //  注意：raylib.h 不能跟 windows.h 一起 include。
@@ -74,6 +75,20 @@ struct Cutscene {
     Color color{};                      // 標題的顏色（系列主色）
     float t = 0;                        // 已經播了幾秒
     bool still = false;                 // 截圖模式：停在全部打完的樣子，不會自己關掉
+};
+
+// 補間移動、出錯和過關演出（effects.cpp）。只影響畫面和聲音，Reset / Step Back 就整個清掉
+struct TrailPoint { float x, y; bool jump; };   // jump = 從上一點傳送過來的（中間不畫線）
+struct Fx {
+    float t = 0, dur = 0;               // 這一步的動畫播到第幾秒、總共幾秒（dur = 0：直接在定位）
+    float fromX = 0, fromY = 0;         // 從哪一格、哪個方向過來
+    int   fromDir = 0;
+    Enemy fromEnemy[MAX_ENEMIES]{};
+    float endT = -1;                    // 停下來（過關或出錯）之後過了幾秒；-1 = 還沒停
+    bool  skip = false;                 // 按了 Enter / Esc / 滑鼠：下一幀直接跳到結算視窗
+    std::vector<TrailPoint> trail;      // 過關：走過的路線
+    float trailLen = 0;                 // 路線總長（格）
+    int   starsPlayed = 0;              // 結算視窗已經響過幾顆星星
 };
 
 // 編輯器的 undo 快照
@@ -144,6 +159,8 @@ struct App {
     int editSerial = 0;                 // 每修改一次 +1（補全用來分辨「剛打字」和「只是移動游標」）
     Completion comp;
     Cutscene cut;
+    Fx fx;
+    float fxFreeze = -1;                // 截圖模式 --fx：演出停在第幾秒（-1 = 沒有用）
 };
 
 // main.cpp
@@ -185,6 +202,26 @@ bool CompletionKeyboard(App& a);        // 清單開著時接手 Tab / ↑↓ / 
 void CompletionAfterInput(App& a, int serialBefore, int lineBefore, int colBefore);  // 打字後更新、移動後關掉
 void DrawCompletion(App& a);
 bool CompletionAcceptSelected(App& a);  // 截圖模式的 \t：清單開著就補完（跟按 Tab 一樣）            // 畫清單（蓋在所有面板上面）、處理滑鼠
+// effects.cpp
+enum { SFX_STEP, SFX_TURN, SFX_PICK, SFX_DROP, SFX_READ, SFX_WRITE, SFX_GATE, SFX_PORTAL, SFX_ERROR, SFX_WIN, SFX_STAR, SFX_COUNT };
+struct RobotPose { float x, y, angle; };       // 格子座標（可以有小數）、角度（朝右 = 0，順時針）
+void FxInitAudio();
+void FxCloseAudio();
+void FxPlay(int sfx);
+bool FxSoundOn();
+void FxToggleSound(App& a);             // F3 / 側邊欄，記在 saves/settings.txt
+void FxReset(App& a);
+void FxStep(App& a, const GameState& prev, bool animate, float sec, float elapsed);   // Core_Step 之後：開始補間、放音效
+void FxFinish(App& a);                  // 過關或出錯：開始演出
+void FxUpdate(App& a);                  // 每一幀開頭
+bool FxDone(const App& a);              // 演出播完了，可以跳出結算視窗
+void FxSkip(App& a);
+RobotPose FxRobotPose(const App& a);
+Vector2 FxEnemyPos(const App& a, int i);
+float FxStarScale(const App& a, int i);
+Vector2 FxShake(const App& a);          // 出錯時畫面震動的位移（像素）
+Color FxRobotTint(const App& a);
+void FxDrawWin(const App& a, float ox, float oy, float s);
 // briefing.cpp
 void OpenBriefing(App& a);              // 關卡簡報：任務說明 + 這關新開放的指令和範例
 void DrawBriefing(App& a);              // 畫簡報並處理它的按鍵（開著時鍵盤交給它）

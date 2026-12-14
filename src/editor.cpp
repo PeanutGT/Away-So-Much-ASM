@@ -573,7 +573,7 @@ void ProgramPanel(App& a, Rectangle r) {
             std::snprintf(numText, sizeof numText, "%2d", lineNum[li]);
             DrawText(numText, (int)r.x + 36, (int)y, FONT, DIM);
         }
-        DrawCodeLine(a.src[li], tx, y);
+        DrawCodeLine(a.src[li], li == faultLine ? tx + FxShake(a).x : tx, y);      // 出錯那一行跟著抖
     }
 
     // ---- 游標（閃爍；剛打字時一直亮）----

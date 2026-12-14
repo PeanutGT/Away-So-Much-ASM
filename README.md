@@ -31,7 +31,8 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 | 圖形介面：標題、選關、地圖、程式區、暫存器 / 旗標、記憶體、Run / Step / Step Back / 中斷點 | ✅ 可以玩 |
 | 程式區：直接打 MASM 的文字編輯器（語法上色、復原、自動存檔） | ✅ |
 | 第 0–15 關 | ✅ 全部有地圖、提示和參考解答，參考解答三星過關（11–15 是加碼關：絕對值、有號比較、數位元、解碼地圖、排序） |
-| 拖拉積木模式、中文字型、音效、動畫 | ⏳ 見下面「待辦」 |
+| 補間移動、8-bit 音效、出錯和過關演出、I/O 紙帶 | ✅ |
+| 拖拉積木模式、中文字型 | ⏳ 見下面「待辦」 |
 
 `build.ps1` 跑完會印出每關參考解答的結果，那就是目前的進度表。
 
@@ -104,6 +105,7 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\AwaySoMuch.exe --shot shot.png ending:dev # dev 的破關台詞（不管有沒有破完）；opening = 開場台詞
 .\bin\Debug\AwaySoMuch.exe --shot shot.png D1:30 --zoom 2 # D1 執行 30 步，地圖以機器人為中心放大 2 倍
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M1:end --type "call Forward\ncall Forward"
+.\bin\Debug\AwaySoMuch.exe --shot shot.png M5:end --fx 0.6   # 過關 / 出錯演出停在第 0.6 秒（M6:4 --fx 0.12 = 第 4 步的補間）
 .\bin\Debug\AwaySoMuch.exe --shot shot.png M3:15 --size 1600x1000   # 用別的視窗大小截圖（測縮放）
                                                  # 從預設程式開始模擬打字（\n = Enter、\b = Backspace）再執行
 ```
@@ -127,6 +129,8 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | F9 | Step Back（倒退一步） |
 | F4 | Reset |
 | F1 | 顯示下一個提示 |
+| F3 | 音效開 / 關（側邊欄也有；記在 `saves/settings.txt`） |
+| Enter / Esc / 點一下 | 過關、出錯的演出還在播時：跳過，直接看結算視窗 |
 | 選關畫面左上角三條槓 / Tab | 側邊欄（從左邊滑出來）：Skill Tree、回標題畫面。之後要加的功能都放這裡（`main.cpp` 的 `SIDE_ITEMS` 加一行） |
 | F2 / Skills 按鈕 | 技能樹：所有指令排成一棵樹。選關畫面打開 = 學過的點亮；關卡裡打開 = 這關能用的點亮、NEW = 這關新開放。Enter 看完整說明和範例。上方分頁（Tab 切換）還有 Registers、Flags、Syntax、Tiles（`call Scan` 回傳的格子號碼） |
 | Ctrl+F2 | 程式區游標停在一個字上：直接打開它的說明（指令、暫存器、旗標、`DUP` / `offset` 這類語法） |
@@ -188,6 +192,7 @@ src/                   C++ 外殼（不做任何規則判定）
   briefing.cpp         關卡簡報：進關卡時顯示任務說明、新指令和範例
   skilltree.cpp        技能樹：所有指令排成一棵樹，學過的點亮（F2）
   cutscene.cpp         過場：系列標題（intro:）、系列破關（ending:）、開場台詞
+  effects.cpp          補間移動、音效（啟動時用方波算出來，沒有音檔）、出錯和過關演出
   complete.cpp         程式區的 Tab 自動補全
   reference.h/.cpp     讀 levels/reference.txt（指令說明；CoreTest 也用）
   ui.h                 配色（含系列主題 SetTheme / ResetTheme）、按鈕、面板
@@ -261,7 +266,8 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 | DrawMap / DrawPanels | `src/render.cpp` | ✅ 基本版 |
 | HandleInput / BlockEditor | `src/editor.cpp`、`src/main.cpp` | ✅ 文字編輯器 / ⏳ 拖拉積木模式 |
 | LoadLevel / SaveProgress | `src/level.cpp` | ✅ |
-| 主迴圈、音效 | `src/main.cpp` | ✅ 主迴圈 / ⏳ 音效 |
+| 主迴圈 | `src/main.cpp` | ✅ |
+| 音效、補間、演出 | `src/effects.cpp` | ✅ |
 
 ---
 
@@ -289,8 +295,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 - **中文字型**：raylib 預設字型只有 ASCII，中文會變成 `?`（解答檔裡的中文註解就是這樣）。
   要用 `LoadFontEx` 載入 TTF（例如 `C:\Windows\Fonts\kaiu.ttf`，或附一個開放授權的像素中文字型），
   並把要用到的字（關卡文字、提示）的 codepoint 傳進去。`.ttc`（微軟正黑體）raylib 讀不了。
-- **音效**：移動、撿東西、錯誤、過關（`InitAudioDevice` / `LoadSound` / `PlaySound`）。
-- **動畫**：機器人移動用補間，不要一格一格跳。
+- **配樂**：各系列的循環 BGM（音效已經有了，在 `effects.cpp`）。
 - 格子美術（`render.cpp` 的 `DrawTile`）目前是程式畫的簡單圖形，可以換成圖片。
 
 ---

@@ -4,7 +4,7 @@
 //  每一幀：處理輸入 →（Run 中）呼叫組語的 Core_Step → 讀 g_state 把畫面畫出來。
 //  C++ 這邊不做任何遊戲規則判定，規則全部在 asm/ 裡。
 //
-//  快捷鍵：F5 Run/Pause  F10 Step  F9 Step Back  F4 Reset  F1 提示書
+//  快捷鍵：F5 Run/Pause  F10 Step  F9 Step Back  F4 Reset  F1 提示書  F3 音效開關
 //          F6 重新讀程式檔  F8 讀解答（demo 用）  F11 主控台印 CPU 狀態  F12 解鎖全部關卡
 //          程式區直接打字（編輯器的按鍵見 editor.cpp）
 // =============================================================================
@@ -76,6 +76,7 @@ static void ResetWorldOnly(App& a) {
 
 // 編輯器改了程式：停止執行、地圖回到初始狀態（等按 Run / Step 再組譯）
 void ProgramChanged(App& a) {
+    FxReset(a);
     a.prepared = false;
     a.running = false;
     a.history.clear();
@@ -85,6 +86,7 @@ void ProgramChanged(App& a) {
 }
 
 bool PrepareProgram(App& a) {
+    FxReset(a);
     a.prepared = false;
     a.running = false;
     a.history.clear();
@@ -143,9 +145,11 @@ static void OnFinished(App& a) {
         RecordWin(a.progress, a.set.levels[a.cur].id, g_state.stars, g_blockCount, (int)g_state.clocks);
         SaveAppProgress(a);
         SetMessage(a, "Level clear!");
+        FxFinish(a);
     } else {
         std::string detail = OutputFaultDetail();
         SetMessage(a, detail.empty() ? std::string("CPU exception: ") + FaultName(g_state.fault) : detail, true);
+        FxFinish(a);
     }
 }
 
@@ -154,12 +158,15 @@ void StepOnce(App& a) {
     if (g_state.status >= ST_WON) return;
     if (a.history.size() >= HISTORY_MAX) a.history.pop_front();   // deque：丟最舊的一步不用搬資料
     a.history.push_back(g_state);                    // Step Back = 把這份蓋回去
+    const bool animate = a.running || a.fxFreeze >= 0;          // Run 才補間；按 Step 直接到定位
     int st = Core_Step();
+    FxStep(a, a.history.back(), animate, 1.0f / SPEEDS[a.speed], a.stepTimer);
     if (st >= ST_WON) OnFinished(a);
 }
 
 void StepBack(App& a) {
     if (a.history.empty()) return;
+    FxReset(a);
     g_state = a.history.back();
     a.history.pop_back();
     a.running = false;
@@ -417,7 +424,13 @@ static void DrawResult(App& a) {
     if (won) {
         ui::TextCentered("LEVEL CLEAR", cx, (int)box.y + 24, 40, ui::C_GREEN);
         for (int i = 0; i < 3; i++)
-            ui::Star({ (float)cx - 70 + i * 70, box.y + 110 }, 26, i < g_state.stars);
+{
+            // 拿到的星星一顆一顆跳出來（還沒輪到的先畫成空的）
+            Vector2 c = { (float)cx - 70 + i * 70, box.y + 110 };
+            float k = i < g_state.stars ? FxStarScale(a, i) : 0;
+            ui::Star(c, 26, false);
+            if (k > 0) ui::Star(c, 26 * k, true);
+        }
         char line[128];
         std::snprintf(line, sizeof line, "Blocks  %d   (star at <= %d)", g_blockCount, lv.def.starBlocks);
         ui::TextCentered(line, cx, (int)box.y + 160, ui::FONT, ui::TEXT);
@@ -470,7 +483,7 @@ static void DrawLevel(App& a) {
     DrawControls(a);
     if (!a.showResult && !a.showBrief && !a.showHints) DrawCompletion(a);
     else a.comp.open = false;
-    if (a.showResult) DrawResult(a);
+    if (a.showResult) { if (FxDone(a)) DrawResult(a); }       // 演出播完才跳出結算視窗
     else if (a.showBrief) DrawBriefing(a);
     else if (a.showHints) DrawHintBook(a);
 }
@@ -505,8 +518,10 @@ static void DrawTitle(App& a) {
 struct SideItem { const char* label; const char* key; void (*run)(App&); };
 static void MenuSkillTree(App& a) { OpenSkillTree(a, false); }
 static void MenuTitle(App& a) { a.screen = Screen::Title; }
+static void MenuSound(App& a) { FxToggleSound(a); }
 static const SideItem SIDE_ITEMS[] = {
     { "Skill Tree",   "F2",  MenuSkillTree },
+    { "Sound",        "F3",  MenuSound },
     { "Title Screen", "",    MenuTitle },
 };
 constexpr float SIDE_W = 320;
@@ -543,7 +558,9 @@ static bool DrawSideMenu(App& a) {
             bool hover = a.sideMenu && ui::Hover(r);
             DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::BG);
             DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
-            DrawText(it.label, (int)r.x + 16, (int)r.y + 15, ui::FONT, ui::TEXT);
+            std::string label = it.label;
+            if (it.run == MenuSound) label += FxSoundOn() ? ": on" : ": off";
+            DrawText(label.c_str(), (int)r.x + 16, (int)r.y + 15, ui::FONT, ui::TEXT);
             if (it.key[0]) DrawText(it.key, (int)(r.x + r.width - 16 - MeasureText(it.key, ui::FONT)), (int)r.y + 15, ui::FONT, ui::DIM);
             if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
                 CloseSideMenu(a);
@@ -611,12 +628,15 @@ static void DrawEnding(App& a) {
 //    AwaySoMuch.exe --shot out.png D1 --zoom 2    D1 以機器人為中心放大 2 倍（可以跟 N:步數 一起用：D1:30 --zoom 2）
 //    AwaySoMuch.exe --shot out.png 1 --type "call Forward\n"
 //                                              從預設程式開始，模擬在編輯器打字（\n = Enter、\b = Backspace）
+//    AwaySoMuch.exe --shot out.png D1:end --fx 0.3
+//                                              過關 / 出錯演出停在第 0.3 秒；D1:5 --fx 0.1 = 第 5 步的補間播到 0.1 秒
 //  畫幾幀之後把畫面存成 PNG 就結束程式。截圖模式不會寫入任何存檔。
 // ============================================================================
 struct ShotMode {
     bool on = false;
     std::string out, what, type;
     float zoom = 0;                     // --zoom：地圖面板以機器人為中心放大（0 = 不放大）
+    float fx = -1;                      // --fx：演出停在第幾秒（-1 = 直接畫播完的樣子）
     int frame = 0;
 };
 
@@ -634,6 +654,7 @@ static std::string Unescape(const std::string& s) {
 
 static void SetupShot(App& a, const ShotMode& s) {
     a.noSave = true;
+    a.fxFreeze = s.fx;
     a.progress.unlockAll = true;
     if (s.what == "title") return;
     if (OpenCutsceneShot(a, s.what)) return;   // opening、series:<id>、ending:<id>（蓋在標題畫面上）
@@ -763,6 +784,7 @@ int main(int argc, char** argv) {
             std::string opt = argv[k];
             if (opt == "--type") shot.type = argv[k + 1];
             else if (opt == "--zoom") shot.zoom = (float)std::atof(argv[k + 1]);
+            else if (opt == "--fx") shot.fx = (float)std::atof(argv[k + 1]);
         }
     }
     ChangeToProjectRoot();
@@ -793,6 +815,7 @@ int main(int argc, char** argv) {
     WindowScaler view;
     SetExitKey(KEY_NULL);                   // Esc 用來回上一頁，關視窗用右上角
     SetTargetFPS(60);
+    if (!shot.on) FxInitAudio();
     if (shot.on && a.fatal.empty()) {
         SetupShot(a, shot);
         if (shot.zoom > 0 && a.screen == Screen::Level) ZoomMapOnRobot(a, shot.zoom);
@@ -806,6 +829,11 @@ int main(int argc, char** argv) {
             continue;
         }
         view.Update();
+        FxUpdate(a);
+        if (!shot.on && IsKeyPressed(KEY_F3)) {
+            FxToggleSound(a);
+            if (a.screen == Screen::Level) SetMessage(a, FxSoundOn() ? "Sound on" : "Sound off");
+        }
         bool cutFrame = a.cut.open;         // 這一幀開頭過場還開著：整幀都交給過場（跳過的那個按鍵不會漏到底下）
         if (shot.on) {
             // 截圖模式不處理輸入
@@ -819,6 +847,10 @@ int main(int argc, char** argv) {
         } else if (a.screen == Screen::Level && (a.showHints || a.showBrief) && !a.showResult) {
             // 提示書或關卡簡報開著：按鍵交給 DrawHintBook / DrawBriefing（Esc 關閉）
         } else if (a.screen == Screen::Level && !a.showResult) UpdateLevel(a);
+        else if (a.screen == Screen::Level && !FxDone(a)) {
+            // 過關 / 出錯演出還在播：按鍵或點一下就跳過，直接看結算視窗
+            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ESCAPE) || IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) FxSkip(a);
+        }
         else if (a.screen == Screen::Level && IsKeyPressed(KEY_ESCAPE)) a.showResult = false;
 
         ApplyTheme(a);
@@ -836,6 +868,7 @@ int main(int argc, char** argv) {
         EndDrawing();
     }
     SaveIfDirty(a);                         // 直接關視窗也不會弄丟剛打的程式
+    FxCloseAudio();
     CloseWindow();
     return 0;
 }

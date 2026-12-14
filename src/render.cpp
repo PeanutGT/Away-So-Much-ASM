@@ -231,11 +231,10 @@ static void DrawTile(uint8_t cell, int theme, int gx, int gy, float x, float y, 
     }
 }
 
-static void DrawRobot(float x, float y, float s, int dir, bool holding) {
+// angle：朝右 = 0 度，順時針（補間轉彎時會是中間的角度）
+static void DrawRobot(float x, float y, float s, float angle, bool holding, Color tint) {
     if (g_tex.robot.id != 0) {
-        // robot.png 預設朝右 (DIR_RIGHT = 1)
-        static const float robotAngles[4] = { -90.0f, 0.0f, 90.0f, 180.0f };
-        DrawTex(g_tex.robot, x + s * 0.06f, y + s * 0.06f, s * 0.88f, robotAngles[dir & 3]);
+        DrawTex(g_tex.robot, x + s * 0.06f, y + s * 0.06f, s * 0.88f, angle, tint);      // robot.png 預設朝右
         if (holding) {
             if (g_tex.packet.id != 0) DrawTex(g_tex.packet, x + s * 0.25f, y + s * 0.25f, s * 0.5f);
             else DrawRectangleRec({ x + s * 0.35f, y + s * 0.35f, s * 0.3f, s * 0.3f }, C_ORANGE);
@@ -245,7 +244,7 @@ static void DrawRobot(float x, float y, float s, int dir, bool holding) {
     float m = s * 0.14f;
     DrawRectangleRounded({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, { 225, 230, 240, 255 });
     DrawRectangleRoundedLinesEx({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, 2, { 90, 100, 120, 255 });
-    Vector2 d = DirVec(dir);
+    Vector2 d = { std::cos(angle * DEG2RAD), std::sin(angle * DEG2RAD) };
     DrawCircleV({ x + s / 2 + d.x * s * 0.18f, y + s / 2 + d.y * s * 0.18f }, s * 0.09f, ACCENT_DEFAULT);
     if (holding) DrawRectangleRec({ x + s * 0.35f, y + s * 0.35f, s * 0.3f, s * 0.3f }, C_ORANGE);
 }
@@ -416,7 +415,8 @@ static void SyncMapCamera(App& a, Rectangle r) {
     if (!c.centered) { c.camX = mw / 2.0f; c.camY = mh / 2.0f; c.centered = true; }
     if (c.follow && c.zoom > 1.0001f) {
         float halfW = r.width / 2 / s, halfH = r.height / 2 / s;
-        float bx = g_state.rx + 0.5f, by = g_state.ry + 0.5f;
+        RobotPose bot = FxRobotPose(a);
+        float bx = bot.x + 0.5f, by = bot.y + 0.5f;
         if (std::fabs(bx - c.camX) > halfW * 0.7f || std::fabs(by - c.camY) > halfH * 0.7f) c.chasing = true;
         if (c.chasing) {
             float k = std::fmin(1.0f, GetFrameTime() * 6);
@@ -436,7 +436,8 @@ void DrawMapPanel(App& a, Rectangle r) {
     SyncMapCamera(a, r);
     PanelView v = PanelViewOf(a.mapCam, r);
     const int mw = v.mw, mh = v.mh;
-    const float s = v.s, ox = v.ox, oy = v.oy;
+    const Vector2 shake = FxShake(a);
+    const float s = v.s, ox = v.ox + shake.x, oy = v.oy + shake.y;
 
     BeginScissorMode((int)r.x, (int)r.y, (int)r.width, (int)r.height);
     // 只畫看得到的格子
@@ -478,9 +479,14 @@ void DrawMapPanel(App& a, Rectangle r) {
     }
     for (int e = 0; e < g_level.nenemies; e++) {
         const Enemy& en = g_state.enemies[e];
-        if (en.ealive && g_state.seen[en.ey * MAP_STRIDE + en.ex]) DrawVirus(ox + en.ex * s, oy + en.ey * s, s);
+        if (en.ealive && g_state.seen[en.ey * MAP_STRIDE + en.ex]) {
+            Vector2 p = FxEnemyPos(a, e);
+            DrawVirus(ox + p.x * s, oy + p.y * s, s);
+        }
     }
-    DrawRobot(ox + g_state.rx * s, oy + g_state.ry * s, s, g_state.rdir, g_state.holding);
+    FxDrawWin(a, ox, oy, s);
+    RobotPose bot = FxRobotPose(a);
+    DrawRobot(ox + bot.x * s, oy + bot.y * s, s, bot.angle, g_state.holding, FxRobotTint(a));
 
     // 滑鼠移到格子上：顯示格子名稱和代碼（對應 call Scan 的回傳值）
     Vector2 mp = GetMousePosition();
