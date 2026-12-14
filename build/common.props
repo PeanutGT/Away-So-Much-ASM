@@ -4,8 +4,8 @@
   - 一律 32 位元 (Win32)，跟課本 / Irvine32 一樣
   - C++ 用 /MD（跟 raylib.lib 一樣），Debug 也不用 debug CRT，避免連結衝突
   - Irvine32.lib 沒有 SAFESEH 資訊，所以要 /SAFESEH:NO（lab 也是這樣設）
-  - Irvine32 不放進 repo（課本附的函式庫，不確定能不能公開轉載）。依序找：
-      1. 專案裡的 irvine\（自己複製進來，.gitignore 已排除）
+  - Irvine32（課本附的函式庫）依序找：
+      1. 專案裡的 irvine\（repo 裡有一份，CI 也用這份）
       2. 環境變數 IRVINE（例如 setx IRVINE C:\Irvine）
       3. C:\Irvine
   - 路徑一律用「相對於專案資料夾」的寫法，讓 ml.exe 的命令列只有英文字元

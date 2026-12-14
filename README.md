@@ -1,5 +1,8 @@
 # Away So Much (ASM)：用真正的 x86 組合語言寫機器人
 
+[![CI](https://github.com/PeanutGT/Away-So-Much-ASM/actions/workflows/ci.yml/badge.svg)](https://github.com/PeanutGT/Away-So-Much-ASM/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/PeanutGT/Away-So-Much-ASM?include_prereleases)](https://github.com/PeanutGT/Away-So-Much-ASM/releases)
+
 組合語言（x86 MASM）小組期末專案。玩家用 **真的 MASM 語法**（16 位元暫存器）排積木，控制機器人在電腦內部的地圖裡走到 CPU 插槽。
 執行玩家程式的 **虛擬 CPU、組譯器、世界規則、過關判定全部用 MASM 寫**（Win32、Irvine32，跟課本第 7 版一樣），
 C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
@@ -36,7 +39,8 @@ C++ + raylib 只負責畫畫面、讀鍵盤滑鼠、讀寫檔案。
 
 ## 建置與執行
 
-需要：**Visual Studio 2022**，安裝「使用 C++ 的桌面開發」（裡面就有 MASM `ml.exe`）。
+需要：**Visual Studio 2022 或 2026**（或只裝 Build Tools），安裝「使用 C++ 的桌面開發」（裡面就有 MASM `ml.exe`）。
+專案用的是這台電腦 Visual Studio 的預設工具組（VS 2022 = v143、VS 2026 = v145），不用另外設定。
 raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 
 **Irvine32 已經放在 repo 的 `irvine\` 資料夾**，clone 下來就能建置。
@@ -57,10 +61,20 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 
 ### 用命令列
 ```powershell
-.\build.ps1              # 建置整個方案，然後跑 CPU 語意測試、CoreTest --check、CoreTest --all（前兩項沒過就回傳失敗）
+.\build.ps1              # 建置整個方案，然後跑 CPU 測試、CoreTest --check、CoreTest --all（任何一項沒過就回傳失敗）
 .\build.ps1 -Release     # Release 版（沒有主控台視窗）
 .\build.ps1 -NoTest      # 只建置
+.\scripts\package.ps1 -Version AwaySoMuch-beta.v.2   # 把 Release 版打包成 dist\AwaySoMuch-beta.v.2.zip（要先 .\build.ps1 -Release）
 ```
+
+### CI / CD（GitHub Actions）
+
+| Workflow | 什麼時候跑 | 做什麼 |
+|---|---|---|
+| [`ci.yml`](.github/workflows/ci.yml) | push 到 `main`、每個 PR | Debug 和 Release 都跑一次 `build.ps1`（建置 + 全部測試）；Release 另外印 `--curve` 報表，並把打包好的 zip 放在該次執行的 Artifacts，可以直接下載試玩 |
+| [`release.yml`](.github/workflows/release.yml) | 推 `AwaySoMuch-*` tag | 建置、跑全部測試、打包，建立 GitHub Release（tag 有 `alpha` → Pre-release，其他 → Latest）。說明用 `docs/release-notes/<tag>.md` |
+
+發布新版的步驟見 [docs/release-notes/README.md](docs/release-notes/README.md)。PR 的 CI 沒過就先不要合併。
 
 ### CoreTest（改組語之後一定要跑）
 ```powershell
@@ -144,9 +158,12 @@ AwaySoMuch.sln            方案（AwaySoMuch + CoreTest）
 AwaySoMuch.vcxproj        遊戲：asm/*.asm + src/ 的圖形介面
 CoreTest.vcxproj       測試：asm/*.asm + src/coretest.cpp（不開視窗）
 build/common.props     兩個專案共用的編譯設定（ml.exe 參數、/utf-8、/SAFESEH:NO…）
-build.ps1              命令列建置 + 測試
+build.ps1              命令列建置 + 測試（CI 也跑這個）
 build.bat              同上，給習慣命令提示字元的人（build.bat run = 建置後開遊戲）
-docs/                  企劃（plan.md）、分工（分工.md，待定）、報告資料
+scripts/package.ps1    把 Release 版打包成發布用的 zip（放在 dist/，不進版控）
+.github/workflows/     CI（ci.yml：建置 + 測試）、CD（release.yml：推 tag 自動發布）
+docs/                  企劃（plan.md）、分工、故事、各種計畫、報告資料
+  release-notes/       每個版本的 Release 說明（檔名 = tag）
 
 asm/                   ★ 組語核心（遊戲規則全部在這裡）
   core.inc             常數、STRUCT、PROTO、巨集 —— 跟 src/shared.h 是同一份契約
@@ -179,7 +196,8 @@ src/                   C++ 外殼（不做任何規則判定）
 
 levels/                關卡檔（格式見 levels/README.md）、reference.txt（每個指令的說明和範例）、skilltree.txt（技能樹的排法）
 solutions/             每關的參考解答（星等目標就是用它的積木數和時脈數）
-tests/                 CPU 語意測試
+tests/                 cpu_test（CPU 語意）、cpu_test2（XCHG、字串指令）、big_map（大地圖）
+  baseline/levels/     關卡檔的基準：--check 比對玩法區有沒有被改到
 irvine/                Irvine32（課本附的函式庫）
 third_party/raylib/    raylib 6.2（win32、msvc，zlib 授權）
 saves/                 玩家進度和程式（執行時產生，不進版控）
@@ -321,7 +339,8 @@ repo：<https://github.com/PeanutGT/Away-So-Much-ASM>。第一次：
 git clone https://github.com/PeanutGT/Away-So-Much-ASM.git
 ```
 之後每次開工前 `git pull`；做自己的部分時開一個 branch，寫完 push 上去開 PR。
-`.gitignore` 已經排除 `bin/`、`obj/`、`.vs/`、`saves/`（每個人自己的進度和程式），不要提交。
+`.gitignore` 已經排除 `bin/`、`obj/`、`dist/`、`.vs/`、`saves/`（每個人自己的進度和程式），不要提交。
+PR 開了之後 GitHub Actions 會自動建置並跑全部測試，結果顯示在 PR 下方。
 
 - clone 到自己電腦的一般資料夾就好，**不要放在 OneDrive 同步資料夾裡**：`.vs/`、`obj/` 常常被鎖住或衝突
   （路徑最好也不要有中文，雖然目前測試過可以用）。

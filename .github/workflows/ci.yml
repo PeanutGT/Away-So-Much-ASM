@@ -1,0 +1,52 @@
+# CI：每次 push 到 main、每個 PR 都在 Windows 上建置並跑全部測試
+#   - build.ps1：MSBuild（C++ + MASM）、CPU 語意測試、大地圖測試、--check、--all
+#   - --curve 學習曲線報表只印出來，不影響結果
+#   - Release 版打包成 zip 放在 Artifacts，可以直接下載試玩
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build and test (${{ matrix.config }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and run all tests
+        shell: pwsh
+        run: |
+          if ('${{ matrix.config }}' -eq 'Release') { ./build.ps1 -Release } else { ./build.ps1 }
+
+      - name: Learning curve report (--curve)
+        if: matrix.config == 'Release'
+        shell: pwsh
+        run: ./bin/Release/CoreTest.exe --curve
+
+      - name: Package
+        if: matrix.config == 'Release'
+        shell: pwsh
+        run: ./scripts/package.ps1 -Version "AwaySoMuch-ci-$('${{ github.sha }}'.Substring(0, 7))"
+
+      - name: Upload package
+        if: matrix.config == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AwaySoMuch-ci-${{ github.sha }}
+          path: dist/*.zip
+          retention-days: 14
