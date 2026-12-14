@@ -1,0 +1,25 @@
+# AwaySoMuch earth/inverted-uplink
+title: Inverted Uplink
+text: The uplink flips every bit. The password is the lock value (L) with all 16 bits inverted. Reach E.
+goal: exit
+dir: right
+stars: 8 8          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+lock: random xor 0FFFFh
+new: NOT
+hint: Same as Echo Key: walk until the lock (L) is right in front of you and call ReadLock.
+hint: The password is not the lock value itself this time: every 0 bit has to become 1, and every 1 bit has to become 0.
+hint: not ax does exactly that, to all 16 bits of AX at once.
+hint: Do it between ReadLock and Unlock: Unlock tries whatever is in AX.
+hint: Forward 2 / ReadLock / not ax / Unlock / Forward 2 / exit.
+map:
+################
+################
+################
+################
+#####@..LE######
+################
+################
+################
+################
+################

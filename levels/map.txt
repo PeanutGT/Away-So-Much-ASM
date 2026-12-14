@@ -21,7 +21,9 @@ node: K user/ice-brake
 node: v user/bit-collector
 node: w user/tally
 node: x user/record-array
+node: 3 user/swap-pairs
 node: y user/backup-copies
+node: 4 user/archive-copy
 node: z user/sorting-core
 soon: 1 user
 # mov dev, AWAY（往上，再往右）
@@ -30,6 +32,7 @@ node: e dev/courier
 node: f dev/log-counter
 node: g dev/packet-mover
 node: h dev/adder
+node: 5 dev/area-scan
 node: i dev/patrol
 node: j dev/firewall
 node: k dev/absolute-signal
@@ -44,6 +47,7 @@ node: R dev/courier-receipt
 node: I dev/needle
 # mov earth, AWAY（往右）
 node: p earth/echo-key
+node: 6 earth/inverted-uplink
 node: q earth/xor-key
 node: r earth/encrypted-gate
 node: s earth/reverse
@@ -66,14 +70,14 @@ node: o you/stack-frame
 node: W you/heartbeat
 node: X you/mov-you-asm
 map:
-........................g--h--i--j--k--l--m--L--M--N--P--Q--R--I--Z--n--o--W--X
-........................|
-........................f
-........................|
-........................e
-........................|
-........................d
-........................|
-1--z--y--x--w--v--K--u--J--p--q--r--s--t--a--b--c--S--T--U--V--O--Y--2
-........................|
-...A--B--C--D--E--F--G--H
+..............................g--h--5--i--j--k--l--m--L--M--N--P--Q--R--I--Z--n--o--W--X
+..............................|
+..............................f
+..............................|
+..............................e
+..............................|
+..............................d
+..............................|
+1--z--4--y--3--x--w--v--K--u--J--p--6--q--r--s--t--a--b--c--S--T--U--V--O--Y--2
+..............................|
+.........A--B--C--D--E--F--G--H
