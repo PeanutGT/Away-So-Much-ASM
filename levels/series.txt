@@ -18,7 +18,7 @@ after: main
 color: FFB347
 intro: The User just stepped away. In silicon time, centuries pass.
 ending: The User is back with tea. Three human minutes. To you, a thousand years.
-levels: relic bit-collector tally record-array backup-copies sorting-core ice-brake
+levels: relic ice-brake bit-collector tally record-array backup-copies sorting-core
 
 series: dev
 title: mov dev, AWAY

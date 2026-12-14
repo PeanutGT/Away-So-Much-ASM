@@ -1,6 +1,6 @@
 # AwaySoMuch user/bit-collector
 title: Bit Collector
-text: Coolant froze into a cryo-bus (~) that makes you slide. Grab every data relic (*), then E.
+text: The whole bus froze over (~), and relics are everywhere. Grab every data relic (*), then E.
 goal: bits exit
 dir: right
 stars: 12 410          # <blocks> <clocks> for the 2nd and 3rd star

@@ -17,12 +17,12 @@ node: H main/io-port
 junction: J
 # mov user, AWAY（往左）
 node: u user/relic
+node: K user/ice-brake
 node: v user/bit-collector
 node: w user/tally
 node: x user/record-array
 node: y user/backup-copies
 node: z user/sorting-core
-node: K user/ice-brake
 soon: 1 user
 # mov dev, AWAY（往上，再往右）
 node: d dev/belt-ride
@@ -74,6 +74,6 @@ map:
 ........................|
 ........................d
 ........................|
-1--K--z--y--x--w--v--u--J--p--q--r--s--t--a--b--c--S--T--U--V--O--Y--2
+1--z--y--x--w--v--K--u--J--p--q--r--s--t--a--b--c--S--T--U--V--O--Y--2
 ........................|
 ...A--B--C--D--E--F--G--H
