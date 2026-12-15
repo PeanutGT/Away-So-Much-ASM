@@ -4,7 +4,7 @@ text: Sensor logs mix +/- readings. Output the largest, the smallest, then (max+
 log: Sensor daemon crashing on negative values. Stabilize range.
 goal: output
 dir: right
-stars: 27 50          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 27 67          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 3000
 input: 25 -40 7 -3 18
 output: 25 -40 -8
@@ -13,7 +13,7 @@ hint: Read the first number into both a max register and a min register, then co
 hint: The readings are signed. JG / JL compare signed numbers; JA / JB would think -40 is bigger than 25.
 hint: Keep max in BX and min in DX: ReadInt does not touch them.
 hint: For the last output add min and max, then halve it. SHR fills the top bit with 0 and breaks negatives; SAR keeps the sign.
-hint: (25 + -40) = -15, and -15 SAR 1 = -8 (it rounds toward minus infinity, just like the real CPU).
+hint: For example (25 + -40) = -15, and -15 SAR 1 = -8 (it rounds toward minus infinity, just like the real CPU).
 map:
 ##############
 ##############
@@ -34,3 +34,11 @@ _............_
 ___.........._
 ___.........._
 _____.....____
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: -5 -9 -2 -30
+voutput: -2 -30 -16
+variant:
+vinput: 10 3 -1 44 0 -50 2
+voutput: 44 -50 -3

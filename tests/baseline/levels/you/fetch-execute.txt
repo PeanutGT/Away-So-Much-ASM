@@ -4,7 +4,7 @@ text: Be the CPU. Read opcodes at I (1=Fwd 2=L 3=R 4=Pick 5=Out 0=Exit), grab *,
 log: Only registers and a stack remain. Fetch, decode, and execute.
 goal: bits output exit
 dir: right
-stars: 35 516          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 35 548          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 maxblocks: 40
 ban: Scan
@@ -55,3 +55,11 @@ ___
 ........__..........__
 ........__..........__
 __________..........__
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 0102h 0300h 0300h 0300h 0103h 0400h 0300h 0104h 0400h 0200h 0103h 0400h 0300h 0105h 0400h 0300h 0104h 0300h 0102h 0400h 0200h 0103h 0200h 0105h 054Dh 054Fh 0556h 0200h 0105h 0300h 0102h 0000h
+voutput: 77 79 86
+variant:
+vinput: 0102h 0200h 0103h 0400h 0300h 0104h 0400h 0200h 0103h 0400h 0300h 0105h 0400h 0300h 0104h 0300h 0102h 0400h 0200h 0103h 0200h 0102h 0103h 0559h 054Fh 0555h 0200h 0105h 0300h 0102h 0000h
+voutput: 89 79 85

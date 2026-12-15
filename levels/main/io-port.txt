@@ -4,7 +4,7 @@ text: Unknown input count. Copy every number from (I) to (U), and use JC to stop
 log: The I/O port woke up.
 goal: output
 dir: right
-stars: 14 52          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 14 76          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 7 3 9 1
 output: 7 3 9 1
@@ -34,3 +34,11 @@ __..........__
 __
 __.........___
 ______________
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 6 2 8 5 0 3
+voutput: 6 2 8 5 0 3
+variant:
+vinput: 11 30
+voutput: 11 30

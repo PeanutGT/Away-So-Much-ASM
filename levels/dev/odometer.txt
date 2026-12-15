@@ -24,3 +24,11 @@ map:
 ##############
 ##############
 ##############
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 0 3 1 0 2345h 1 2345h 0
+voutput: 0FFFFh 2 0 1
+variant:
+vinput: 9000h 0 1000h 0 16 5 8000h 1 10 0 10 0
+voutput: 8000h 0 8010h 3 0 0

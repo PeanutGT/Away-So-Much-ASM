@@ -4,7 +4,7 @@ text: The last input is the needle. Write where it first appears before it (firs
 log: Heap fragmented by GC. Scan buffer for lost pointer.
 goal: output
 dir: right
-stars: 21 68          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 21 84          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 12 5 7 31 5 9 40 2 9
 output: 6
@@ -25,3 +25,11 @@ map:
 ################
 ################
 ################
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 4 4 9 4
+voutput: 1
+variant:
+vinput: 8 1 2 3 4 5 6 7 8 9 10 6
+voutput: 7

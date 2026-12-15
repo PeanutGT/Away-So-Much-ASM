@@ -4,7 +4,7 @@ text: Read how many packets to deliver, fill the slots (S), write packets left a
 log: Final build verification: deliver checksums past the viruses.
 goal: packets output exit
 dir: right
-stars: 27 75          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 27 77          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 4
 output: 2
@@ -24,3 +24,31 @@ map:
 ################
 ################
 ################
+
+# 另外兩張地圖：插槽數量不一樣，要搬幾個看輸入，剩幾個要自己數（只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+################
+################
+##@IPPPPPP.UE###
+####SSS#########
+################
+################
+################
+################
+################
+################
+vinput: 3
+voutput: 3
+variant:
+################
+################
+##@IPPPPPP.UE###
+####SSSSS#######
+################
+################
+################
+################
+################
+################
+vinput: 5
+voutput: 1

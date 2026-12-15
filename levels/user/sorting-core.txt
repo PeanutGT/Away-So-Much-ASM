@@ -4,7 +4,7 @@ text: Centuries shuffled the old records. Read them all, then write them back so
 log: Final memory sector scrambled by screensaver. Sort to restore.
 goal: output
 dir: right
-stars: 30 239          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 30 357          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 3000
 input: 42 -7 19 0 -7 88 3
 output: -7 -7 0 3 19 42 88
@@ -34,3 +34,11 @@ __..........._
 ____........._
 _____.......__
 ______________
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 5 -100 300 -1 2
+voutput: -100 -1 2 5 300
+variant:
+vinput: -3 -3 -3 9 0 -20 15 4 -8
+voutput: -20 -8 -3 -3 -3 0 4 9 15
