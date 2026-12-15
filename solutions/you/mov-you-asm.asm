@@ -1,16 +1,14 @@
 ; you/mov-you-asm - mov you, ASM: one more
 ; time, everything together
 main PROC
-    ; user: slide from bit to bit
+    ; user: slide bit to bit, count them
+    mov  bx, 0      ; bits saved
     call Forward
-    call Forward    ; slide to bit 1
-    call Pick
+    call Slide      ; row of ice
     call TurnRight
-    call Forward    ; bit 2
-    call Pick
+    call Slide
     call TurnRight
-    call Forward    ; bit 3
-    call Pick
+    call Slide
     ; dev: packet, virus, slot, switch
     call TurnLeft
     mov  cx, 5
@@ -36,7 +34,7 @@ main PROC
     call TurnRight
     mov  cx, 5
     call Walk
-    mov  ax, 3      ; bits saved
+    mov  ax, bx     ; bits saved
     call WriteInt
     mov  cx, 7
     call Walk
@@ -45,6 +43,19 @@ main PROC
     call Walk
     exit
 main ENDP
+
+; Slide: every slide ends on a bit.
+; Pick it, count it, slide on to the wall
+Slide PROC
+again:
+    call Forward
+    call Pick
+    inc  bx
+    call Scan
+    cmp  ax, 1
+    jne  again
+    ret
+Slide ENDP
 
 ; Walk: Forward CX times
 Walk PROC

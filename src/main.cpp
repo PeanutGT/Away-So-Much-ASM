@@ -480,6 +480,7 @@ static void DrawLevel(App& a) {
         mem.height -= h + 6;
     }
     DrawMemoryPanel(a, mem);
+    FxDrawFlow(a, RECT_REGS, { RECT_MEMORY.x, RECT_MEMORY.y, RECT_MEMORY.width, IoTapeHeight() }, mem);
     DrawControls(a);
     if (!a.showResult && !a.showBrief && !a.showHints) DrawCompletion(a);
     else a.comp.open = false;
@@ -830,6 +831,8 @@ int main(int argc, char** argv) {
         }
         view.Update();
         FxUpdate(a);
+        FxMusic(!shot.on && !a.cut.open && (a.screen == Screen::Level || a.screen == Screen::LevelSelect) &&
+                a.cur >= 0 && a.cur < (int)a.set.levels.size() ? a.set.levels[a.cur].series : -1);
         if (!shot.on && IsKeyPressed(KEY_F3)) {
             FxToggleSound(a);
             if (a.screen == Screen::Level) SetMessage(a, FxSoundOn() ? "Sound on" : "Sound off");

@@ -79,7 +79,23 @@ struct Cutscene {
 
 // 補間移動、出錯和過關演出（effects.cpp）。只影響畫面和聲音，Reset / Step Back 就整個清掉
 struct TrailPoint { float x, y; bool jump; };   // jump = 從上一點傳送過來的（中間不畫線）
+// 資料流動畫：ReadInt（紙帶 → AX）、WriteInt（AX → 紙帶）、PUSH（暫存器 → 堆疊）、POP（堆疊 → 暫存器）
+enum { FLOW_NONE, FLOW_READ, FLOW_WRITE, FLOW_PUSH, FLOW_POP };
+struct Flow {
+    int kind = FLOW_NONE;
+    int reg = R_AX;                     // 哪個暫存器（R_*）
+    std::string text;                   // 飛的那個數字
+    float t = 0;
+};
+// 下一塊如果是跳躍：這一步會不會跳、看哪幾個旗標（暫存器面板把它們框起來）
+struct JumpInfo {
+    bool taken = false;
+    uint16_t flagMask = 0;              // 要看的旗標（F_*）
+    bool usesCx = false;                // LOOP 系列看 CX
+    std::string head, result;           // 例如 "JE  (ZF = 1 ?)" / "-> jump"
+};
 struct Fx {
+    Flow flow;
     float t = 0, dur = 0;               // 這一步的動畫播到第幾秒、總共幾秒（dur = 0：直接在定位）
     float fromX = 0, fromY = 0;         // 從哪一格、哪個方向過來
     int   fromDir = 0;
@@ -221,6 +237,9 @@ Vector2 FxEnemyPos(const App& a, int i);
 float FxStarScale(const App& a, int i);
 Vector2 FxShake(const App& a);          // 出錯時畫面震動的位移（像素）
 Color FxRobotTint(const App& a);
+bool FxJumpInfo(const App& a, JumpInfo& out);        // 下一塊是跳躍時回傳 true
+void FxDrawFlow(const App& a, Rectangle regs, Rectangle tape, Rectangle mem);   // 資料流動畫（畫在所有面板上面）
+void FxMusic(int series);               // 每一幀：播這個系列的配樂（-1 = 不播）；F3 關音效也會關掉配樂
 void FxDrawWin(const App& a, float ox, float oy, float s);
 // briefing.cpp
 void OpenBriefing(App& a);              // 關卡簡報：任務說明 + 這關新開放的指令和範例

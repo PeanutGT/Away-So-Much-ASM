@@ -1,6 +1,7 @@
 # AwaySoMuch dev/virus-trap
 title: Virus Trap
-text: A virus guards the packet corridor. Shut it in the side room with the switch (W), then bring P to S.
+text: Shut the virus in the side room with the switch (W), then bring P to S.
+log: A virus guards the packet corridor.
 goal: packets
 dir: up
 stars: 24 124          # <blocks> <clocks> for the 2nd and 3rd star

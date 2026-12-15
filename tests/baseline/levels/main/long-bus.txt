@@ -7,6 +7,7 @@ stars: 4 32          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 maxblocks: 6
 new: MOV LOOP
+hint: Count the bus first: E is 15 tiles away, and the ROM holds only 6 blocks. So something has to repeat.
 hint: Writing call Forward 15 times needs 15 blocks, but this level allows only 6. Repeat one block instead.
 hint: LOOP label decrements CX, then jumps back to label while CX is not zero.
 hint: Put the repeat count into CX before the loop, and put a label on the line you want to repeat.
@@ -20,13 +21,26 @@ code:     ;    (LOOP takes 1 off CX each time)
 code:     exit
 code: main ENDP
 map:
-################
-################
-################
-################
-@..............E
-################
-################
-################
-################
-################
+####################
+####################
+####################
+####################
+####################
+##@..............E##
+####################
+####################
+####################
+####################
+####################
+deco:
+____________________
+_____............___
+___..............___
+.
+.
+.
+.
+.
+___..............___
+___............_____
+____________________

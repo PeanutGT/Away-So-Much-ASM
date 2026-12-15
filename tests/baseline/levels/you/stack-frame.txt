@@ -1,6 +1,7 @@
 # AwaySoMuch you/stack-frame
 title: Stack Frame Maze
-text: A dark maze that changes every run. Grab every data bit (*). A PROC that calls itself never gets lost.
+text: Grab every data bit (*) in a dark maze that changes every run.
+log: A PROC that calls itself never gets lost.
 goal: bits
 dir: down
 stars: 22 2289          # <blocks> <clocks> for the 2nd and 3rd star

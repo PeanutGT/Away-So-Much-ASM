@@ -1,6 +1,6 @@
 # AwaySoMuch user/archive-copy
 title: Archive Copy
-text: The first number is K, the rest are records. Write the records with the first K moved to the end.
+text: The first number is K, the rest are records. Write them with the first K moved to the end.
 goal: output
 dir: right
 stars: 20 68          # <blocks> <clocks> for the 2nd and 3rd star

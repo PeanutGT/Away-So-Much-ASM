@@ -1,6 +1,7 @@
 # AwaySoMuch dev/log-counter
 title: Log Counter
-text: The server log is a mess of status codes. Count the 200s (OK) at (I), then write how many at (U).
+text: Count the 200s (OK) in the status codes at (I), then write how many at (U).
+log: The server log is a mess of status codes.
 goal: output
 dir: right
 stars: 12 50          # <blocks> <clocks> for the 2nd and 3rd star

@@ -68,6 +68,13 @@ void DrawBriefing(App& a) {
     int y = (int)box.y + 22;
     DrawText(title, x, y, 30, ACCENT);
     y += 46;
+    if (!lv.log.empty()) {                                      // log:：系統日誌（劇情），淡色放在任務說明上面
+        for (const auto& line : WrapText("> " + lv.log, right - x, FONT)) {
+            DrawText(line.c_str(), x, y, FONT, DIM);
+            y += 26;
+        }
+        y += 6;
+    }
     for (const auto& line : WrapText(lv.text, right - x, FONT)) {
         DrawText(line.c_str(), x, y, FONT, TEXT);
         y += 26;

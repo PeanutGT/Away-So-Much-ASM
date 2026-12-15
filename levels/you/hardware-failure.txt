@@ -1,6 +1,7 @@
 # AwaySoMuch you/hardware-failure
 title: Hardware Failure
-text: A cosmic ray fried part of the CPU. TurnLeft is dead, and so is the LOOP family. Spiral in to the CPU socket (E) with what still works.
+text: TurnLeft and LOOP are dead. Spiral in to the CPU socket (E) with what still works.
+log: A cosmic ray fried part of the CPU.
 goal: exit
 dir: right
 stars: 22 437          # <blocks> <clocks> for the 2nd and 3rd star

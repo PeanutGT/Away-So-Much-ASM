@@ -1,6 +1,6 @@
 # AwaySoMuch user/ice-brake
 title: Ice Brake
-text: On ice (~) you slide until something stops you. Grab the relic (*), step on W to open gate D, reach E.
+text: On ice (~) you slide until stopped. Grab the relic (*), step on W to open D, reach E.
 goal: bits exit
 dir: right
 stars: 15 15          # <blocks> <clocks> for the 2nd and 3rd star

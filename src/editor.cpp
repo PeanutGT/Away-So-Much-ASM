@@ -597,7 +597,9 @@ void ProgramPanel(App& a, Rectangle r) {
             if (targetLine >= 0) {
                 float y1 = rowY(execLine) + 10, y2 = rowY(targetLine) + 10;
                 float xr = r.x + r.width - 24;
-                Color c = { 255, 160, 60, 200 };
+                JumpInfo jmp;
+                const bool known = FxJumpInfo(a, jmp);          // 這一步不會跳（條件不成立）：箭頭畫成暗色
+                Color c = known && !jmp.taken ? Color{ 110, 118, 140, 170 } : Color{ 255, 160, 60, 220 };
                 DrawLineEx({ xr - 30, y1 }, { xr, y1 }, 2, c);
                 DrawLineEx({ xr, y1 }, { xr, y2 }, 2, c);
                 DrawLineEx({ xr, y2 }, { xr - 30, y2 }, 2, c);

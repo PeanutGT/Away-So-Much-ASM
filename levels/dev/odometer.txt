@@ -1,6 +1,6 @@
 # AwaySoMuch dev/odometer
 title: Odometer
-text: 32-bit distances: low word, then high. Per trip read the target, then the distance done. Write what is left.
+text: 32-bit distances (low, high). Per trip read target, then done. Write what is left.
 goal: output
 dir: right
 stars: 27 79          # <blocks> <clocks> for the 2nd and 3rd star

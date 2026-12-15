@@ -1,6 +1,6 @@
 # AwaySoMuch dev/overflow-alarm
 title: Overflow Alarm
-text: Write the sum of each signed pair. If the signed sum does not fit in 16 bits, write 7FFFh instead.
+text: Write each signed pair's sum. If it does not fit in 16 bits, write 7FFFh instead.
 goal: output
 dir: right
 stars: 21 96          # <blocks> <clocks> for the 2nd and 3rd star

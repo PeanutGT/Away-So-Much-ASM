@@ -1,6 +1,7 @@
 # AwaySoMuch user/bit-collector
 title: Bit Collector
-text: The whole bus froze over (~), and relics are everywhere. Grab every data relic (*), then E.
+text: The whole bus froze over (~). Grab every data relic (*), then reach E.
+log: Relics are everywhere.
 goal: bits exit
 dir: right
 stars: 12 410          # <blocks> <clocks> for the 2nd and 3rd star

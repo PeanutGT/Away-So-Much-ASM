@@ -1,6 +1,7 @@
 # AwaySoMuch user/swap-pairs
 title: Swap Pairs
-text: The screensaver swapped every two records. Read them in pairs (I) and write each pair back swapped (U).
+text: Read the records in pairs (I) and write each pair back swapped (U).
+log: The screensaver swapped every two records.
 goal: output
 dir: right
 stars: 17 47          # <blocks> <clocks> for the 2nd and 3rd star

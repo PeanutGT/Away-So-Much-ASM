@@ -276,6 +276,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     lv.starter.clear();
     lv.variants.clear();
     std::vector<std::pair<int, std::vector<std::string>>> variantRows;   // variant: 的地圖列（最後才處理）
+    std::vector<std::vector<int16_t>> variantOut;       // voutput:：第 k 張 variant 自己的輸出（空 = 用 output:）
     LevelDef& d = lv.def;
     std::memset(&d, 0, sizeof(d));
     d.maxClocks = 2000;
@@ -314,6 +315,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
         }
         if (key == "title") lv.title = val;
         else if (key == "text") lv.text = lv.text.empty() ? val : lv.text + " " + val;
+        else if (key == "log") lv.log = lv.log.empty() ? val : lv.log + " " + val;
         else if (key == "hint") lv.hints.push_back(val);
         else if (key == "new") {
             for (auto& w : words) { if (!AllowItem(lv, w, err)) return false; lv.newItems.push_back(w); }
@@ -353,6 +355,16 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 err = "stars: needs <blocks> <clocks>" + std::string(where); return false;
             }
             d.starBlocks = (uint16_t)b; d.starClocks = (uint16_t)c;
+        }
+        else if (key == "voutput") {                    // 接在 variant: 後面，只換那一張地圖的輸出
+            if (variantRows.empty()) { err = "voutput: must come after a variant:" + std::string(where); return false; }
+            std::vector<int16_t>& out = variantOut.back();
+            out.clear();
+            for (auto& w : words) {
+                int v;
+                if (!ParseNumber(w, v) || (int)out.size() >= MAX_IO) { err = "Bad voutput" + std::string(where); return false; }
+                out.push_back((int16_t)v);
+            }
         }
         else if (key == "input" || key == "output") {
             int16_t* arr = key == "input" ? d.inputs : d.outputs;
@@ -423,6 +435,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             size_t li = i + 1;
             while (li < lines.size() && !IsBlockEnd(lines[li])) rows.push_back(lines[li++]);
             variantRows.push_back({ (int)i + 2, rows });
+            variantOut.emplace_back();
             i = li - 1;
         }
         else if (key == "map" || key == "params") {
@@ -462,11 +475,27 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     if (!haveRobot) { err = "Map has no robot '@'"; return false; }
     if (!lv.deco.empty() && !CheckDeco(lv, err)) return false;
     if (!variantRows.empty()) {
-        if (!lv.deco.empty()) { err = "deco: can't be used together with variant:"; return false; }
         lv.variants.push_back(d);                       // 第 0 張 = map:
-        for (auto& [line, rows] : variantRows) {
+        for (size_t k = 0; k < variantRows.size(); k++) {
+            auto& [line, rows] = variantRows[k];
             LevelDef v = d;                             // 其他欄位（電量、輸入、鎖…）都一樣，只換地圖
             if (!FillMap(v, rows, line, "variant", err)) return false;
+            const bool same = v.mapW == d.mapW && v.mapH == d.mapH;
+            if (!lv.deco.empty()) {                     // deco: 是畫在牆上的，變體的牆要跟 map: 一模一樣
+                bool ok = same;
+                for (int c = 0; ok && c < MAP_CELLS; c++) ok = (v.lmap[c] & 0x0F) == T_WALL ? (d.lmap[c] & 0x0F) == T_WALL : (d.lmap[c] & 0x0F) != T_WALL;
+                if (!ok) { err = "variant: must have the same size and walls as map: when deco: is used (line " + std::to_string(line) + ")"; return false; }
+            }
+            if (same)                                   // 同樣大小：params:（門、傳送門配對）沿用 map: 的
+                for (int c = 0; c < MAP_CELLS; c++) {   // 輸送帶的方向也放在高 4 位元，變體自己寫的不能蓋掉
+                    uint8_t t = v.lmap[c] & 0x0F;
+                    if (t == T_DOOR || t == T_DOOR_OPEN || t == T_SWITCH || t == T_PORTAL)
+                        v.lmap[c] = (uint8_t)(t | (d.lmap[c] & 0xF0));
+                }
+            if (!variantOut[k].empty()) {
+                v.noutputs = (uint8_t)variantOut[k].size();
+                for (size_t j = 0; j < variantOut[k].size(); j++) v.outputs[j] = variantOut[k][j];
+            }
             lv.variants.push_back(v);
         }
     }
@@ -776,6 +805,8 @@ void ApplyVariant(const LevelInfo& lv, LevelDef& d, int k) {
     std::memcpy(d.lmap, v.lmap, sizeof d.lmap);
     d.startX = v.startX; d.startY = v.startY;
     d.nenemies = v.nenemies;
+    d.noutputs = v.noutputs;
+    std::memcpy(d.outputs, v.outputs, sizeof d.outputs);
     std::memcpy(d.lenemies, v.lenemies, sizeof d.lenemies);
 }
 
