@@ -1,6 +1,7 @@
 # AwaySoMuch user/backup-copies
 title: Backup Copies
 text: The User wants backups. Read all records, then write the whole list at (U) 3 times.
+log: User left tea steeping. Triple-mirroring fragile records.
 goal: output
 dir: right
 stars: 21 95          # <blocks> <clocks> for the 2nd and 3rd star

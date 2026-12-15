@@ -1,6 +1,7 @@
 # AwaySoMuch dev/packet-mover
 title: Packet Mover
 text: Dev code leaks packets everywhere. Carry all 3 packets (P) into slots (S). Belts (>) push.
+log: GC stalled—three orphan packets stuck in DMA queue.
 goal: packets
 dir: right
 stars: 23 160          # <blocks> <clocks> for the 2nd and 3rd star
@@ -11,14 +12,33 @@ hint: Belts push you one tile every 4 clocks, so counting your Forward steps doe
 hint: Scan can go out of date: you see the slot ahead, the belt pushes you onto it, and your next Forward hits the wall.
 hint: Easiest: step onto the belt and stop walking. Loop on call Scan until a wall (1) is in front of you, then Drop.
 hint: Count delivered packets in a .data variable: inc done, cmp done, 3, jae finish. JAE = jump if above or equal.
+code: main PROC
+code:     ; 1. Walk to belt (>), Pick (P)
+code:     ; 2. Ride to slot (S), Drop it
+code:     ; 3. Scan + JB/JA to check tiles
+code:     exit
+code: main ENDP
 map:
-################
-#@P>>>>>>>>>>S##
-#############.##
-##S<<<<<<<<<<P##
-##.#############
-##P>>>>>>>>>>S##
-################
-################
-################
-################
+##################
+##################
+##@P>>>>>>>>>>S###
+##############.###
+###S<<<<<<<<<<P###
+###.##############
+###P>>>>>>>>>>S###
+##################
+##################
+##################
+##################
+deco:
+__________________
+_................_
+_
+_
+................._
+................._
+................._
+_................_
+_...............__
+_...............__
+____..........____

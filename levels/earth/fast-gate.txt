@@ -1,6 +1,7 @@
 # AwaySoMuch earth/fast-gate
 title: Fast Gate
 text: Clock golf! Password = lock / 4 * 8 (unsigned). The uplink closes after 11 clocks.
+log: Power critical—clock budget tight. Optimize gate key.
 goal: exit
 dir: right
 stars: 11 11          # <blocks> <clocks> for the 2nd and 3rd star

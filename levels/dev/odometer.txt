@@ -1,6 +1,7 @@
 # AwaySoMuch dev/odometer
 title: Odometer
 text: 32-bit distances (low, high). Per trip read target, then done. Write what is left.
+log: 32-bit uptime counter rolling over. Carry into DX.
 goal: output
 dir: right
 stars: 27 79          # <blocks> <clocks> for the 2nd and 3rd star

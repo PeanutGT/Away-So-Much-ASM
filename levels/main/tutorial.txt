@@ -1,6 +1,7 @@
 # AwaySoMuch main/tutorial
 title: Tutorial
 text: The User stepped out for tea. Walk CodeBot to the CPU socket (E). Press F1 for hints.
+log: BIOS: Power-On Self Test (POST)... CPU socket detected.
 goal: exit
 dir: right
 stars: 5 5          # <blocks> <clocks> for the 2nd and 3rd star
@@ -26,8 +27,8 @@ map:
 deco:
 ________________
 ___............_
-__
-.
+__..............
+................
 ..............._
 ..............._
 ..............._

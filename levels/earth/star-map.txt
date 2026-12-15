@@ -1,6 +1,7 @@
 # AwaySoMuch earth/star-map
 title: Star Map
 text: A 16-bit star map arrived from Earth. Decode 2 bits per move to reach E in the dark.
+log: Decoding 16-bit star map. Fragment: '...th...'.
 goal: exit
 dir: right
 stars: 15 80          # <blocks> <clocks> for the 2nd and 3rd star

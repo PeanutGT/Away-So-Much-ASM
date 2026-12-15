@@ -1,6 +1,7 @@
 # AwaySoMuch earth/packet-packer
 title: Packet Packer
 text: Pack every 4 readings (0-15, lowest part first) into one word: 3 0 15 1 becomes 1F03h.
+log: Packing telemetry burst: '...ere?'.
 goal: output
 dir: down
 stars: 16 91          # <blocks> <clocks> for the 2nd and 3rd star

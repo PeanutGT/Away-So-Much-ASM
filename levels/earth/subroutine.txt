@@ -1,6 +1,7 @@
 # AwaySoMuch earth/subroutine
 title: Subroutine
 text: Debris blocks the corridor 3 times. Detour the same way each time; max 28 blocks.
+log: Debris field ahead. Compressing navigation into PROC.
 goal: exit
 dir: right
 stars: 24 42          # <blocks> <clocks> for the 2nd and 3rd star

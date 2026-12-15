@@ -1,6 +1,7 @@
 # AwaySoMuch user/tally
 title: Tally
 text: Nobody knows how many records survived. Read them all (I), write the count at (U).
+log: Screensaver cleared the index. Counting surviving records.
 goal: output
 dir: right
 stars: 10 36          # <blocks> <clocks> for the 2nd and 3rd star
@@ -23,13 +24,22 @@ code:     ; 4. Walk to output (U), write count
 code:     exit
 code: main ENDP
 map:
-################
-################
-################
-################
-##@I.U##########
-################
-################
-################
-################
-################
+##############
+##############
+##############
+##############
+#####@I.U#####
+##############
+##############
+##############
+##############
+deco:
+____......____
+___........___
+___.........__
+___.........._
+__..........._
+_
+_............_
+__..........__
+______________

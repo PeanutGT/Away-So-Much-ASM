@@ -1,6 +1,7 @@
 # AwaySoMuch main/dark-hall
 title: Dark Hall
 text: Lights out, and the hall changes length each run. Scan ahead, step onto the socket (E).
+log: BIOS: Backlight offline. Probing bus length via Scan.
 goal: exit
 dir: right
 stars: 8 56          # <blocks> <clocks> for the 2nd and 3rd star; clocks = the longest map

@@ -1,6 +1,7 @@
 # AwaySoMuch earth/dark-core
 title: Dark Core
 text: Deep space, lights out, battery low. Find the CPU socket before the power runs dry.
+log: Reactor dim. Fragment received: 'Still...'.
 goal: exit
 dir: right
 stars: 20 348          # <blocks> <clocks> for the 2nd and 3rd star

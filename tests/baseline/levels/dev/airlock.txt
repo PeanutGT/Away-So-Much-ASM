@@ -1,6 +1,7 @@
 # AwaySoMuch dev/airlock
 title: Airlock
 text: Switch W swaps the two airlock gates (one opens, one shuts). Bring packet P to slot S.
+log: Quarantine airlock locked down. Toggle jumper to vent.
 goal: packets
 dir: right
 stars: 29 47          # <blocks> <clocks> for the 2nd and 3rd star

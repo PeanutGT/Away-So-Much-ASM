@@ -1,6 +1,7 @@
 # AwaySoMuch dev/absolute-signal
 title: Absolute Signal
 text: A buggy driver flipped some signs. Write the absolute value of every input number.
+log: Unsigned driver cast signed telemetry wrong. Strip signs.
 goal: output
 dir: right
 stars: 15 79          # <blocks> <clocks> for the 2nd and 3rd star
@@ -14,13 +15,22 @@ hint: JS jumps if SF = 1 (negative), JNS if SF = 0. NEG AX turns -12 into 12.
 hint: Careful: CMP AX, 0 with JA treats -12 as 65524, a huge positive number. Use the sign flag instead.
 hint: Loop: ReadInt, JC to finish, TEST AX, AX, JNS skip, NEG AX, skip: walk to U, WriteInt, walk back to I.
 map:
-################
-################
-################
-################
-##@IU###########
-################
-################
-################
-################
-################
+##############
+##############
+##############
+##############
+#####@IU######
+##############
+##############
+##############
+##############
+deco:
+____......____
+____......____
+__..........__
+............__
+............__
+............__
+__..........__
+____......____
+____......____

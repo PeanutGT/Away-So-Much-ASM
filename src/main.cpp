@@ -142,11 +142,30 @@ static void OnFinished(App& a) {
                           " fails. Try it here.", true);
             return;
         }
+        a.failCount = 0;
+        a.sameFaultCount = 0;
+        if (!a.noSave) {
+            std::filesystem::create_directories("saves");
+            if (FILE* pf = std::fopen("saves/playtest.csv", "a")) {
+                std::fprintf(pf, "%s,WIN,OK,%d,%u,%d\n", a.set.levels[a.cur].id.c_str(), g_blockCount, g_state.clocks, g_state.stars);
+                std::fclose(pf);
+            }
+        }
         RecordWin(a.progress, a.set.levels[a.cur].id, g_state.stars, g_blockCount, (int)g_state.clocks);
         SaveAppProgress(a);
         SetMessage(a, "Level clear!");
         FxFinish(a);
     } else {
+        a.failCount++;
+        if (g_state.fault == a.lastFault) a.sameFaultCount++;
+        else { a.lastFault = g_state.fault; a.sameFaultCount = 1; }
+        if (!a.noSave) {
+            std::filesystem::create_directories("saves");
+            if (FILE* pf = std::fopen("saves/playtest.csv", "a")) {
+                std::fprintf(pf, "%s,FAULT,%s,%d,%u,0\n", a.set.levels[a.cur].id.c_str(), FaultName(g_state.fault), g_blockCount, g_state.clocks);
+                std::fclose(pf);
+            }
+        }
         std::string detail = OutputFaultDetail();
         SetMessage(a, detail.empty() ? std::string("CPU exception: ") + FaultName(g_state.fault) : detail, true);
         FxFinish(a);
@@ -206,6 +225,10 @@ void EnterLevel(App& a, int index) {
     a.showHints = false;
     a.showBrief = false;
     a.showSkills = false;
+    a.failCount = 0;
+    a.lastFault = 0;
+    a.sameFaultCount = 0;
+    a.tutorialStep = (a.set.levels[index].id == "main/tutorial" && !a.noSave && !a.progress.seen.count("tutorial_tour")) ? 0 : -1;
     a.comp = Completion{};
     ResetMapCamera(a);
     a.variant = (int)(++s_lockSeed % (uint32_t)a.set.levels[index].VariantCount());   // 變體地圖：每次進關卡隨機一張
@@ -328,7 +351,12 @@ static void DrawControls(App& a) {
     std::snprintf(speed, sizeof speed, "%dx", 1 << a.speed);
     if (btn(speed, 56)) a.speed = (a.speed + 1) % 4;
     if (btn("Intro", 70)) OpenBriefing(a);
-    if (btn("Hint", 70)) OpenHints(a);
+    {
+        bool stuck = (a.failCount >= 5 || a.sameFaultCount >= 3) && !a.showHints;
+        Rectangle hb = { x, y, 70, h };
+        if (btn("Hint", 70)) OpenHints(a);
+        if (stuck && std::fmod(GetTime(), 0.8) < 0.45) DrawRectangleLinesEx(hb, 3.0f, ui::C_YELLOW);
+    }
     if (btn("Skills", 76)) OpenSkillTree(a, true);
     if (btn("Menu", 70)) { SaveIfDirty(a); a.screen = Screen::LevelSelect; a.running = false; }
 
@@ -440,7 +468,7 @@ static void DrawResult(App& a) {
         bool allDone = next < 0 && TotalCleared(a) == (int)a.set.levels.size();
         const char* label = next >= 0 ? "Next Level" : allDone ? "Finish" : "Series Clear";
         if (ui::Button({ box.x + 60, box.y + 236, 200, 44 }, label) || IsKeyPressed(KEY_ENTER)) {
-            if (next >= 0) EnterLevel(a, next);
+            if (next >= 0) { EnterLevel(a, next); MaybeMidSeriesCutscene(a, a.cur); }
             else {
                 a.screen = allDone ? Screen::Ending : Screen::LevelSelect;
                 OpenSeriesEnding(a, lv.series);   // 系列全破了：先播 ending: 台詞，關掉後就是上面那個畫面
@@ -466,6 +494,53 @@ static void DrawResult(App& a) {
     }
 }
 
+static void DrawTutorialOverlay(App& a) {
+    struct TourStep { Rectangle target; const char* title; const char* body; };
+    static const TourStep steps[5] = {
+        { RECT_MAP, "1/5  MAP", "Guide CodeBot (@) to the glowing CPU socket (E)." },
+        { RECT_PROGRAM, "2/5  PROGRAM EDITOR", "Type real x86 MASM here, e.g. call Forward." },
+        { RECT_REGS, "3/5  REGISTERS & FLAGS", "Watch AX, CX, ZF, CF, and clock budget update live." },
+        { { RECT_CONTROLS.x, RECT_CONTROLS.y, 178, RECT_CONTROLS.height }, "4/5  RUN & STEP", "Press F5 to Run continuously or F10 to Step one block." },
+        { { RECT_CONTROLS.x + 410, RECT_CONTROLS.y, 240, RECT_CONTROLS.height }, "5/5  HINT & SKILLS", "Stuck? Press F1 for Hints or F2 to open the Skill Tree." },
+    };
+    int s = a.tutorialStep;
+    if (s < 0 || s >= 5) return;
+    Rectangle r = steps[s].target;
+    Color dim = Fade(BLACK, 0.65f);
+    DrawRectangle(0, 0, SCREEN_W, (int)r.y, dim);
+    DrawRectangle(0, (int)(r.y + r.height), SCREEN_W, SCREEN_H - (int)(r.y + r.height), dim);
+    DrawRectangle(0, (int)r.y, (int)r.x, (int)r.height, dim);
+    DrawRectangle((int)(r.x + r.width), (int)r.y, SCREEN_W - (int)(r.x + r.width), (int)r.height, dim);
+    DrawRectangleLinesEx(r, 3, ui::ACCENT);
+
+    float bx = r.x + r.width / 2 - 260;
+    if (bx < 20) bx = 20;
+    if (bx + 520 > SCREEN_W - 20) bx = SCREEN_W - 540;
+    float by = (r.y + r.height + 140 < SCREEN_H) ? (r.y + r.height + 16) : (r.y - 136);
+    Rectangle box = { bx, by, 520, 120 };
+    ui::Panel(box, nullptr);
+    DrawRectangleLinesEx(box, 2, ui::ACCENT);
+    DrawText(steps[s].title, (int)box.x + 18, (int)box.y + 14, ui::FONT, ui::C_YELLOW);
+    for (auto& line : ui::WrapText(steps[s].body, (int)box.width - 36, ui::FONT)) {
+        DrawText(line.c_str(), (int)box.x + 18, (int)box.y + 44, ui::FONT, ui::TEXT);
+        break;
+    }
+    DrawText("Click or Enter: Next     Esc: Skip tour", (int)box.x + 18, (int)box.y + 88, 16, ui::DIM);
+
+    if (IsKeyPressed(KEY_ESCAPE)) {
+        a.tutorialStep = -1;
+        a.progress.seen.insert("tutorial_tour");
+        SaveAppProgress(a);
+    } else if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE) || IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
+        a.tutorialStep++;
+        if (a.tutorialStep >= 5) {
+            a.tutorialStep = -1;
+            a.progress.seen.insert("tutorial_tour");
+            SaveAppProgress(a);
+        }
+    }
+}
+
 static void DrawLevel(App& a) {
     if (a.showSkills) { DrawSkillTree(a); return; }
     DrawTopBar(a);
@@ -487,6 +562,7 @@ static void DrawLevel(App& a) {
     if (a.showResult) { if (FxDone(a)) DrawResult(a); }       // 演出播完才跳出結算視窗
     else if (a.showBrief) DrawBriefing(a);
     else if (a.showHints) DrawHintBook(a);
+    else if (a.tutorialStep >= 0 && !a.cut.open) DrawTutorialOverlay(a);
 }
 
 // ============================================================================
@@ -847,7 +923,7 @@ int main(int argc, char** argv) {
         } else if (a.screen == Screen::Level && a.showBrief && !a.showResult && IsKeyPressed(KEY_F1)) {
             a.showBrief = false;                // 簡報開著按 F1：關掉簡報，直接打開提示書
             OpenHints(a);
-        } else if (a.screen == Screen::Level && (a.showHints || a.showBrief) && !a.showResult) {
+        } else if (a.screen == Screen::Level && (a.showHints || a.showBrief || a.tutorialStep >= 0) && !a.showResult) {
             // 提示書或關卡簡報開著：按鍵交給 DrawHintBook / DrawBriefing（Esc 關閉）
         } else if (a.screen == Screen::Level && !a.showResult) UpdateLevel(a);
         else if (a.screen == Screen::Level && !FxDone(a)) {

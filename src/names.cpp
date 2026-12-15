@@ -42,7 +42,7 @@ const char* FaultName(int f) {
     case FAULT_DIVIDE_ERROR:   return "Divide Error";
     case FAULT_STACK:          return "Stack Fault";
     case FAULT_INVALID_MEMORY: return "Invalid Memory";
-    case FAULT_TIMEOUT:        return "Timeout";
+    case FAULT_TIMEOUT:        return "Timeout (infinite loop or forgot CX before LOOP?)";
     case FAULT_GOAL_NOT_MET:   return "Goal Not Met";
     case FAULT_NOT_IMPL:       return "Not Implemented Yet";
     case FAULT_BAD_INSTR:      return "Bad Instruction";
@@ -53,11 +53,11 @@ const char* FaultName(int f) {
 const char* AsmErrorName(int e) {
     switch (e) {
     case ASM_OK:             return "OK";
-    case ASM_UNDEF_LABEL:    return "Undefined label";
+    case ASM_UNDEF_LABEL:    return "Undefined label (check spelling or missing ':')";
     case ASM_DUP_LABEL:      return "Label defined twice";
-    case ASM_SIZE_MISMATCH:  return "Operand sizes do not match";
-    case ASM_SIZE_UNKNOWN:   return "Operand size unknown (use BYTE PTR / WORD PTR)";
-    case ASM_BAD_OPERANDS:   return "Invalid operands for this instruction";
+    case ASM_SIZE_MISMATCH:  return "Operand sizes do not match (e.g. mov ax, bl)";
+    case ASM_SIZE_UNKNOWN:   return "Operand size unknown (add BYTE PTR / WORD PTR, e.g. mov word ptr [bx], 5)";
+    case ASM_BAD_OPERANDS:   return "Invalid operands (cannot use two memory operands, or wrong type)";
     case ASM_DATA_TOO_BIG:   return ".data is too big";
     case ASM_TOO_MANY:       return "Program is too long";
     case ASM_BAD_VAR:        return "Bad variable declaration";

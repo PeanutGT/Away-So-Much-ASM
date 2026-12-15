@@ -1,6 +1,6 @@
 # AwaySoMuch main/io-port
 title: I/O Port
-text: Copy every number from input (I) to output (U), then stop when the input runs out.
+text: Unknown input count. Copy every number from (I) to (U), and use JC to stop when dry.
 log: The I/O port woke up.
 goal: output
 dir: right

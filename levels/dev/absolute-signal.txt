@@ -1,6 +1,7 @@
 # AwaySoMuch dev/absolute-signal
 title: Absolute Signal
 text: A buggy driver flipped some signs. Write the absolute value of every input number.
+log: Unsigned driver cast signed telemetry wrong. Strip signs.
 goal: output
 dir: right
 stars: 15 79          # <blocks> <clocks> for the 2nd and 3rd star

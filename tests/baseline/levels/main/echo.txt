@@ -1,6 +1,7 @@
 # AwaySoMuch main/echo
 title: Echo
 text: The I/O port hums awake. Copy the 3 numbers from input (I) to output (U).
+log: BIOS: Mounting I/O controller. Port echo test ready.
 goal: output
 dir: right
 stars: 14 36          # <blocks> <clocks> for the 2nd and 3rd star
@@ -21,13 +22,22 @@ code:     ; 3. Walk back to the input port
 code:     exit
 code: main ENDP
 map:
-################
-################
-################
-################
-##@I.###########
-###.U###########
-################
-################
-################
-################
+##############
+##############
+##############
+#####@I.######
+######.U######
+##############
+##############
+##############
+##############
+deco:
+______________
+_........_____
+_........_____
+_
+_
+_
+___.........._
+___.........._
+____......____

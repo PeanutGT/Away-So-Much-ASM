@@ -1,6 +1,7 @@
 # AwaySoMuch user/tally
 title: Tally
 text: Nobody knows how many records survived. Read them all (I), write the count at (U).
+log: Screensaver cleared the index. Counting surviving records.
 goal: output
 dir: right
 stars: 10 36          # <blocks> <clocks> for the 2nd and 3rd star

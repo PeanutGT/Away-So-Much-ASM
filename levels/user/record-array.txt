@@ -1,6 +1,7 @@
 # AwaySoMuch user/record-array
 title: Record Array
 text: The records came in backwards. Read them all, write them at (U) in reverse order.
+log: Memory pages flipped by screensaver. Reversing buffer.
 goal: output
 dir: right
 stars: 17 81          # <blocks> <clocks> for the 2nd and 3rd star

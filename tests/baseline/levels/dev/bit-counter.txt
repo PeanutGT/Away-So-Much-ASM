@@ -1,6 +1,7 @@
 # AwaySoMuch dev/bit-counter
 title: Bit Counter
 text: The devs deleted the checksum code. For each number, write how many of its bits are 1.
+log: Devs deleted checksum verification. Recompute popcount.
 goal: output
 dir: right
 stars: 22 348          # <blocks> <clocks> for the 2nd and 3rd star
@@ -14,13 +15,22 @@ hint: ADC BX, 0 adds CF to BX, so SHR + ADC counts one bit without any jump.
 hint: Repeat until AX is 0: CMP AX, 0 / JNE. -1 has 16 ones, 1234h has 5.
 hint: Per number: MOV BX, 0, then the SHR / ADC loop, MOV AX, BX, ride the loop to U, WriteInt, back to I.
 map:
-################
-################
-################
-################
-##@I.U##########
-###...##########
-################
-################
-################
-################
+##############
+##############
+##############
+#####@I.U#####
+######...#####
+##############
+##############
+##############
+##############
+deco:
+______________
+____........__
+__..........__
+.
+.
+.
+__..........__
+__........____
+______________

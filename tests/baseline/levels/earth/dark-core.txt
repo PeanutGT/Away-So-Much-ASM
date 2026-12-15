@@ -1,6 +1,7 @@
 # AwaySoMuch earth/dark-core
 title: Dark Core
 text: Deep space, lights out, battery low. Find the CPU socket before the power runs dry.
+log: Reactor dim. Fragment received: 'Still...'.
 goal: exit
 dir: right
 stars: 20 348          # <blocks> <clocks> for the 2nd and 3rd star
@@ -14,13 +15,26 @@ hint: Write that choice as your own PROC (Face PROC ... ret / Face ENDP) and cal
 hint: Inside Face: call TurnRight, call Scan, cmp ax, 1, jne ok. If it was a wall, call TurnLeft and try the next way.
 hint: Main loop: call Face, call Forward, cmp ax, 5, jne again, exit. call Battery puts the charge left into AX.
 map:
-################
-#@.....#.......#
-#.####.#.#####.#
-#.#....#.#...#.#
-#.#.####.#.#.#.#
-#.#......#.#...#
-#.########.###.#
-#..........#..E#
-################
-################
+##################
+##################
+##@.....#.......##
+##.####.#.#####.##
+##.#....#.#...#.##
+##.#.####.#.#.#.##
+##.#......#.#...##
+##.########.###.##
+##..........#..E##
+##################
+##################
+deco:
+__________________
+_................_
+_................_
+_................_
+.
+.
+.
+_................_
+_................_
+_................_
+__________________

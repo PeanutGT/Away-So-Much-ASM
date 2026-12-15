@@ -15,13 +15,22 @@ hint: Only 200 counts. cmp ax, 200 compares, and jne skips the inc when it was s
 hint: The output port is two tiles further. mov ax, good, then call WriteInt there.
 hint: again: ReadInt / jc done / cmp ax, 200 / jne again / inc good / jmp again. done: Forward 2, mov ax, good, WriteInt, exit.
 map:
-################
-################
-################
-##@I.U##########
-################
-################
-################
-################
-################
-################
+##############
+##############
+##############
+##############
+#####@I.U#####
+##############
+##############
+##############
+##############
+deco:
+____......____
+____......____
+__..........__
+............__
+............__
+............__
+__..........__
+____......____
+____......____

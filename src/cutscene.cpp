@@ -84,6 +84,40 @@ static void OpenOpeningNow(App& a) {
     }, ACCENT_DEFAULT);
 }
 
+bool MaybeMidSeriesCutscene(App& a, int levelIndex) {
+    if (levelIndex < 0 || levelIndex >= (int)a.set.levels.size()) return false;
+    const LevelInfo& lv = a.set.levels[levelIndex];
+    const SeriesInfo& s = a.set.series[lv.series];
+    int step = lv.inSeries + 1;
+    if (step != 3 && step != 6) return false;
+    std::string key = "mid_" + s.id + "_" + std::to_string(step);
+    if (a.progress.seen.count(key)) return false;
+
+    std::string line;
+    if (s.id == "main") {
+        line = (step == 3)
+            ? "BIOS POST: Boot sector verified. ROM cache initialized—probing dark memory bus."
+            : "BIOS POST: Wall-hugger driver loaded. I/O controller waking up.";
+    } else if (s.id == "user") {
+        line = (step == 3)
+            ? "The screensaver is still spinning. Data bits scatter across the frozen bus."
+            : "Centuries in silicon time. Memory pages are swapped—only raw pointers can restore them.";
+    } else if (s.id == "dev") {
+        line = (step == 3)
+            ? "Garbage Collector stalled. Leaked packets and broken builds pile up beneath the framework."
+            : "Uncollected garbage mutated in the heap. Someone has to clean up the hardware.";
+    } else if (s.id == "earth") {
+        line = (step == 3)
+            ? "Receiver static clears for a second. First faint carrier fragment decoded: 'St...'"
+            : "Forty light-hours out, power is fading—but the uplink keeps pulsing: 'Still...'";
+    } else {
+        return false;
+    }
+    Open(a, s.id == "main" ? "BIOS LOG" : "TRANSMISSION", s.title, { line }, SeriesColor(s.color));
+    MarkSeen(a, key);
+    return true;
+}
+
 bool MaybeOpening(App& a) {
     if (a.progress.seen.count("opening") || TotalStars(a.progress, a.set) > 0) return false;
     OpenOpeningNow(a);

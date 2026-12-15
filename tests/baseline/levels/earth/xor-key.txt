@@ -1,6 +1,7 @@
 # AwaySoMuch earth/xor-key
 title: XOR Key
 text: This airlock (L) scrambles its password: password = lock XOR 1234h. Unlock it and reach E.
+log: Signal fragment: 0x53 ('S'). Decoding airlock cipher.
 goal: exit
 dir: right
 stars: 9 9          # <blocks> <clocks> for the 2nd and 3rd star
@@ -16,10 +17,21 @@ map:
 ################
 ################
 ################
-##@...LE########
+################
+#####@...LE#####
 ################
 ################
 ################
 ################
 ################
-################
+deco:
+_______.._______
+____........____
+___..........___
+__............__
+_.............._
+_.............._
+__............__
+___..........___
+____........____
+_______.._______

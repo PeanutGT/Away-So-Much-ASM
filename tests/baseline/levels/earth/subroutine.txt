@@ -1,6 +1,7 @@
 # AwaySoMuch earth/subroutine
 title: Subroutine
 text: Debris blocks the corridor 3 times. Detour the same way each time; max 28 blocks.
+log: Debris field ahead. Compressing navigation into PROC.
 goal: exit
 dir: right
 stars: 24 42          # <blocks> <clocks> for the 2nd and 3rd star
@@ -13,14 +14,26 @@ hint: Detour PROC ... ret ... Detour ENDP defines it (after main ENDP). call Det
 hint: Inside Detour: TurnLeft, Forward, TurnRight, Forward, Forward, TurnRight, Forward, TurnLeft, ret.
 hint: main: Forward 2, call Detour, Forward 3, call Detour, Forward 4, call Detour, Forward 2, exit.
 map:
-####################
-####################
-####################
-###...##...###...###
-#@..#....#.....#..E#
-####################
-####################
-####################
-####################
-####################
-####################
+######################
+######################
+######################
+######################
+####...##...###...####
+##@..#....#.....#..E##
+######################
+######################
+######################
+######################
+######################
+deco:
+_______...........____
+____...............___
+_...................._
+.
+.
+.
+.
+.
+_...................._
+___...............____
+____..........._______

@@ -1,6 +1,7 @@
 # AwaySoMuch user/relic
 title: Relic
 text: The User's desk is buried in dust. Pick up every data relic (*), then stand on E.
+log: User stepped out. Screensaver idle... dust settles on desk.
 goal: bits exit
 dir: right
 stars: 14 14          # <blocks> <clocks> for the 2nd and 3rd star

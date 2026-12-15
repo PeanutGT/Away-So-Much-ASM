@@ -1,6 +1,7 @@
 # AwaySoMuch earth/encrypted-gate
 title: Encrypted Gate
 text: Earth's uplink is encrypted. Password = (lock XOR 0F0Fh) SHL 2. Unlock the gate (L).
+log: Uplink echo: 'St...'. Shifting key to clear the gate.
 goal: exit
 dir: right
 stars: 10 16          # <blocks> <clocks> for the 2nd and 3rd star

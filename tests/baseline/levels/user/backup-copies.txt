@@ -1,6 +1,7 @@
 # AwaySoMuch user/backup-copies
 title: Backup Copies
 text: The User wants backups. Read all records, then write the whole list at (U) 3 times.
+log: User left tea steeping. Triple-mirroring fragile records.
 goal: output
 dir: right
 stars: 21 95          # <blocks> <clocks> for the 2nd and 3rd star
@@ -14,13 +15,22 @@ hint: LOOP always uses CX, so the inner loop would wipe out the outer count. pus
 hint: Outer loop body: push cx / mov cx, n / mov si, 0 / inner loop / pop cx.
 hint: outer: push cx / mov cx, n / mov si, 0 / inner: mov ax, arr[si] / WriteInt / add si, 2 / loop inner / pop cx / loop outer.
 map:
-################
-################
-################
-################
-##@I.U##########
-################
-################
-################
-################
-################
+##############
+##############
+##############
+##############
+#####@I.U#####
+##############
+##############
+##############
+##############
+deco:
+______________
+__....._______
+_.......______
+_...........__
+_............_
+_............_
+_............_
+__..........__
+____..._______
