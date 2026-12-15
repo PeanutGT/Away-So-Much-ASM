@@ -547,16 +547,24 @@ void DrawRegisterPanel(const App& a, Rectangle r) {
         std::snprintf(buf, sizeof buf, "%d", (int16_t)v);
         DrawText(buf, (int)x + 32, (int)y + 22, FONT, changed ? C_YELLOW : DIM);
     }
-    // 旗標
+    // 旗標（下一塊是跳躍時，它要看的旗標會閃黃框，右邊寫這一步會不會跳）
+    JumpInfo jmp;
+    const bool jumping = FxJumpInfo(a, jmp);
     struct { const char* n; uint16_t bit; } flags[] = { {"CF",F_CF}, {"ZF",F_ZF}, {"SF",F_SF}, {"OF",F_OF}, {"DF",F_DF} };
     for (int i = 0; i < 5; i++) {
         bool on = g_state.vflags & flags[i].bit;
         bool changed = prev && ((prev->vflags ^ g_state.vflags) & flags[i].bit);
         Rectangle b = { r.x + 14 + i * 68, r.y + 150, 58, 30 };
         DrawRectangleRec(b, on ? Color{ 40, 110, 80, 255 } : Color{ 34, 40, 56, 255 });
-        DrawRectangleLinesEx(b, 2, changed ? C_YELLOW : BORDER);
+        const bool tested = jumping && (jmp.flagMask & flags[i].bit);
+        const bool pulse = tested && std::fmod(GetTime(), 0.8) < 0.5;
+        DrawRectangleLinesEx(b, tested ? 3.0f : 2.0f, tested ? (pulse ? C_ORANGE : Color{ 150, 95, 40, 255 }) : changed ? C_YELLOW : BORDER);
         std::snprintf(buf, sizeof buf, "%s %d", flags[i].n, on ? 1 : 0);
         DrawText(buf, (int)b.x + 6, (int)b.y + 5, FONT, on ? WHITE : DIM);
+    }
+    if (jumping) {
+        DrawText(jmp.head.c_str(), (int)r.x + 362, (int)r.y + 137, 10, DIM);
+        DrawText(jmp.result.c_str(), (int)r.x + 362, (int)r.y + 153, FONT, jmp.taken ? C_ORANGE : DIM);
     }
     std::snprintf(buf, sizeof buf, "IP %d   CLK %u / %d   BLOCKS %d", g_state.vip, g_state.clocks,
                   g_level.maxClocks, a.prepared ? g_blockCount : 0);
