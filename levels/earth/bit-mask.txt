@@ -1,6 +1,7 @@
 # AwaySoMuch earth/bit-mask
 title: Bit Mask
 text: Star code from Earth: 4 moves of 2 bits, lowest first. Write each move (0-3) at (U).
+log: Star tracker online. Extracting 2-bit course vectors.
 goal: output
 dir: right
 stars: 11 26          # <blocks> <clocks> for the 2nd and 3rd star

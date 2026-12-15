@@ -1,0 +1,27 @@
+# AwaySoMuch earth/mirror-signal
+title: Mirror Signal
+text: Reverse all 16 bits of each number from I (bit 0 becomes bit 15) and write it at U.
+log: Deep-space telemetry arrived bit-reversed. Mirror every word back.
+goal: output
+dir: down
+stars: 16 180         # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 1234h 0001h 0A55h
+output: 2C48h 8000h 0AA50h
+new: RCL RCR
+hint: rcr ax, 1 rotates AX right through CF: the lowest bit of AX moves into CF.
+hint: rcl bx, 1 rotates BX left through CF: CF moves into the lowest bit of BX while old bits shift left.
+hint: Repeat rcr ax, 1 and rcl bx, 1 sixteen times with mov cx, 16 and loop.
+hint: Start BX at 0 before each 16-bit loop so old bits do not leak into the next number.
+hint: next: ReadInt, jc done, mov bx, 0, mov cx, 16, rev: rcr ax, 1 / rcl bx, 1 / loop rev, mov ax, bx, Forward, WriteInt, Forward, Forward, jmp next.
+map:
+################
+################
+################
+######@#########
+#####OIUO#######
+################
+################
+################
+################
+################

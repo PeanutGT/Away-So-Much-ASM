@@ -1,6 +1,7 @@
 # AwaySoMuch user/archive-copy
 title: Archive Copy
 text: The first number is K, the rest are records. Write them with the first K moved to the end.
+log: Ring buffer wrapped mid-screensaver. Realigning archive.
 goal: output
 dir: right
 stars: 20 68          # <blocks> <clocks> for the 2nd and 3rd star
@@ -23,3 +24,13 @@ map:
 ##############
 ##############
 ##############
+deco:
+______________
+______________
+____......____
+___........___
+___........___
+___........___
+____......____
+______________
+______________

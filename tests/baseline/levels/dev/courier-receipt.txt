@@ -1,6 +1,7 @@
 # AwaySoMuch dev/courier-receipt
 title: Courier Receipt
 text: Read how many packets to deliver, fill the slots (S), write packets left at U, reach E.
+log: Final build verification: deliver checksums past the viruses.
 goal: packets output exit
 dir: right
 stars: 27 75          # <blocks> <clocks> for the 2nd and 3rd star

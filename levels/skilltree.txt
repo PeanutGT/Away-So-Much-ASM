@@ -24,7 +24,7 @@ branch: MATH      B478FF add sub mul div neg adc sbb
 branch: UNSIGNED  B478FF ja jb jae jbe
 branch: SIGNED    B478FF jg jl jge jle js jns jo jno
 branch: LOOPS     B478FF test loopz loopnz
-branch: BITS      5A8CFF not and xor shl shr sar or jp jnp rol ror
+branch: BITS      5A8CFF not and xor shl shr sar or jp jnp rol ror rcl rcr
 branch: STACK     5A8CFF push pop PROC ret
 branch: DEVICE    5A8CFF ReadLock Unlock Battery
-branch: STRINGS   B478FF rep movsw lodsw stosw scasw
+branch: STRINGS   B478FF rep movsw lodsw stosw scasw cmpsw

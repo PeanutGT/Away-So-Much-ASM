@@ -1,6 +1,7 @@
 # AwaySoMuch dev/adder
 title: Adder
 text: The devs' build lost its math. Read input (I), write the sum and average at output (U).
+log: Devs' new framework broke integer math. Rebuilding ALU.
 goal: output
 dir: right
 stars: 16 57          # <blocks> <clocks> for the 2nd and 3rd star

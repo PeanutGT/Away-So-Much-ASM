@@ -1,6 +1,7 @@
 # AwaySoMuch dev/belt-ride
 title: Belt Ride
 text: The devs built belts (>) and forgot why. Ride one to the end, then walk to the socket (E).
+log: Devs pushed a hotfix and left. DMA belts running wild.
 goal: exit
 dir: right
 stars: 8 35          # <blocks> <clocks> for the 2nd and 3rd star

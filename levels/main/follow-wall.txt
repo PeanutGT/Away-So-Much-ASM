@@ -1,6 +1,7 @@
 # AwaySoMuch main/follow-wall
 title: Follow the Wall
 text: The map eroded ages ago. Use call Scan to feel your way along the bus to the socket.
+log: BIOS: Memory bus damaged. Engaging wall-hugger fallback.
 goal: exit
 dir: right
 stars: 11 467          # <blocks> <clocks> for the 2nd and 3rd star

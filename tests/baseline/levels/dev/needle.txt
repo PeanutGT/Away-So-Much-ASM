@@ -1,6 +1,7 @@
 # AwaySoMuch dev/needle
 title: Needle
 text: The last input is the needle. Write where it first appears before it (first = 1).
+log: Heap fragmented by GC. Scan buffer for lost pointer.
 goal: output
 dir: right
 stars: 21 68          # <blocks> <clocks> for the 2nd and 3rd star

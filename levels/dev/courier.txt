@@ -1,6 +1,7 @@
 # AwaySoMuch dev/courier
 title: Courier
 text: One packet (P) fell out of a dev build. Carry it to the slot (S) and drop it in.
+log: Garbage Collector missed a leaked packet on the floor.
 goal: packets
 dir: right
 stars: 11 11          # <blocks> <clocks> for the 2nd and 3rd star

@@ -1,6 +1,7 @@
 # AwaySoMuch dev/bit-counter
 title: Bit Counter
 text: The devs deleted the checksum code. For each number, write how many of its bits are 1.
+log: Devs deleted checksum verification. Recompute popcount.
 goal: output
 dir: right
 stars: 22 348          # <blocks> <clocks> for the 2nd and 3rd star

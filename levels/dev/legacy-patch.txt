@@ -1,6 +1,7 @@
 # AwaySoMuch dev/legacy-patch
 title: Legacy Patch
 text: Legacy code: per batch of 4 readings, write how many are above 0. It has 2 bugs. Fix them.
+log: Ancient legacy patch still keeping production alive.
 goal: output
 dir: right
 stars: 25 108          # <blocks> <clocks> for the 2nd and 3rd star

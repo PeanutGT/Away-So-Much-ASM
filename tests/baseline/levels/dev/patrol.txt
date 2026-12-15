@@ -1,6 +1,7 @@
 # AwaySoMuch dev/patrol
 title: Patrol
 text: A virus patrols the cross corridor. Let it pass, then cross to the socket (E).
+log: Uncollected garbage mutated into a patrolling virus.
 goal: exit
 dir: right
 stars: 13 39          # <blocks> <clocks> for the 2nd and 3rd star
@@ -11,13 +12,28 @@ hint: Scan gives 15 when the virus is right in front of you.
 hint: First wait until the virus is in front of you, then wait until it has left. Then cross at once.
 hint: Forward 7 / seek: Scan, cmp ax,15, jne seek / pass: Scan, cmp ax,15, je pass / Forward 5 / exit.
 map:
-################
-##########.#####
-##########Y#####
-##########.#####
-##@...........E#
-##########.#####
-##########.#####
-##########.#####
-##########.#####
-################
+##################
+##################
+##########.#######
+##########Y#######
+##########.#######
+##@...........E###
+##########.#######
+##########.#######
+##########.#######
+##########.#######
+##################
+##################
+deco:
+______.........___
+______.........___
+.
+.
+.
+.
+.
+.
+.
+.
+______.........___
+______.........___

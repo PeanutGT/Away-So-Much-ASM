@@ -1,6 +1,7 @@
 # AwaySoMuch dev/signed-ranking
 title: Signed Ranking
 text: Sensor logs mix +/- readings. Output the largest, the smallest, then (max+min) SAR 1.
+log: Sensor daemon crashing on negative values. Stabilize range.
 goal: output
 dir: right
 stars: 27 50          # <blocks> <clocks> for the 2nd and 3rd star

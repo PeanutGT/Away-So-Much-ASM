@@ -1,6 +1,7 @@
 # AwaySoMuch user/ice-brake
 title: Ice Brake
 text: On ice (~) you slide until stopped. Grab the relic (*), step on W to open D, reach E.
+log: Coolant leak detected. Cryo-bus surface frozen.
 goal: bits exit
 dir: right
 stars: 15 15          # <blocks> <clocks> for the 2nd and 3rd star

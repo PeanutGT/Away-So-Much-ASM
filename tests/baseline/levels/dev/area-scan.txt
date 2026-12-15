@@ -1,6 +1,7 @@
 # AwaySoMuch dev/area-scan
 title: Area Scan
 text: Read width, height (I). Write the area (U) as two words, low then high. Repeat to the end.
+log: Memory allocator lost bounds. Computing region size.
 goal: output
 dir: right
 stars: 18 50          # <blocks> <clocks> for the 2nd and 3rd star
@@ -23,3 +24,13 @@ map:
 ##############
 ##############
 ##############
+deco:
+______________
+______________
+____....._____
+___......_____
+___......_____
+___......_____
+___......_____
+___......_____
+______________

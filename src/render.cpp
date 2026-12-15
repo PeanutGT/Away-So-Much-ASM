@@ -569,6 +569,16 @@ void DrawRegisterPanel(const App& a, Rectangle r) {
     std::snprintf(buf, sizeof buf, "IP %d   CLK %u / %d   BLOCKS %d", g_state.vip, g_state.clocks,
                   g_level.maxClocks, a.prepared ? g_blockCount : 0);
     DrawText(buf, (int)r.x + 14, (int)r.y + 194, FONT, DIM);
+    if (g_level.maxClocks > 0) {
+        float ratio = 1.0f - (float)g_state.clocks / (float)g_level.maxClocks;
+        if (ratio < 0.0f) ratio = 0.0f;
+        if (ratio > 1.0f) ratio = 1.0f;
+        Rectangle bar = { r.x + 362, r.y + 198, 140, 10 };
+        DrawRectangleRec(bar, BG);
+        Color bc = ratio > 0.25f ? C_GREEN : ratio > 0.10f ? C_YELLOW : C_RED;
+        DrawRectangle((int)bar.x, (int)bar.y, (int)(bar.width * ratio), (int)bar.height, bc);
+        DrawRectangleLinesEx(bar, 1, BORDER);
+    }
 
     // 右欄：機器人與 I/O
     float rx = r.x + 530;

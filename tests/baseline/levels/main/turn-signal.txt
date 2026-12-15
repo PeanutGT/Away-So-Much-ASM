@@ -1,6 +1,7 @@
 # AwaySoMuch main/turn-signal
 title: Turn Signal
 text: The lights are back. The bus bends right at random spots. Turn at walls, reach E.
+log: BIOS: Interrupt routing table active. Detecting bus bends.
 goal: exit
 dir: right
 stars: 11 173          # <blocks> <clocks> for the 2nd and 3rd star; clocks = the longest map

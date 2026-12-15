@@ -1,6 +1,7 @@
 # AwaySoMuch dev/firewall
 title: Firewall
 text: Unpatched libs bred viruses. Step on the switch (W) to open the gate (D), then dodge them.
+log: Garbage storm: multiple viruses swarming the firewall.
 goal: exit
 dir: right
 stars: 16 31          # <blocks> <clocks> for the 2nd and 3rd star

@@ -49,9 +49,33 @@ void DrawRefEntry(const RefEntry& e, int x, int y, int w, int bottom) {
     EndScissorMode();
 }
 
+static bool HasTile(const LevelDef& d, int tile) {
+    if (tile == T_VIRUS && d.nenemies > 0) return true;
+    for (int y = 0; y < d.mapH; y++)
+        for (int x = 0; x < d.mapW; x++)
+            if ((d.lmap[y * MAP_STRIDE + x] & 15) == tile) return true;
+    return false;
+}
+
+static std::vector<std::string> BriefingItems(const App& a, const LevelInfo& lv) {
+    std::vector<std::string> items = lv.newItems;
+    static const int SPECIAL_TILES[] = { T_ICE, T_BELT, T_DOOR, T_SWITCH, T_LOCK, T_PORTAL, T_VIRUS, T_PACKET, T_SLOT };
+    const auto& serLevels = a.set.series[lv.series].levels;
+    for (int t : SPECIAL_TILES) {
+        if (!HasTile(lv.def, t)) continue;
+        bool seenBefore = false;
+        for (int idx : serLevels) {
+            if (&a.set.levels[idx] == &lv) break;
+            if (HasTile(a.set.levels[idx].def, t)) { seenBefore = true; break; }
+        }
+        if (!seenBefore) items.push_back(TileName(t));
+    }
+    return items;
+}
+
 void DrawBriefing(App& a) {
     const LevelInfo& lv = a.set.levels[a.cur];
-    const auto& items = lv.newItems;
+    std::vector<std::string> items = BriefingItems(a, lv);
     int count = (int)items.size();
     if (a.briefSel >= count) a.briefSel = count > 0 ? count - 1 : 0;
 

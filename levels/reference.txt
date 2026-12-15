@@ -520,6 +520,25 @@ example:     rol ax, 4          ; AX = 2341h
 example:     rol ax, 8          ; AX = 4123h
 see: shl
 
+[rcl]
+kind: op
+syntax: rcl dest, count
+short: rotate left through Carry
+text: Like rol, but CF sits in the loop as a 17th bit: the top bit goes into CF, and the old CF comes in on the right.
+example:     mov ax, 1
+example:     shr ax, 1          ; CF = old bit 0 of AX
+example:     rcl bx, 1          ; CF enters bit 0 of BX
+see: rcr rol
+
+[rcr]
+kind: op
+syntax: rcr dest, count
+short: rotate right through Carry
+text: Like ror, but CF sits in the loop as a 17th bit: the bottom bit goes into CF, and the old CF comes in on the left.
+example:     mov ax, 5          ; binary 101
+example:     rcr ax, 1          ; CF = 1 (old bit 0)
+see: rcl ror
+
 [mul]
 kind: op
 syntax: mul source
@@ -802,6 +821,17 @@ example:     lodsw              ; AX = next WORD
 example:     call TurnLeft
 example:     loop next          ; after 4 rounds SI = 108h
 see: movsw stosw
+
+[cmpsw]
+kind: op
+syntax: cmpsw
+short: compare [SI] and [DI], then SI, DI + 2
+text: Compares the WORD at [SI] with the WORD at [DI] (sets flags like cmp), then moves SI and DI forward by 2. repe cmpsw repeats while equal (ZF = 1).
+example:     mov si, 100h
+example:     mov di, 120h
+example:     mov cx, 4
+example:     repe cmpsw         ; stops on mismatch or CX=0
+see: rep movsw scasw
 
 [xchg]
 kind: op

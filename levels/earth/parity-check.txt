@@ -1,6 +1,7 @@
 # AwaySoMuch earth/parity-check
 title: Parity Check
 text: Earth wants even parity: every byte needs an even number of 1 bits. Set bit 7 if needed.
+log: Cosmic rays flipping bits. Verifying even parity.
 goal: output
 dir: down
 stars: 13 62          # <blocks> <clocks> for the 2nd and 3rd star

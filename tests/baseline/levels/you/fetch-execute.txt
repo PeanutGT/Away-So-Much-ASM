@@ -1,7 +1,7 @@
 # AwaySoMuch you/fetch-execute
 title: Fetch Decode Execute
-text: Be the CPU. Each number at I is one instruction: high byte = opcode, low byte = n.
-text: 1 = Forward n, 2 = TurnLeft, 3 = TurnRight, 4 = Pick, 5 = WriteInt n, 0 = exit. Scan is offline.
+text: Be the CPU. Read opcodes at I (1=Fwd 2=L 3=R 4=Pick 5=Out 0=Exit), grab *, write at U, E.
+log: Only registers and a stack remain. Fetch, decode, and execute.
 goal: bits output exit
 dir: right
 stars: 35 516          # <blocks> <clocks> for the 2nd and 3rd star
@@ -16,7 +16,8 @@ hint: Decode: AX is two bytes. AH is the opcode and AL is n. Compare AH with eac
 hint: Execute: every block does its job and jumps back to fetch. Only exit does not come back.
 hint: For Forward and WriteInt you need n alone in a 16-bit register: mov ah, 0 clears the opcode, then AX = n.
 hint: fetch: mov ax, rom[si] / add si, 2 / cmp ah, 1 / je fwd / cmp ah, 2 / je left ... fwd: mov ah, 0 / mov cx, ax / walk: call Forward / loop walk / jmp fetch.
-code: ; You are the CPU now.
+code: ; You are the CPU. AH=op, AL=n.
+code: ; 1=Fwd 2=L 3=R 4=Pick 5=Out 0=Exit
 code: .data
 code: rom WORD 32 DUP(0)
 code:
@@ -41,3 +42,16 @@ map:
 ############.....U####
 ######################
 ######################
+deco:
+_______.........._____
+_______.........._____
+_______
+___
+___
+___
+.
+....................__
+........__..........__
+........__..........__
+........__..........__
+__________..........__

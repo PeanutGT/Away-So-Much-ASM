@@ -1,6 +1,7 @@
 # AwaySoMuch dev/patrol
 title: Patrol
 text: A virus patrols the cross corridor. Let it pass, then cross to the socket (E).
+log: Uncollected garbage mutated into a patrolling virus.
 goal: exit
 dir: right
 stars: 13 39          # <blocks> <clocks> for the 2nd and 3rd star

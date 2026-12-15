@@ -177,6 +177,10 @@ struct App {
     Cutscene cut;
     Fx fx;
     float fxFreeze = -1;                // 截圖模式 --fx：演出停在第幾秒（-1 = 沒有用）
+    int   tutorialStep = -1;            // tutorial 5-step guided overlay (-1 = off)
+    int   failCount = 0;                // stuck reminder: total failures in current level
+    int   lastFault = 0;                // stuck reminder: last fault code
+    int   sameFaultCount = 0;           // stuck reminder: consecutive identical faults
 };
 
 // main.cpp
@@ -249,7 +253,8 @@ void DrawRefEntry(const RefEntry& e, int x, int y, int w, int bottom);   // 一�
 void OpenSeriesIntro(App& a, int series);     // 系列標題過場（沒有 intro: 的系列不顯示），記 seen 並存檔；世界地圖的 I 鍵重看也用這個
 bool MaybeSeriesIntro(App& a, int series);    // 第一次進這個系列（seen 沒有它）才打開；回傳有沒有打開
 void OpenSeriesEnding(App& a, int series);    // 系列全部破完才顯示 ending:（沒破完或沒寫 ending: 就不做事）
-bool MaybeOpening(App& a);                    // 新存檔第一次開始遊戲：開場台詞，記 seen opening
+bool MaybeOpening(App& a);
+bool MaybeMidSeriesCutscene(App& a, int levelIndex);                    // 新存檔第一次開始遊戲：開場台詞，記 seen opening
 bool OpenCutsceneShot(App& a, const std::string& what);   // 截圖模式的 opening / series:<id> / ending:<id>；不是這幾種回傳 false
 void UpdateCutscene(App& a);                  // 按任意鍵或點滑鼠跳過
 void DrawCutscene(App& a);                    // 畫過場、計時，播完自己關掉

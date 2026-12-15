@@ -1,6 +1,7 @@
 # AwaySoMuch user/sorting-core
 title: Sorting Core
 text: Centuries shuffled the old records. Read them all, then write them back sorted, low first.
+log: Final memory sector scrambled by screensaver. Sort to restore.
 goal: output
 dir: right
 stars: 30 239          # <blocks> <clocks> for the 2nd and 3rd star
@@ -14,13 +15,22 @@ hint: Bubble sort: walk the array comparing arr[si] with arr[si+2] and swap when
 hint: The numbers are signed: use JLE / JG, not JBE / JA. To swap: MOV AX, arr[si], XCHG AX, arr[si+2], MOV arr[si], AX.
 hint: Both loops can use CX if you PUSH CX before the inner loop and POP CX after it.
 map:
-################
-################
-################
-################
-##@IU###########
-################
-################
-################
-################
-################
+##############
+##############
+##############
+##############
+#####@IU######
+##############
+##############
+##############
+##############
+deco:
+_____...._____
+____......____
+__........____
+_..........___
+_............_
+__..........._
+____........._
+_____.......__
+______________

@@ -1,0 +1,36 @@
+# AwaySoMuch user/diff
+title: Diff
+text: First is N, then arrays A and B. Write the 0-based index where they first differ.
+log: Two archive blocks disagree. Find the first mismatched record.
+goal: output
+dir: right
+stars: 29 75          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 5 10 20 30 40 50 10 20 99 40 50
+output: 2
+new: CMPSW
+hint: Read N, then read N numbers into array A and N numbers into array B in .data.
+hint: cmpsw compares the WORD at [SI] with [DI] and moves both SI and DI forward by 2.
+hint: rep cmpsw (same as repe cmpsw) stops as soon as two elements are not equal (ZF = 0), or when CX reaches 0.
+hint: After repe cmpsw stops at a mismatch, CX has already been decremented once for that element, so the index is N - CX - 1.
+hint: Set SI = OFFSET a, DI = OFFSET b, CX = n, run repe cmpsw, then count up from CX to N to get the index (N - CX - 1) and WriteInt at U.
+map:
+##############
+##############
+##############
+##############
+#####@IU######
+##############
+##############
+##############
+##############
+deco:
+______________
+______________
+____......____
+____......____
+____......____
+____......____
+____......____
+______________
+______________

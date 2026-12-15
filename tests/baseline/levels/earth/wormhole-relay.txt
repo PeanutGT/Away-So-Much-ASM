@@ -1,6 +1,7 @@
 # AwaySoMuch earth/wormhole-relay
 title: Wormhole Relay
 text: A wormhole (O) keeps your facing but its exit moves. Find the cryo-bus (~), slide to E.
+log: Subspace relay active. Routing through wormhole nodes.
 goal: exit
 dir: right
 stars: 9 22          # <blocks> <clocks> for the 2nd and 3rd star

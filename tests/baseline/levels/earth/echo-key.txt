@@ -1,6 +1,7 @@
 # AwaySoMuch earth/echo-key
 title: Echo Key
 text: A lazy airlock (L): the password is the lock value itself. Unlock it, reach E.
+log: Deep space: 40 light-hours from Earth. Carrier wave silent.
 goal: exit
 dir: right
 stars: 7 7          # <blocks> <clocks> for the 2nd and 3rd star
@@ -16,10 +17,21 @@ map:
 ################
 ################
 ################
-##@..LE#########
+################
+#####@..LE######
 ################
 ################
 ################
 ################
 ################
-################
+deco:
+________________
+_____......_____
+___..........___
+__............__
+_.............._
+_.............._
+__............__
+___..........___
+_____......_____
+________________
