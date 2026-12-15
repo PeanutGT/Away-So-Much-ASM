@@ -514,11 +514,11 @@ void DrawMapPanel(App& a, Rectangle r) {
         DrawText(z, (int)fb.x - zw - 12, (int)fb.y + 5, FONT, TEXT);
         Button(fb, "FIT");
     }
-    // 變體地圖：左上角顯示現在是第幾張（程式要在每一張都能過關）
+    // 變體地圖 / 多組測資：右下角顯示現在是第幾張（程式要在每一張都能過關）
     int nVar = a.set.levels[a.cur].VariantCount();
     if (nVar > 1) {
         char v[48];
-        std::snprintf(v, sizeof v, "Map %d/%d - must work on all", a.variant + 1, nVar);
+        std::snprintf(v, sizeof v, "%s %d/%d - must work on all", a.set.levels[a.cur].VariantWord(), a.variant + 1, nVar);
         int vw = MeasureText(v, FONT);
         int vx = (int)(r.x + r.width) - vw - 18, vy = (int)(r.y + r.height) - 32;   // 右下角（左下角是滑鼠提示）
         DrawRectangle(vx, vy, vw + 12, 26, Fade(BLACK, 0.6f));

@@ -32,7 +32,8 @@ static bool RunOne(const LevelInfo& lv, const std::string& progPath, bool verbos
     std::string text;
     char head[128];
     std::string title = lv.title;
-    if (lv.VariantCount() > 1) title += " [map " + std::to_string(variant + 1) + "/" + std::to_string(lv.VariantCount()) + "]";
+    if (lv.VariantCount() > 1)
+        title += " [" + Lower(lv.VariantWord()) + " " + std::to_string(variant + 1) + "/" + std::to_string(lv.VariantCount()) + "]";
     if (lv.lockRandom) {
         LevelDef d = lv.def;
         RollLock(lv, d, seed);
@@ -500,9 +501,25 @@ static int CheckReference(const LevelSet& set) {
         while (g_state.status <= ST_RUNNING && guard++ < 200000) Core_Step();
         if (g_state.status == ST_WON) fail(lv.id, "code: already solves the level - leave something for the player");
     }
+    // 9. 輸出關不能寫死答案：goal: output 的關卡至少要有兩組不一樣的輸出（variant: + vinput: / voutput:），
+    //    不然只寫 mov ax, <答案> / call WriteInt 的程式也能過關（issue #33 的 Diff 5 塊三星）
+    int outputLevels = 0;
+    for (auto& lv : levels) {
+        if (!(lv.def.goal & GOAL_ALL_OUTPUT)) continue;
+        outputLevels++;
+        std::set<std::vector<int16_t>> answers;
+        for (int k = 0; k < lv.VariantCount(); k++) {
+            LevelDef d = lv.def;
+            ApplyVariant(lv, d, k);
+            answers.insert(std::vector<int16_t>(d.outputs, d.outputs + d.noutputs));
+        }
+        if (answers.size() < 2)
+            fail(lv.id, "goal: output with only one answer - a program that just writes it wins. "
+                        "Add a variant: with vinput: / voutput: (see levels/README.md)");
+    }
     std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; "
-                "play area vs baseline: %d levels; %d problem(s)\n",
-                (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), (int)wm.nodes.size(), baselines, problems);
+                "play area vs baseline: %d levels; output levels checked for 2+ answers: %d; %d problem(s)\n",
+                (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), (int)wm.nodes.size(), baselines, outputLevels, problems);
     return problems ? 1 : 0;
 }
 

@@ -59,8 +59,11 @@ struct LevelInfo {
     std::string starter;
     // variant:：同一關的其他地圖。variants[0] 就是 map:，有 variant: 時每張都是一份完整的 LevelDef。
     // 遊戲進關卡時隨機挑一張；過關時要所有地圖都過才算。CoreTest 每一張都跑。沒寫 variant: 就是空的
+    // variant: 底下沒有地圖列 = 地圖跟 map: 一樣，只換 vinput: / voutput:（一組新的測資）
     std::vector<LevelDef> variants;
+    bool variantsSameMap = false;       // 每個 variant: 都沒有地圖列（只換測資）：畫面寫 Input 2/3，不寫 Map 2/3
     int VariantCount() const { return variants.empty() ? 1 : (int)variants.size(); }
+    const char* VariantWord() const { return variantsSameMap ? "Input" : "Map"; }
 };
 
 struct LevelSet {
@@ -87,7 +90,7 @@ bool ReadLevelText(const std::string& path, LevelText& out, std::string& err);
 bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err);
 // lockRandom 的關卡：用 seed 抽 d.lockValue，再算出 d.unlockKey（其他關卡不動）
 void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed);
-// variant: 的關卡：把第 k 張地圖（0 = map:）放進 d（地圖、大小、起點、病毒）；其他關卡不動
+// variant: 的關卡：把第 k 張地圖（0 = map:）放進 d（地圖、大小、起點、病毒、輸入、輸出）；其他關卡不動
 void ApplyVariant(const LevelInfo& lv, LevelDef& d, int k);
 // 這關能不能用某個指令 / 機器人程序 / data / PROC（名稱跟 new: 的寫法一樣，不分大小寫）
 bool IsAllowedIn(const LevelInfo& lv, const std::string& name);
