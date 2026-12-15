@@ -1,0 +1,43 @@
+# AwaySoMuch you/fetch-execute
+title: Fetch Decode Execute
+text: Be the CPU. Each number at I is one instruction: high byte = opcode, low byte = n.
+text: 1 = Forward n, 2 = TurnLeft, 3 = TurnRight, 4 = Pick, 5 = WriteInt n, 0 = exit. Scan is offline.
+goal: bits output exit
+dir: right
+stars: 35 516          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+maxblocks: 40
+ban: Scan
+input: 0102h 0200h 0103h 0400h 0300h 0104h 0400h 0200h 0103h 0400h 0300h 0105h 0400h 0300h 0104h 0300h 0102h 0400h 0200h 0103h 0200h 0105h 0541h 0553h 054Dh 0200h 0105h 0300h 0102h 0000h
+output: 65 83 77
+hint: You can only read at the input port, but the program walks you away from it. So first load the whole program into an array, like a real computer loads a program into memory.
+hint: Use SI as your own IP. Fetch: mov ax, rom[si], then add si, 2, so SI already points at the next instruction.
+hint: Decode: AX is two bytes. AH is the opcode and AL is n. Compare AH with each opcode and jump to the block that does it.
+hint: Execute: every block does its job and jumps back to fetch. Only exit does not come back.
+hint: For Forward and WriteInt you need n alone in a 16-bit register: mov ah, 0 clears the opcode, then AX = n.
+hint: fetch: mov ax, rom[si] / add si, 2 / cmp ah, 1 / je fwd / cmp ah, 2 / je left ... fwd: mov ah, 0 / mov cx, ax / walk: call Forward / loop walk / jmp fetch.
+code: ; You are the CPU now.
+code: .data
+code: rom WORD 32 DUP(0)
+code:
+code: .code
+code: main PROC
+code:     ; 1. Load: read every number into rom
+code:     ; 2. Fetch: AX = next word, move on
+code:     ; 3. Decode: which opcode is in AH?
+code:     ; 4. Execute it, go back to 2
+code:     exit
+code: main ENDP
+map:
+######################
+######################
+#########*....*#######
+#########.####.#######
+#########.####.##..E##
+#####*...*####.##.####
+#####.######*..##.####
+#####.######.####.####
+##@I..######.####.####
+############.....U####
+######################
+######################

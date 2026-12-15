@@ -1,7 +1,7 @@
-; dev/log-counter - Log Counter: count the
-; inputs in a .data variable
+; dev/log-counter - Log Counter: count
+; only the 200s in a .data variable
 .data
-lines WORD 0
+good WORD 0
 
 .code
 main PROC
@@ -9,12 +9,14 @@ main PROC
 again:
     call ReadInt
     jc   done
-    inc  lines
+    cmp  ax, 200
+    jne  again              ; not OK: skip
+    inc  good
     jmp  again
 done:
     call Forward
     call Forward            ; output port
-    mov  ax, lines
+    mov  ax, good
     call WriteInt
     exit
 main ENDP

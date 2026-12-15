@@ -1,0 +1,25 @@
+# AwaySoMuch dev/area-scan
+title: Area Scan
+text: Read width and height (I), write the area (U) as two words: low, then high. Repeat until the input ends.
+goal: output
+dir: right
+stars: 18 50          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 12 5 500 300 256 256
+output: 60 0 18928 2 0 1
+new: MUL
+hint: ReadInt overwrites AX, so move the width to BX before you read the height.
+hint: mul bx multiplies AX by BX. The answer can need 32 bits, so it lands in two registers: DX (high) and AX (low).
+hint: 500 x 300 = 150000 does not fit in 16 bits: 150000 = 2 x 65536 + 18928, so DX = 2 and AX = 18928.
+hint: WriteInt writes AX. Write the low word first, then mov ax, dx and write again.
+hint: again: ReadInt / jc done / mov bx, ax / ReadInt / mul bx / walk to U / WriteInt / mov ax, dx / WriteInt / walk back / jmp again.
+map:
+##############
+##############
+##############
+##############
+######U#######
+#####@I#######
+##############
+##############
+##############

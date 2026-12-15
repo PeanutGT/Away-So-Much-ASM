@@ -778,6 +778,51 @@ example: zero:
 example:     call Forward
 see: rep stosw cmp
 
+[movsw]
+kind: op
+syntax: movsw
+short: copy [SI] to [DI], then SI, DI + 2
+text: Copies one WORD from memory to memory and moves SI and DI to the next WORD. movsb copies 1 byte. rep movsw repeats it CX times: a whole array in one block.
+example:     mov si, 100h       ; from
+example:     mov di, 120h       ; to
+example:     mov cx, 8          ; 8 WORDs
+example:     rep movsw          ; 100h-10Fh to 120h-12Fh
+example:                        ; SI = 110h, DI = 130h
+see: rep lodsw stosw
+
+[lodsw]
+kind: op
+syntax: lodsw
+short: load AX from [SI], then SI + 2
+text: Reads the WORD at [SI] into AX and moves SI to the next WORD. Made for loops that walk through an array. lodsb loads AL and moves on 1 byte.
+example:     mov si, 100h
+example:     mov cx, 4
+example: next:
+example:     lodsw              ; AX = next WORD
+example:     call TurnLeft
+example:     loop next          ; after 4 rounds SI = 108h
+see: movsw stosw
+
+[xchg]
+kind: op
+syntax: xchg a, b
+short: swap the values of a and b
+text: Both sides get the other one's value, with no spare register. One side can be a variable, but not both. Does not change the flags.
+example:     mov ax, 3
+example:     mov dx, 8
+example:     xchg ax, dx        ; AX = 8, DX = 3
+see: mov push pop
+
+[not]
+kind: op
+syntax: not dest
+short: flip every bit: 0 to 1, 1 to 0
+text: Inverts all bits of dest, like xor with all 1 bits. neg is different: it flips the bits and then adds 1. Does not change the flags.
+example:     mov ax, 00FFh
+example:     not ax             ; AX = 0FF00h
+example:     not ax             ; AX = 00FFh again
+see: xor and neg
+
 [rep]
 kind: op
 syntax: rep stosw

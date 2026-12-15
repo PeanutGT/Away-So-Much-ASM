@@ -1,0 +1,35 @@
+# AwaySoMuch user/archive-copy
+title: Archive Copy
+text: The first number is K, the rest are records. Write the records with the first K moved to the end.
+goal: output
+dir: right
+stars: 20 68          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 2 50 60 10 20 30 40
+output: 10 20 30 40 50 60
+new: MOVSW LODSW
+hint: Keep K and the number of records in .data, and store the records in an array with some room left at the end.
+hint: Copy the first K records to the end of the array. Now the answer is one straight piece of memory that starts K records in.
+hint: movsw copies one WORD from [SI] to [DI] and moves both on. rep movsw does it CX times, and it is still one block.
+hint: When you copy from the array start, SI ends up right after the first K records: exactly where the answer starts.
+hint: mov si, OFFSET arr / mov cx, k / rep movsw (DI is already at the end). Then walk to U, mov cx, n / out: lodsw / WriteInt / loop out.
+map:
+##############
+##############
+##############
+##############
+#####@I.U#####
+##############
+##############
+##############
+##############
+deco:
+______________
+______________
+____......____
+___........___
+___........___
+___........___
+____......____
+______________
+______________

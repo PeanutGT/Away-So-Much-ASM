@@ -1,6 +1,6 @@
 # AwaySoMuch user/ice-brake
 title: Ice Brake
-text: A closed gate (D) is the only brake on the cryo-bus (~). Grab the relic (*), flip the switch (W), slide to E.
+text: On ice (~) you slide until something stops you. Grab the relic (*), step on W to open gate D, reach E.
 goal: bits exit
 dir: right
 stars: 15 15          # <blocks> <clocks> for the 2nd and 3rd star

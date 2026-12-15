@@ -1,0 +1,25 @@
+# AwaySoMuch user/swap-pairs
+title: Swap Pairs
+text: The screensaver swapped every two records. Read them in pairs (I) and write each pair back swapped (U).
+goal: output
+dir: right
+stars: 17 47          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+input: 20 10 7 -5 99 1
+output: 10 20 -5 7 1 99
+new: XCHG
+hint: ReadInt always puts the number into AX, so the second number of a pair would wipe out the first one.
+hint: Save the first number in BX (mov bx, ax), then read the second one into AX.
+hint: The second number has to be written first, and it is already in AX. WriteInt does not change BX.
+hint: xchg ax, bx swaps the two registers in one block. Now the first number is in AX, ready to write.
+hint: again: ReadInt / jc done / mov bx, ax / ReadInt / walk to U / WriteInt / xchg ax, bx / WriteInt / walk back to I / jmp again.
+map:
+##############
+##############
+##############
+#####@I#######
+######U#######
+##############
+##############
+##############
+##############
