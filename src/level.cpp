@@ -801,3 +801,17 @@ void RollLock(const LevelInfo& lv, LevelDef& d, uint32_t seed) {
     }
     d.unlockKey = v;
 }
+
+// ---------------------------------------------------------------- 輸出錯誤的說明
+// WriteInt 出錯時 AX 和 outPos 都還沒動，所以 AX = 寫了什麼、outputs[outPos] = 應該是什麼
+std::string OutputFaultDetail() {
+    const int pos = g_state.outPos, total = g_level.noutputs;
+    if (g_state.fault == FAULT_WRONG_OUTPUT) {
+        std::string s = "Output #" + std::to_string(pos + 1) + ": wrote " + std::to_string((int16_t)g_state.regs[R_AX]);
+        if (pos < total) return s + ", expected " + std::to_string(g_level.outputs[pos]);
+        return s + ", but only " + std::to_string(total) + (total == 1 ? " number is" : " numbers are") + " expected";
+    }
+    if (g_state.fault == FAULT_GOAL_NOT_MET && (g_level.goal & GOAL_ALL_OUTPUT) && pos < total)
+        return "Wrote " + std::to_string(pos) + " of " + std::to_string(total) + (total == 1 ? " number" : " numbers");
+    return "";
+}

@@ -231,11 +231,10 @@ static void DrawTile(uint8_t cell, int theme, int gx, int gy, float x, float y, 
     }
 }
 
-static void DrawRobot(float x, float y, float s, int dir, bool holding) {
+// angle：朝右 = 0 度，順時針（補間轉彎時會是中間的角度）
+static void DrawRobot(float x, float y, float s, float angle, bool holding, Color tint) {
     if (g_tex.robot.id != 0) {
-        // robot.png 預設朝右 (DIR_RIGHT = 1)
-        static const float robotAngles[4] = { -90.0f, 0.0f, 90.0f, 180.0f };
-        DrawTex(g_tex.robot, x + s * 0.06f, y + s * 0.06f, s * 0.88f, robotAngles[dir & 3]);
+        DrawTex(g_tex.robot, x + s * 0.06f, y + s * 0.06f, s * 0.88f, angle, tint);      // robot.png 預設朝右
         if (holding) {
             if (g_tex.packet.id != 0) DrawTex(g_tex.packet, x + s * 0.25f, y + s * 0.25f, s * 0.5f);
             else DrawRectangleRec({ x + s * 0.35f, y + s * 0.35f, s * 0.3f, s * 0.3f }, C_ORANGE);
@@ -245,7 +244,7 @@ static void DrawRobot(float x, float y, float s, int dir, bool holding) {
     float m = s * 0.14f;
     DrawRectangleRounded({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, { 225, 230, 240, 255 });
     DrawRectangleRoundedLinesEx({ x + m, y + m, s - 2 * m, s - 2 * m }, 0.3f, 6, 2, { 90, 100, 120, 255 });
-    Vector2 d = DirVec(dir);
+    Vector2 d = { std::cos(angle * DEG2RAD), std::sin(angle * DEG2RAD) };
     DrawCircleV({ x + s / 2 + d.x * s * 0.18f, y + s / 2 + d.y * s * 0.18f }, s * 0.09f, ACCENT_DEFAULT);
     if (holding) DrawRectangleRec({ x + s * 0.35f, y + s * 0.35f, s * 0.3f, s * 0.3f }, C_ORANGE);
 }
@@ -416,7 +415,8 @@ static void SyncMapCamera(App& a, Rectangle r) {
     if (!c.centered) { c.camX = mw / 2.0f; c.camY = mh / 2.0f; c.centered = true; }
     if (c.follow && c.zoom > 1.0001f) {
         float halfW = r.width / 2 / s, halfH = r.height / 2 / s;
-        float bx = g_state.rx + 0.5f, by = g_state.ry + 0.5f;
+        RobotPose bot = FxRobotPose(a);
+        float bx = bot.x + 0.5f, by = bot.y + 0.5f;
         if (std::fabs(bx - c.camX) > halfW * 0.7f || std::fabs(by - c.camY) > halfH * 0.7f) c.chasing = true;
         if (c.chasing) {
             float k = std::fmin(1.0f, GetFrameTime() * 6);
@@ -436,7 +436,8 @@ void DrawMapPanel(App& a, Rectangle r) {
     SyncMapCamera(a, r);
     PanelView v = PanelViewOf(a.mapCam, r);
     const int mw = v.mw, mh = v.mh;
-    const float s = v.s, ox = v.ox, oy = v.oy;
+    const Vector2 shake = FxShake(a);
+    const float s = v.s, ox = v.ox + shake.x, oy = v.oy + shake.y;
 
     BeginScissorMode((int)r.x, (int)r.y, (int)r.width, (int)r.height);
     // 只畫看得到的格子
@@ -478,9 +479,14 @@ void DrawMapPanel(App& a, Rectangle r) {
     }
     for (int e = 0; e < g_level.nenemies; e++) {
         const Enemy& en = g_state.enemies[e];
-        if (en.ealive && g_state.seen[en.ey * MAP_STRIDE + en.ex]) DrawVirus(ox + en.ex * s, oy + en.ey * s, s);
+        if (en.ealive && g_state.seen[en.ey * MAP_STRIDE + en.ex]) {
+            Vector2 p = FxEnemyPos(a, e);
+            DrawVirus(ox + p.x * s, oy + p.y * s, s);
+        }
     }
-    DrawRobot(ox + g_state.rx * s, oy + g_state.ry * s, s, g_state.rdir, g_state.holding);
+    FxDrawWin(a, ox, oy, s);
+    RobotPose bot = FxRobotPose(a);
+    DrawRobot(ox + bot.x * s, oy + bot.y * s, s, bot.angle, g_state.holding, FxRobotTint(a));
 
     // 滑鼠移到格子上：顯示格子名稱和代碼（對應 call Scan 的回傳值）
     Vector2 mp = GetMousePosition();
@@ -576,6 +582,74 @@ void DrawRegisterPanel(const App& a, Rectangle r) {
     if (g_level.noutputs) {
         std::snprintf(buf, sizeof buf, "OUT %d/%d", g_state.outPos, g_level.noutputs);
         DrawText(buf, (int)rx, (int)r.y + 146, FONT, g_state.outPos == g_level.noutputs ? C_GREEN : DIM);
+    }
+}
+
+// ---------------------------------------------------------------- I/O 紙帶
+//  IN ：讀過的變灰，下一個要讀的有黃框。
+//  OUT：還沒寫的是暗的（期望值），寫對了變綠、打勾；寫錯的那一格變紅，顯示程式寫了什麼。
+//  放不下時整條往左捲，讓下一格保持在畫面裡。
+constexpr float TAPE_ROW = 30;
+
+float IoTapeHeight() { return TAPE_ROW * ((g_level.ninputs > 0) + (g_level.noutputs > 0)) + (g_level.ninputs || g_level.noutputs ? 8 : 0); }
+
+struct TapeCell { std::string text; Color fg, bg, border; bool tick; };
+
+static void DrawTapeRow(Rectangle r, const char* label, const std::vector<TapeCell>& cells, int focus) {
+    DrawText(label, (int)r.x, (int)r.y + 5, FONT, DIM);
+    const float x0 = r.x + 46, w = r.width - 46, GAP = 4;
+    auto cellW = [&](const TapeCell& c) { return (float)std::max(30, MeasureText(c.text.c_str(), FONT) + 14 + (c.tick ? 16 : 0)); };
+    // 捲動：focus 的右邊再留一格看得到
+    float off = 0, x = 0;
+    for (int i = 0; i < (int)cells.size(); i++) {
+        x += cellW(cells[i]) + GAP;
+        if (i <= focus + 1) off = std::fmax(0.0f, x - GAP - w);
+    }
+    BeginScissorMode((int)x0, (int)r.y, (int)w, (int)r.height);
+    x = x0 - off;
+    for (const auto& c : cells) {
+        Rectangle b = { x, r.y + 1, cellW(c), r.height - 4 };
+        DrawRectangleRec(b, c.bg);
+        DrawRectangleLinesEx(b, 2, c.border);
+        DrawText(c.text.c_str(), (int)b.x + 7, (int)b.y + 4, FONT, c.fg);
+        if (c.tick) {                                       // 打勾（預設字型沒有勾的字元）
+            float tx = b.x + b.width - 18, ty = b.y + 13;
+            DrawLineEx({ tx, ty }, { tx + 4, ty + 5 }, 2, C_GREEN);
+            DrawLineEx({ tx + 4, ty + 5 }, { tx + 12, ty - 6 }, 2, C_GREEN);
+        }
+        x += b.width + GAP;
+    }
+    EndScissorMode();
+}
+
+void DrawIoTape(Rectangle r) {
+    DrawRectangleRec(r, PANEL);
+    DrawRectangleLinesEx(r, 2, BORDER);
+    Rectangle row = { r.x + 10, r.y + 5, r.width - 16, TAPE_ROW };
+    const bool over = g_state.status >= ST_WON;
+    if (g_level.ninputs) {
+        std::vector<TapeCell> cells;
+        for (int i = 0; i < g_level.ninputs; i++) {
+            bool read = i < g_state.inPos, next = i == g_state.inPos && !over;
+            cells.push_back({ std::to_string(g_level.inputs[i]), read ? Color{ 80, 90, 115, 255 } : TEXT,
+                              read ? BG : PANEL_HI, next ? C_YELLOW : BORDER, false });
+        }
+        DrawTapeRow(row, "IN", cells, g_state.inPos);
+        row.y += TAPE_ROW;
+    }
+    if (g_level.noutputs) {
+        std::vector<TapeCell> cells;
+        const bool wrong = g_state.status == ST_FAULT && g_state.fault == FAULT_WRONG_OUTPUT;
+        const std::string wrote = std::to_string((int16_t)g_state.regs[R_AX]);
+        const TapeCell bad = { wrote, WHITE, { 130, 34, 40, 255 }, C_RED, false };
+        for (int i = 0; i < g_level.noutputs; i++) {
+            if (wrong && i == g_state.outPos) { cells.push_back(bad); continue; }
+            bool done = i < g_state.outPos, next = i == g_state.outPos && !over;
+            cells.push_back({ std::to_string(g_level.outputs[i]), done ? C_GREEN : DIM,
+                              done ? Color{ 24, 60, 48, 255 } : BG, next ? C_YELLOW : done ? Color{ 50, 130, 90, 255 } : BORDER, done });
+        }
+        if (wrong && g_state.outPos >= g_level.noutputs) cells.push_back(bad);      // 多寫的
+        DrawTapeRow(row, "OUT", cells, g_state.outPos);
     }
 }
 
