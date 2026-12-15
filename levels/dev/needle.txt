@@ -8,6 +8,7 @@ maxclocks: 2000
 input: 12 5 7 31 5 9 40 2 9
 output: 6
 new: REP STOSW SCASW
+hint: You cannot know the needle until the input ends, so keep every number you read. Where do numbers live? In memory, a .data array.
 hint: Keep every number in a .data array: stosw stores AX at [DI] and moves DI on by 2.
 hint: The needle comes last, so you can only search after reading everything. After the read loop it is the WORD just before DI.
 hint: repne scasw compares AX with [DI] again and again, moving DI on and counting CX down, until they are equal or CX is 0.

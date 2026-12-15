@@ -6,6 +6,7 @@ dir: right
 stars: 12 12          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 new: TurnLeft TurnRight
+hint: A program is a list of blocks the robot runs from top to bottom, one block per clock. Nothing happens until you write a block.
 hint: call Forward moves one tile the way the robot is facing. TurnLeft and TurnRight turn on the spot and do not move.
 hint: Trace the bus with your finger: how many tiles to the right, and which way does it bend?
 hint: Turns are relative to the way the robot faces now. Mouse over a tile to see its coordinates.
@@ -14,10 +15,21 @@ map:
 ################
 ################
 ################
-###@....########
-#######.########
-#######...E#####
+####@....#######
+########.#######
+########...E####
 ################
 ################
 ################
 ################
+deco:
+________________
+_.........______
+..............__
+..............._
+..............._
+_.............._
+_.............._
+___............_
+____..........._
+________________

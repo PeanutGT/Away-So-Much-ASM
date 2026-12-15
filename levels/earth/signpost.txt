@@ -7,6 +7,7 @@ stars: 21 43          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 battery: 8
 flags: scandx
+hint: The map changes between runs, so counting tiles will fail. Let the tiles tell you where to go.
 hint: The arrow in front of you is a belt used as a sign. call Scan: AX = 12 (belt) and DX = the way it points.
 hint: Copy DX into BX right away. Every call Scan writes DX again, so the sign's direction would be lost.
 hint: There are 4 maps and the battery only covers the right path, so turn the way the sign points, not the way you guess.
