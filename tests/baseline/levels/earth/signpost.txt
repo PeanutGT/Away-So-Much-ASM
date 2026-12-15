@@ -1,6 +1,6 @@
 # AwaySoMuch earth/signpost
 title: Signpost
-text: Scan here also puts a tile's setting in DX. For a belt: 0 up, 1 right, 2 down, 3 left. Follow the sign.
+text: Scan also puts a tile's setting in DX. Belt: 0 up, 1 right, 2 down, 3 left. Follow it.
 goal: exit
 dir: up
 stars: 21 43          # <blocks> <clocks> for the 2nd and 3rd star

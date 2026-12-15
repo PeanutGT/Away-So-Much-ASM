@@ -1,6 +1,7 @@
 # AwaySoMuch main/io-port
 title: I/O Port
-text: The I/O port woke up. Copy every number from the input (I) to the output (U), then stop when the input runs out.
+text: Copy every number from input (I) to output (U), then stop when the input runs out.
+log: The I/O port woke up.
 goal: output
 dir: right
 stars: 14 52          # <blocks> <clocks> for the 2nd and 3rd star

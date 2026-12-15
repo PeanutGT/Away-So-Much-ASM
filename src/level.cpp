@@ -315,6 +315,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
         }
         if (key == "title") lv.title = val;
         else if (key == "text") lv.text = lv.text.empty() ? val : lv.text + " " + val;
+        else if (key == "log") lv.log = lv.log.empty() ? val : lv.log + " " + val;
         else if (key == "hint") lv.hints.push_back(val);
         else if (key == "new") {
             for (auto& w : words) { if (!AllowItem(lv, w, err)) return false; lv.newItems.push_back(w); }

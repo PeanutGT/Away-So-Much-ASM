@@ -1,6 +1,6 @@
 # AwaySoMuch earth/momentum-surf
 title: Momentum Surf
-text: 3 battery steps left. Belts, cryo-buses (~) and wormholes (O) move you for free. Ride them to E.
+text: 3 battery steps left. Ride belts, cryo-buses (~) and wormholes (O) to E for free.
 goal: exit
 dir: right
 stars: 11 42          # <blocks> <clocks> for the 2nd and 3rd star

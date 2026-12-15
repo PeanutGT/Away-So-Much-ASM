@@ -1,6 +1,6 @@
 # AwaySoMuch dev/area-scan
 title: Area Scan
-text: Read width and height (I), write the area (U) as two words: low, then high. Repeat until the input ends.
+text: Read width, height (I). Write the area (U) as two words, low then high. Repeat to the end.
 goal: output
 dir: right
 stars: 18 50          # <blocks> <clocks> for the 2nd and 3rd star

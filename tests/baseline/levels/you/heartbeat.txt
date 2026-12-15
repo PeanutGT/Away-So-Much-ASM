@@ -1,6 +1,7 @@
 # AwaySoMuch you/heartbeat
 title: Clockwork Heartbeat
-text: Viruses pace the memory lanes like clock hands. Cross each lane right after its virus passes, ride the belt down, and reach the CPU socket (E).
+text: Cross each lane right after its virus passes, ride the belt down, reach E.
+log: Viruses pace the memory lanes like clock hands.
 goal: exit
 dir: right
 stars: 30 161          # <blocks> <clocks> for the 2nd and 3rd star

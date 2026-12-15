@@ -1,6 +1,6 @@
 # AwaySoMuch earth/parity-check
 title: Parity Check
-text: Earth wants even parity: every byte must have an even number of 1 bits. Set bit 7 where needed.
+text: Earth wants even parity: every byte needs an even number of 1 bits. Set bit 7 if needed.
 goal: output
 dir: down
 stars: 13 62          # <blocks> <clocks> for the 2nd and 3rd star

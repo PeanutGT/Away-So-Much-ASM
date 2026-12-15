@@ -1,6 +1,7 @@
 # AwaySoMuch you/mov-you-asm
 title: mov you, ASM
-text: Everything you learned, on one board. Save the bits on the ice, deliver the packet, slip past the virus, open the encrypted lock, report how many bits you saved at the output port (U), and reach the CPU socket (E).
+text: Use everything: bits, packet, virus, lock. Report the bit count at U, then reach E.
+log: Everything you learned, on one board.
 goal: bits packets output exit
 dir: right
 stars: 55 197          # <blocks> <clocks> for the 2nd and 3rd star

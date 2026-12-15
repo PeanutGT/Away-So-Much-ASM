@@ -1,6 +1,6 @@
 # AwaySoMuch dev/needle
 title: Needle
-text: The last input is the needle. Write where it first shows up in the numbers before it (first = 1).
+text: The last input is the needle. Write where it first appears before it (first = 1).
 goal: output
 dir: right
 stars: 21 68          # <blocks> <clocks> for the 2nd and 3rd star

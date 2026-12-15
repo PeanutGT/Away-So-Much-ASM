@@ -1,6 +1,6 @@
 # AwaySoMuch main/dark-hall
 title: Dark Hall
-text: Lights out, and the hall changes length every run. Scan ahead and step onto the socket (E).
+text: Lights out, and the hall changes length each run. Scan ahead, step onto the socket (E).
 goal: exit
 dir: right
 stars: 8 56          # <blocks> <clocks> for the 2nd and 3rd star; clocks = the longest map

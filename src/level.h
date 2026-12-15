@@ -39,7 +39,7 @@ struct LevelInfo {
     int series = 0;                     // LevelSet::series 的 index
     int inSeries = 0;                   // 系列裡第幾關（0 起算）
     std::string file;
-    std::string title, text;
+    std::string title, text, log;   // log:系統日誌（劇情，只在關卡簡報顯示）
     std::vector<std::string> hints;
     std::vector<std::string> newItems;  // 這關新開放的指令（顯示用）
     std::vector<std::string> banned;    // ban:：這關「故障」不能用的指令 / 機器人程序（只影響這一關，不會往後傳）

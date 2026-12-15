@@ -1,6 +1,7 @@
 # AwaySoMuch earth/inverted-uplink
 title: Inverted Uplink
-text: The uplink flips every bit. The password is the lock value (L) with all 16 bits inverted. Reach E.
+text: The password is the lock value (L) with all 16 bits inverted. Reach E.
+log: The uplink flips every bit.
 goal: exit
 dir: right
 stars: 8 8          # <blocks> <clocks> for the 2nd and 3rd star
