@@ -34,3 +34,11 @@ __..........__
 __..........__
 __........____
 ______________
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 3 8000h 0FFFFh 10 100
+voutput: 2 1 16 2 3
+variant:
+vinput: 5555h 0F0Fh 2 0 7FFFh
+voutput: 8 8 1 0 15

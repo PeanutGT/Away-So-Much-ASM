@@ -4,7 +4,7 @@ text: Pack every 4 readings (0-15, lowest part first) into one word: 3 0 15 1 be
 log: Packing telemetry burst: '...ere?'.
 goal: output
 dir: down
-stars: 16 91          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 16 119         # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 3 0 15 1 10 11 12 13 7 7 0 0
 output: 1F03h 0DCBAh 0077h
@@ -25,3 +25,11 @@ map:
 ################
 ################
 ################
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 1 2 3 4
+voutput: 4321h
+variant:
+vinput: 15 15 15 15 0 1 0 1 9 0 0 0 5 10 5 10
+voutput: 0FFFFh 1010h 0009h 0A5A5h

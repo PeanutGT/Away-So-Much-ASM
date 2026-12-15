@@ -4,7 +4,7 @@ text: The User wants backups. Read all records, then write the whole list at (U)
 log: User left tea steeping. Triple-mirroring fragile records.
 goal: output
 dir: right
-stars: 21 95          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 21 113         # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 5 -2 9 14
 output: 5 -2 9 14 5 -2 9 14 5 -2 9 14
@@ -34,3 +34,11 @@ _............_
 _............_
 __..........__
 ____..._______
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 8 1
+voutput: 8 1 8 1 8 1
+variant:
+vinput: 3 -6 0 12 7
+voutput: 3 -6 0 12 7 3 -6 0 12 7 3 -6 0 12 7

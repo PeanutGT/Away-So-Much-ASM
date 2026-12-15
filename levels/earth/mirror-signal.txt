@@ -4,7 +4,7 @@ text: Reverse all 16 bits of each number from I (bit 0 becomes bit 15) and write
 log: Deep-space telemetry arrived bit-reversed. Mirror every word back.
 goal: output
 dir: down
-stars: 16 180         # <blocks> <clocks> for the 2nd and 3rd star
+stars: 16 237         # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 1234h 0001h 0A55h
 output: 2C48h 8000h 0AA50h
@@ -25,3 +25,11 @@ map:
 ################
 ################
 ################
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 8000h 0FFFFh 00F0h
+voutput: 0001h 0FFFFh 0F00h
+variant:
+vinput: 0000h 0100h 0C003h 0AAAAh
+voutput: 0000h 0080h 0C003h 5555h

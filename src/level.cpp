@@ -277,6 +277,9 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     lv.variants.clear();
     std::vector<std::pair<int, std::vector<std::string>>> variantRows;   // variant: 的地圖列（最後才處理）
     std::vector<std::vector<int16_t>> variantOut;       // voutput:：第 k 張 variant 自己的輸出（空 = 用 output:）
+    std::vector<std::vector<int16_t>> variantIn;        // vinput:：第 k 張 variant 自己的輸入
+    std::vector<bool> variantHasIn;                     // 有寫 vinput:（可以是空的 = 這組沒有輸入）
+    lv.variantsSameMap = false;
     LevelDef& d = lv.def;
     std::memset(&d, 0, sizeof(d));
     d.maxClocks = 2000;
@@ -366,6 +369,17 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 out.push_back((int16_t)v);
             }
         }
+        else if (key == "vinput") {                     // 接在 variant: 後面，只換那一張地圖的輸入
+            if (variantRows.empty()) { err = "vinput: must come after a variant:" + std::string(where); return false; }
+            std::vector<int16_t>& in = variantIn.back();
+            in.clear();
+            variantHasIn.back() = true;
+            for (auto& w : words) {
+                int v;
+                if (!ParseNumber(w, v) || (int)in.size() >= MAX_IO) { err = "Bad vinput" + std::string(where); return false; }
+                in.push_back((int16_t)v);
+            }
+        }
         else if (key == "input" || key == "output") {
             int16_t* arr = key == "input" ? d.inputs : d.outputs;
             uint8_t& n = key == "input" ? d.ninputs : d.noutputs;
@@ -436,6 +450,8 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             while (li < lines.size() && !IsBlockEnd(lines[li])) rows.push_back(lines[li++]);
             variantRows.push_back({ (int)i + 2, rows });
             variantOut.emplace_back();
+            variantIn.emplace_back();
+            variantHasIn.push_back(false);
             i = li - 1;
         }
         else if (key == "map" || key == "params") {
@@ -476,10 +492,19 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     if (!lv.deco.empty() && !CheckDeco(lv, err)) return false;
     if (!variantRows.empty()) {
         lv.variants.push_back(d);                       // 第 0 張 = map:
+        lv.variantsSameMap = true;
         for (size_t k = 0; k < variantRows.size(); k++) {
             auto& [line, rows] = variantRows[k];
-            LevelDef v = d;                             // 其他欄位（電量、輸入、鎖…）都一樣，只換地圖
-            if (!FillMap(v, rows, line, "variant", err)) return false;
+            LevelDef v = d;                             // 其他欄位（電量、鎖…）都一樣，只換地圖和輸入、輸出
+            if (rows.empty()) {                         // 沒有地圖列：地圖跟 map: 一樣，只換測資
+                if (!variantHasIn[k] && variantOut[k].empty()) {
+                    err = "variant: (line " + std::to_string(line - 1) + ") has no map rows, so it needs vinput: or voutput:";
+                    return false;
+                }
+            } else {
+                lv.variantsSameMap = false;
+                if (!FillMap(v, rows, line, "variant", err)) return false;
+            }
             const bool same = v.mapW == d.mapW && v.mapH == d.mapH;
             if (!lv.deco.empty()) {                     // deco: 是畫在牆上的，變體的牆要跟 map: 一模一樣
                 bool ok = same;
@@ -495,6 +520,11 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             if (!variantOut[k].empty()) {
                 v.noutputs = (uint8_t)variantOut[k].size();
                 for (size_t j = 0; j < variantOut[k].size(); j++) v.outputs[j] = variantOut[k][j];
+            }
+            if (variantHasIn[k]) {
+                std::memset(v.inputs, 0, sizeof v.inputs);
+                v.ninputs = (uint8_t)variantIn[k].size();
+                for (size_t j = 0; j < variantIn[k].size(); j++) v.inputs[j] = variantIn[k][j];
             }
             lv.variants.push_back(v);
         }
@@ -807,6 +837,8 @@ void ApplyVariant(const LevelInfo& lv, LevelDef& d, int k) {
     d.nenemies = v.nenemies;
     d.noutputs = v.noutputs;
     std::memcpy(d.outputs, v.outputs, sizeof d.outputs);
+    d.ninputs = v.ninputs;
+    std::memcpy(d.inputs, v.inputs, sizeof d.inputs);
     std::memcpy(d.lenemies, v.lenemies, sizeof d.lenemies);
 }
 

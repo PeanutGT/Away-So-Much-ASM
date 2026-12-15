@@ -4,7 +4,7 @@ text: Earth's signal arrived backwards. Write the numbers in reverse. Wormholes 
 log: Packet order inverted by solar flare. Rebuilding stack.
 goal: output
 dir: right
-stars: 16 60          # <blocks> <clocks> for the 2nd and 3rd star
+stars: 16 76          # <blocks> <clocks> for the 2nd and 3rd star
 maxclocks: 2000
 input: 3 1 4 1 5
 output: 5 1 4 1 3
@@ -36,3 +36,11 @@ __...........___
 ___.......______
 ______....______
 _______.._______
+
+# 另外兩組測資（每組都要過；只寫答案的程式過不了，CoreTest --check 第 9 項）
+variant:
+vinput: 9 8
+voutput: 8 9
+variant:
+vinput: 2 7 1 8 2 8 1
+voutput: 1 8 2 8 1 7 2

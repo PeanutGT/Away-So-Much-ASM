@@ -135,11 +135,12 @@ static void OnFinished(App& a) {
         if (bad >= 0) {
             // 這張地圖過了，但別張過不了：換到那張地圖讓玩家看哪裡出錯
             int n = a.set.levels[a.cur].VariantCount(), was = a.variant;
+            std::string word = a.set.levels[a.cur].VariantWord();
             a.variant = bad;
             a.showResult = false;
             PrepareProgram(a);
-            SetMessage(a, "Map " + std::to_string(was + 1) + " OK, but map " + std::to_string(bad + 1) + "/" + std::to_string(n) +
-                          " fails. Try it here.", true);
+            SetMessage(a, word + " " + std::to_string(was + 1) + " OK, but " + Lower(word) + " " + std::to_string(bad + 1) + "/" +
+                          std::to_string(n) + " fails. Try it here.", true);
             return;
         }
         a.failCount = 0;
