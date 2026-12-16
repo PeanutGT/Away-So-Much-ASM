@@ -23,7 +23,7 @@
 2. **若需維持 Public Repo**：於交件前移除 `irvine/` 目錄（改由 `README.md` 引導使用者自行下載課本範例並設定 `IRVINE` 環境變數或放至 `C:\Irvine`），僅在釋出說明附上課程來源連結。
 
 ## 5. 後續進階待辦（Stage 4）
-- 補完 `IMUL`、`IDIV`、`CBW`、`CWD` 與有號平均關卡（Signed Average）
-- 補完 `MOVZX`、`MOVSX` 與 Byte Sensors 關卡
+- ✅ 補完 `IMUL`、`IDIV`、`CBW`、`CWD` 與有號平均關卡（Signed Average）
+- ✅ 補完 `MOVZX`、`MOVSX` 與 Byte Sensors 關卡；`LEA` 與跳躍表（Dispatcher）；`PUSHA` `POPA` `PUSHF` `POPF`、`RET n`（Call Frame）
 - 進階重玩性：分數分布圖、挑戰徽章 `badge:`、`levels/custom/` 自訂關卡
 - 評估項目：中文化（Pixel 中文字型 + `LoadFontEx`）、中斷 `irq:` / `iret`、遊戲內關卡編輯器

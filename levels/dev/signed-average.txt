@@ -1,0 +1,44 @@
+# AwaySoMuch dev/signed-average
+title: Signed Average
+text: Read pairs weight, reading until weight 0. Write the weighted average. Repeat to the end.
+log: Sensor grid drifted below zero. Signed math only.
+goal: output
+dir: right
+stars: 26 118          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+input: 2 -10 1 4 0 3 7 1 -9 0
+output: -5 3
+new: IMUL CWD IDIV
+hint: Readings can be negative, so the sum is signed. MUL, DIV and JA treat numbers as unsigned; use IMUL and IDIV.
+hint: Keep two totals: BX = sum of weight x reading, SI = sum of weights. imul cx multiplies AX by CX (signed).
+hint: IDIV divides DX:AX. Before dividing a 16-bit signed sum, cwd copies the sign of AX into every bit of DX.
+hint: The answer is rounded toward 0, the same as idiv: -17 / 5 = -3, remainder -2. Only write the quotient.
+hint: group: zero BX, SI / pair: ReadInt, jc done, test ax, ax, jz avg, mov cx, ax, add si, ax, ReadInt, imul cx, add bx, ax, jmp pair / avg: mov ax, bx, cwd, idiv si, write.
+map:
+##############
+##############
+##############
+##############
+######U#######
+#####@I#######
+##############
+##############
+##############
+deco:
+______________
+______________
+____....._____
+___......_____
+___......_____
+___......_____
+___......_____
+___......_____
+______________
+
+# 另外兩組測資：每組都有負的平均，也有整除不了、要往 0 捨去的
+variant:
+vinput: 1 -7 0 3 5 2 -20 0 4 100 1 -100 0
+voutput: -7 -5 60
+variant:
+vinput: 5 -3 0 2 9 2 -2 3 1 0 1 -1 1 -2 0
+voutput: -3 2 -1

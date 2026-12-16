@@ -26,7 +26,9 @@ after: main
 color: B478FF
 intro: The devs forgot the hardware long ago. Someone has to clean up underneath.
 ending: The devs push a new framework and never notice. The machine runs because of you.
-levels: belt-ride courier log-counter packet-mover adder area-scan patrol airlock firewall absolute-signal signed-ranking bit-counter needle virus-trap legacy-patch overflow-alarm odometer courier-receipt
+levels: belt-ride courier log-counter packet-mover
+line: math adder area-scan absolute-signal signed-ranking bit-counter needle overflow-alarm legacy-patch odometer signed-average byte-sensors dispatcher
+line: danger patrol airlock firewall virus-trap courier-receipt gc-sweep
 
 series: earth
 title: mov earth, AWAY
@@ -34,7 +36,7 @@ after: main
 color: 5A8CFF
 intro: Billions of miles from Earth. No signal, low power. Only ASM is left.
 ending: A faint ping from Earth, forty hours late: "Still there?" You answer in ASM.
-levels: echo-key inverted-uplink xor-key encrypted-gate reverse subroutine dark-core bit-mask fast-gate star-map wormhole-relay momentum-surf parity-check packet-packer mirror-signal signpost
+levels: echo-key inverted-uplink xor-key encrypted-gate portal-hop reverse subroutine call-frame low-power dark-core bit-mask star-map fast-gate wormhole-relay parity-check momentum-surf packet-packer signpost mirror-signal last-ping
 
 series: you
 title: mov you, ASM

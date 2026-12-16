@@ -22,11 +22,24 @@ Exec_MOV ENDP
 ; 做法：ECX = 1 讀 src → 零延伸或 movsx 延伸 → ECX = 2 寫 dst
 ;-----------------------------------------------------------------------------
 Exec_MOVZX PROC
-    NOT_IMPLEMENTED                 ; TODO
+    mov   ecx, 1
+    lea   esi, [ebx].Insn.src
+    call  Cpu_Read                  ; EAX = 8 位元的值（已經零延伸）
+    mov   ecx, 2
+    lea   esi, [ebx].Insn.dst
+    call  Cpu_Write
+    ret
 Exec_MOVZX ENDP
 
 Exec_MOVSX PROC
-    NOT_IMPLEMENTED                 ; TODO
+    mov   ecx, 1
+    lea   esi, [ebx].Insn.src
+    call  Cpu_Read
+    movsx eax, al                   ; 有號延伸
+    mov   ecx, 2
+    lea   esi, [ebx].Insn.dst
+    call  Cpu_Write
+    ret
 Exec_MOVSX ENDP
 
 ;-----------------------------------------------------------------------------
@@ -59,7 +72,13 @@ Exec_XCHG ENDP
 ; LEA r16, mem：dst = 有效位址（用 Cpu_EA 算，ECX 給 1 就好）
 ;-----------------------------------------------------------------------------
 Exec_LEA PROC
-    NOT_IMPLEMENTED                 ; TODO
+    mov   ecx, 1
+    lea   esi, [ebx].Insn.src
+    call  Cpu_EA                    ; EAX = 有效位址（不讀記憶體）
+    mov   ecx, 2
+    lea   esi, [ebx].Insn.dst
+    call  Cpu_Write
+    ret
 Exec_LEA ENDP
 
 ;-----------------------------------------------------------------------------

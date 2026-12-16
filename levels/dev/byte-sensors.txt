@@ -1,0 +1,44 @@
+# AwaySoMuch dev/byte-sensors
+title: Byte Sensors
+text: Each sensor sends 2 words. Unpack them and write temperature, humidity, pressure.
+log: Legacy sensors pack readings into bytes. Unpacking.
+goal: output
+dir: right
+stars: 23 65          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+input: 19C8h 0A05h 0F650h 33FDh
+output: 25 200 5 -10 80 -3
+new: MOVZX MOVSX CBW
+hint: Word 1: the high byte (AH) is the temperature, signed. The low byte (AL) is the humidity, unsigned (0 to 255).
+hint: Word 2: only the low byte (AL) counts, the pressure change, signed. The high byte is noise.
+hint: movzx cx, al copies a byte into a word and fills the top with 0. movsx bx, ah fills the top with copies of the sign bit.
+hint: cbw is a short movsx for AX: it sign-extends AL into AX. Good for the pressure byte.
+hint: again: ReadInt, jc done, movsx bx, ah, movzx cx, al, ReadInt, cbw, mov dx, ax / walk to U / write BX, CX, DX / walk back / jmp again.
+map:
+##############
+##############
+##############
+##############
+######U#######
+#####@I#######
+##############
+##############
+##############
+deco:
+______________
+______________
+____....._____
+___......_____
+___......_____
+___......_____
+___......_____
+___......_____
+______________
+
+# 另外兩組測資：每組都有負的溫度、超過 127 的濕度、高位元組有雜訊的氣壓
+variant:
+vinput: 0E20Ah 7F81h 7F80h 0102h 00FFh 0FF00h
+voutput: -30 10 -127 127 128 2 0 255 0
+variant:
+vinput: 8001h 5A7Fh 0FF9Ch 0C9Bh 1EC0h 8000h
+voutput: -128 1 127 -1 156 -101 30 192 0

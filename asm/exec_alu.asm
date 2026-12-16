@@ -158,8 +158,32 @@ isByte:
     ret
 Exec_MUL ENDP
 
+;-----------------------------------------------------------------------------
+; IMUL r/m：有號乘法（只有單一運算元的形式）。
+;   8 位元：AX = AL * x；16 位元：DX:AX = AX * x
+;   乘積放不進低半部（高半部不只是符號延伸）時 CF = OF = 1，交給真的 imul 算。
+;-----------------------------------------------------------------------------
 Exec_IMUL PROC
-    NOT_IMPLEMENTED                 ; TODO
+    movzx ecx, [ebx].Insn.osize
+    lea   esi, [ebx].Insn.dst
+    call  Cpu_Read                  ; EAX = 乘數
+    mov   esi, eax
+    movzx eax, g_state.regs[R_AX*2]
+    cmp   ecx, 1
+    je    isByte
+    LOAD_VFLAGS
+    imul  si                        ; DX:AX = AX * SI（有號）
+    SAVE_VFLAGS
+    mov   g_state.regs[R_AX*2], ax
+    mov   g_state.regs[R_DX*2], dx
+    ret
+isByte:
+    mov   ecx, esi
+    LOAD_VFLAGS
+    imul  cl                        ; AX = AL * CL（有號）
+    SAVE_VFLAGS
+    mov   g_state.regs[R_AX*2], ax
+    ret
 Exec_IMUL ENDP
 
 ;-----------------------------------------------------------------------------
@@ -202,16 +226,72 @@ divError:
     RAISE FAULT_DIVIDE_ERROR
 Exec_DIV ENDP
 
+;-----------------------------------------------------------------------------
+; IDIV r/m：有號除法。商往 0 截斷，餘數的正負號跟被除數一樣（跟真的 CPU 一樣）。
+;   8 位元 ：AL = AX / x，AH = 餘數       16 位元：AX = DX:AX / x，DX = 餘數
+;   先用 32 位元算出商，超出 -128..127 或 -32768..32767 就 Divide Error，
+;   不會讓真的 idiv 丟例外。旗標未定義，保持原本的虛擬旗標。
+;-----------------------------------------------------------------------------
 Exec_IDIV PROC
-    NOT_IMPLEMENTED                 ; TODO
+    movzx ecx, [ebx].Insn.osize
+    lea   esi, [ebx].Insn.dst
+    call  Cpu_Read                  ; EAX = 除數（零延伸）
+    cmp   ecx, 1
+    je    isByte
+    movsx esi, ax                   ; ESI = 有號的 16 位元除數
+    test  esi, esi
+    jz    divError
+    movzx eax, g_state.regs[R_DX*2]
+    shl   eax, 16
+    mov   ax, g_state.regs[R_AX*2]  ; EAX = DX:AX（有號 32 位元）
+    cmp   esi, -1
+    jne   @F
+    neg   eax                       ; ÷ -1：商 = -被除數（-2^31 取負還是 -2^31，下面會判成溢位）
+    xor   edx, edx                  ; 餘數 0
+    jmp   haveQ
+@@: cdq
+    idiv  esi                       ; 32 位元除：除數 ≠ 0、≠ -1，不會丟例外
+haveQ:
+    cmp   eax, -32768
+    jl    divError
+    cmp   eax, 32767
+    jg    divError
+    mov   g_state.regs[R_AX*2], ax
+    mov   g_state.regs[R_DX*2], dx
+    ret
+isByte:
+    movsx esi, al                   ; ESI = 有號的 8 位元除數
+    test  esi, esi
+    jz    divError
+    movsx eax, g_state.regs[R_AX*2] ; EAX = 有號的 AX
+    cdq
+    idiv  esi
+    cmp   eax, -128
+    jl    divError
+    cmp   eax, 127
+    jg    divError
+    mov   ah, dl                    ; AH = 餘數、AL = 商
+    mov   g_state.regs[R_AX*2], ax
+    ret
+divError:
+    RAISE FAULT_DIVIDE_ERROR
 Exec_IDIV ENDP
 
+;-----------------------------------------------------------------------------
+; CBW：AX = AL 有號延伸；CWD：DX:AX = AX 有號延伸。都不改旗標。
+;-----------------------------------------------------------------------------
 Exec_CBW PROC
-    NOT_IMPLEMENTED                 ; TODO：AX = AL 有號延伸（真的 cbw 就可以）
+    mov   ax, g_state.regs[R_AX*2]
+    cbw
+    mov   g_state.regs[R_AX*2], ax
+    ret
 Exec_CBW ENDP
 
 Exec_CWD PROC
-    NOT_IMPLEMENTED                 ; TODO：DX:AX = AX 有號延伸
+    mov   ax, g_state.regs[R_AX*2]
+    cwd
+    mov   g_state.regs[R_DX*2], dx
+    ret
 Exec_CWD ENDP
 
 END

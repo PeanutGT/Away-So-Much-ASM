@@ -188,6 +188,8 @@ struct Ctx {
     std::map<std::string, int> vars;      // 小寫名稱 → 變數編號
     std::map<std::string, int> labels;    // 小寫名稱 → 標籤編號
     std::map<std::string, int> consts;    // NAME = 5 / NAME EQU 5
+    std::map<std::string, int> labelIP;   // 小寫名稱 → 標籤所在的積木 IP（.data 的跳躍表用）
+    bool inData = false;                  // 正在解析 .data：標籤名稱可以當值（= 積木 IP）
 };
 
 static bool Fail(Program& p, int line, int block, const std::string& msg) {
@@ -200,6 +202,10 @@ static bool ParseValue(Ctx& ctx, const std::string& s, int& v) {
     if (ParseNumber(s, v)) return true;
     auto it = ctx.consts.find(Lower(Trim(s)));
     if (it != ctx.consts.end()) { v = it->second; return true; }
+    if (ctx.inData) {                     // table WORD goNorth, goEast …：存標籤的積木 IP
+        auto lb = ctx.labelIP.find(Lower(Trim(s)));
+        if (lb != ctx.labelIP.end()) { v = lb->second; return true; }
+    }
     return false;
 }
 
@@ -481,6 +487,7 @@ bool BuildProgram(Program& p) {
         if (ctx.vars.count(name)) return Fail(p, p.code[i].line, (int)i, "'" + name + "' is already a variable");
         if (!ctx.labels.count(name)) {          // 重複定義留給 Core_Assemble 抓（ASM_DUP_LABEL）
             ctx.labels[name] = (int)p.labels.size();
+            ctx.labelIP[name] = (int)i;
             p.labels.push_back(name);
         }
     }
@@ -489,10 +496,12 @@ bool BuildProgram(Program& p) {
     if (p.labels.size() > (size_t)MAX_LABELS) return Fail(p, 0, -1, "Too many labels");
 
     // ---- 第二輪：真正解析 ----
+    ctx.inData = true;
     for (size_t i = 0; i < p.data.size(); i++) {
         std::string err;
         if (!ParseDataLine(ctx, p.data[i], (int)i, err)) return Fail(p, p.data[i].line, -1, err);
     }
+    ctx.inData = false;
     for (size_t i = 0; i < p.code.size(); i++) {
         std::string err;
         if (!ParseCodeBlock(ctx, p.code[i], err)) return Fail(p, p.code[i].line, (int)i, err);

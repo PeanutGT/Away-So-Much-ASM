@@ -18,7 +18,8 @@ struct SeriesInfo {
     unsigned color = 0x4FD1FF;          // 系列主色 0xRRGGBB
     std::vector<std::string> after;     // 要先破完哪些系列（指令也從這些系列繼承）
     bool hidden = false;                // 還沒開放前完全不顯示
-    std::vector<int> levels;            // 這個系列的關卡（LevelSet::levels 的 index，照順序）
+    std::vector<int> levels;            // 這個系列的關卡（LevelSet::levels 的 index，照順序：主幹、line 1、line 2…）
+    std::vector<std::string> lines;     // 支線名稱（series.txt 的 line: <名稱> <關卡…>），lines[0] = 主幹
     char letter = 'M';                  // 顯示編號的字母：M0、U1、D2…
 };
 
@@ -38,6 +39,8 @@ struct LevelInfo {
     std::string code;                   // 顯示用編號：主幹 M0、M1…，系列 U1、D1、E1…
     int series = 0;                     // LevelSet::series 的 index
     int inSeries = 0;                   // 系列裡第幾關（0 起算）
+    int line = 0;                       // 支線：0 = 系列的主幹（levels:），1、2… = series.txt 的第幾個 line:
+    int prev = -1;                      // 前一關（同一條線的前一關；支線第一關 = 主幹最後一關；系列第一關 = -1）
     std::string file;
     std::string title, text, log;   // log:系統日誌（劇情，只在關卡簡報顯示）
     std::vector<std::string> hints;

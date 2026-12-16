@@ -1,0 +1,48 @@
+# AwaySoMuch earth/portal-hop
+title: Portal Hop
+text: A wormhole (O) sends you to its partner, still facing the same way. Reach the socket E.
+log: Subspace fold detected. Testing the first wormhole.
+goal: exit
+dir: right
+stars: 7 55          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+hint: Wormholes come in pairs. Walking into one puts you on the other one, facing the same way you walked in.
+hint: You do not have to stop on the wormhole: one Forward into it and you are already out of the other.
+hint: This level has 3 maps, so do not count steps. Walk until the socket is ahead.
+hint: call Scan gives 5 when the CPU socket is in front of you.
+hint: again: Scan, cmp ax, 5, je last, Forward, jmp again / last: Forward, exit.
+map:
+################
+################
+##@...O#########
+################
+#####O......E###
+################
+################
+################
+################
+################
+
+# 另外兩張地圖：傳送門和終點的位置都不一樣，數步數的程式過不了
+variant:
+################
+#######O....E###
+##@.O###########
+################
+################
+################
+################
+################
+################
+################
+variant:
+################
+################
+##@.....O#######
+################
+################
+################
+##O..E##########
+################
+################
+################
