@@ -25,6 +25,6 @@ branch: UNSIGNED  B478FF ja jb jae jbe
 branch: SIGNED    B478FF jg jl jge jle js jns jo jno
 branch: LOOPS     B478FF test loopz loopnz
 branch: BITS      5A8CFF not and xor shl shr sar or jp jnp rol ror rcl rcr
-branch: STACK     5A8CFF push pop PROC ret pusha popa
+branch: STACK     5A8CFF push pop PROC ret pusha popa iret
 branch: DEVICE    5A8CFF ReadLock Unlock Battery
 branch: STRINGS   B478FF rep movsw lodsw stosw scasw cmpsw

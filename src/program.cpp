@@ -34,7 +34,7 @@ static const Mnemonic kMnemonics[] = {
     {"movsb",OP_MOVS,1}, {"movsw",OP_MOVS,2}, {"cmpsb",OP_CMPS,1}, {"cmpsw",OP_CMPS,2},
     {"scasb",OP_SCAS,1}, {"scasw",OP_SCAS,2}, {"stosb",OP_STOS,1}, {"stosw",OP_STOS,2},
     {"lodsb",OP_LODS,1}, {"lodsw",OP_LODS,2},
-    {"cld",OP_CLD,0}, {"std",OP_STD,0}, {"exit",OP_EXIT,0},
+    {"cld",OP_CLD,0}, {"std",OP_STD,0}, {"exit",OP_EXIT,0}, {"iret",OP_IRET,0},
 };
 
 static const Mnemonic* FindMnemonic(const std::string& lowerName) {
@@ -546,6 +546,10 @@ int UploadProgram(Program& p) {
     } else {
         // 讓 C++ 端也知道變數位址（記憶體視窗要用）
         for (size_t i = 0; i < p.data.size(); i++) p.data[i].decl.vaddr = g_vars[i].vaddr;
+        // irq: 的關卡：計時中斷跳到叫 Interrupt 的 PROC（或標籤）；沒寫就不中斷
+        g_level.irqIP = 0xFFFF;
+        for (size_t i = 0; i < p.labels.size(); i++)
+            if (Lower(p.labels[i]) == "interrupt") g_level.irqIP = g_labelIP[i];
     }
     return r;
 }

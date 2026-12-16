@@ -132,7 +132,8 @@ OP_LODS       EQU 67
 OP_CLD        EQU 68
 OP_STD        EQU 69
 OP_EXIT       EQU 70
-OP_COUNT      EQU 71
+OP_IRET       EQU 71
+OP_COUNT      EQU 72
 
 ; Insn.iflags
 IF_REP        EQU 1     ; REP / REPE / REPZ（F3 前綴）
@@ -185,6 +186,7 @@ FAULT_TIMEOUT        EQU 10
 FAULT_GOAL_NOT_MET   EQU 11
 FAULT_NOT_IMPL       EQU 12     ; 開發中：指令還沒實作
 FAULT_BAD_INSTR      EQU 13     ; 不該發生：組譯器漏檢的運算元組合
+FAULT_NOT_READY      EQU 14     ; irq: 的關卡：中斷處理程序外面 ReadInt
 
 ; Core_Assemble 的回傳值（g_asmError）
 ASM_OK              EQU 0
@@ -232,6 +234,9 @@ GOAL_AT_EXIT     EQU 1  ; 執行 exit 時站在終點
 GOAL_ALL_BITS    EQU 2  ; 地圖上的資料位元都撿完
 GOAL_ALL_PACKETS EQU 4  ; 插槽都放了封包
 GOAL_ALL_OUTPUT  EQU 8  ; 期望輸出都輸出完
+GOAL_MEM         EQU 16 ; exit 時記憶體 memAddr 起的 nmem 個 WORD = memWant
+MMIO_DOOR        EQU 0380h  ; 記憶體映射 I/O：顏色 F 的門接在這個 WORD（不是 0 = 開）
+MMIO_COLOR       EQU 0F0h
 
 ; LevelDef.lflags
 LF_HIDDEN     EQU 1     ; 隱藏地圖
@@ -278,7 +283,7 @@ Enemy STRUCT                        ; 4 bytes
     ealive  BYTE ?
 Enemy ENDS
 
-LevelDef STRUCT                     ; 822 bytes，關卡的初始資料（C++ 讀關卡檔後填進 g_level）
+LevelDef STRUCT                     ; 894 bytes，關卡的初始資料（C++ 讀關卡檔後填進 g_level）
     startX     BYTE ?               ;   0
     startY     BYTE ?               ;   1
     startDir   BYTE ?               ;   2
@@ -299,6 +304,12 @@ LevelDef STRUCT                     ; 822 bytes，關卡的初始資料（C++ �
     lenemies   Enemy MAX_ENEMIES DUP(<>)        ; 662
     inputs     WORD MAX_IO DUP(?)               ; 694
     outputs    WORD MAX_IO DUP(?)               ; 758
+    memAddr    WORD ?                           ; 822  goal: mem 的起始位址
+    nmem       BYTE ?                           ; 824
+    mempad     BYTE ?                           ; 825
+    memWant    WORD MAX_IO DUP(?)               ; 826
+    irqEvery   WORD ?                           ; 890  irq: 每幾個時脈中斷一次（0 = 沒有）
+    irqIP      WORD ?                           ; 892  中斷處理程序的積木位置（0FFFFh = 沒寫）
 LevelDef ENDS
 
 GameState STRUCT                    ; 2384 bytes；所有「執行中會變」的狀態都在這裡
@@ -331,6 +342,9 @@ GameState STRUCT                    ; 2384 bytes；所有「執行中會變」�
     seen       BYTE MAP_CELLS DUP(?)            ; 688  隱藏地圖：1 = 已經看過
     enemies    Enemy MAX_ENEMIES DUP(<>)        ; 1328
     mem        BYTE MEM_SIZE DUP(?)             ; 1360  虛擬記憶體
+    irqNext    DWORD ?                          ; 2384  下一次中斷的時脈
+    inIrq      BYTE ?                           ; 2388  1 = 在中斷處理程序裡
+    irqpad     BYTE 3 DUP(?)                    ; 2389
 GameState ENDS
 
 ; =============================================================================
@@ -415,6 +429,8 @@ Exec_POP  PROTO
 Exec_PUSHA PROTO
 Exec_POPA PROTO
 Exec_PUSHF PROTO
+Exec_IRET PROTO
+Cpu_CheckIrq PROTO               ; 計時中斷：時間到就推旗標和返回位址，跳到 Interrupt
 Exec_POPF PROTO
 Exec_CALL PROTO
 Exec_RET  PROTO

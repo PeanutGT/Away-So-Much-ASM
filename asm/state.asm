@@ -47,6 +47,8 @@ Core_Reset PROC USES ebx ecx edx esi edi
     mov   g_state.vflags, FLAGS_INIT
     mov   g_state.lastAddr, 0FFFFh
     mov   g_state.status, ST_READY
+    movzx eax, g_level.irqEvery
+    mov   g_state.irqNext, eax                  ; 第一次中斷
 
     ; ---- 3. 機器人 ----
     mov   al, g_level.startX

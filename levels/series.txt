@@ -18,7 +18,7 @@ after: main
 color: FFB347
 intro: The User just stepped away. In silicon time, centuries pass.
 ending: The User is back with tea. Three human minutes. To you, a thousand years.
-levels: relic ice-brake bit-collector tally record-array swap-pairs backup-copies archive-copy diff sorting-core
+levels: relic ice-brake bit-collector tally record-array swap-pairs backup-copies archive-copy diff sorting-core memory-dump mapped-door
 
 series: dev
 title: mov dev, AWAY
@@ -45,4 +45,4 @@ hidden: yes
 color: 7CFFB2
 intro: Past the gate there is no User, no dev, no Earth. Only registers, a stack, and you.
 ending: CodeBot reads its own code and finds MASM. It was ASM all along. mov you, ASM.
-levels: hardware-failure stack-frame heartbeat mov-you-asm fetch-execute
+levels: hardware-failure stack-frame timer-irq heartbeat mov-you-asm fetch-execute

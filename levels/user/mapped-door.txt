@@ -1,0 +1,34 @@
+# AwaySoMuch user/mapped-door
+title: Mapped Door
+text: The gate H is wired to memory: it is open while the WORD at 0380h is not 0. Reach E.
+log: Door controller found on the memory bus at 0380h.
+goal: exit
+dir: right
+stars: 8 46          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+hint: Memory-mapped I/O: some addresses are not plain RAM. Writing to them talks to hardware.
+hint: mov WORD PTR [0380h], 1 opens the gate. Writing 0 closes it again.
+hint: The gate changes right after the instruction that writes the address.
+hint: Scan sees 6 while it is closed and 7 once it is open, the same as a switch gate.
+hint: mov WORD PTR [0380h], 1 / walk: Scan, cmp ax, 5, je last, Forward, jmp walk / last: Forward.
+map:
+##############
+##############
+##############
+##############
+##@....H..E###
+##############
+##############
+##############
+##############
+
+variant:
+##############
+##############
+##############
+##############
+##@..H.....E##
+##############
+##############
+##############
+##############

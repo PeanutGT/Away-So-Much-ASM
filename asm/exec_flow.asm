@@ -191,6 +191,49 @@ Exec_POPF PROC
 Exec_POPF ENDP
 
 ;-----------------------------------------------------------------------------
+; IRET：從中斷處理程序回去。彈出返回位址、再彈出旗標（中斷時推的順序反過來），可以再中斷
+;-----------------------------------------------------------------------------
+Exec_IRET PROC
+    call  Cpu_Pop16
+    mov   g_state.vip, ax
+    call  Cpu_Pop16
+    and   eax, VF_MASK OR F_DF
+    mov   g_state.vflags, ax
+    mov   g_state.inIrq, 0
+    ret
+Exec_IRET ENDP
+
+;-----------------------------------------------------------------------------
+; Cpu_CheckIrq：Core_Step 每一步的最後呼叫。irq: 的關卡時間到了（而且不在中斷裡）：
+;   推旗標、推返回位址（下一塊），跳到玩家的 Interrupt PROC。沒寫 Interrupt 就不中斷
+;-----------------------------------------------------------------------------
+Cpu_CheckIrq PROC USES ecx
+    movzx ecx, g_level.irqEvery
+    jecxz done
+    cmp   g_level.irqIP, 0FFFFh
+    je    done
+    cmp   g_state.inIrq, 0
+    jne   done
+    mov   eax, g_state.clocks
+    cmp   eax, g_state.irqNext
+    jb    done
+    mov   ax, g_state.vflags
+    call  Cpu_Push16
+    mov   ax, g_state.vip
+    call  Cpu_Push16
+    mov   ax, g_level.irqIP
+    mov   g_state.vip, ax
+    mov   g_state.inIrq, 1
+    mov   eax, g_state.irqNext
+@@: add   eax, ecx                  ; 下一次（太慢錯過的就跳過）
+    cmp   eax, g_state.clocks
+    jbe   @B
+    mov   g_state.irqNext, eax
+done:
+    ret
+Cpu_CheckIrq ENDP
+
+;-----------------------------------------------------------------------------
 ; CALL：機器人內建程序就交給 robot.asm；玩家自己寫的 PROC 就推返回位址再跳
 ;-----------------------------------------------------------------------------
 Exec_CALL PROC

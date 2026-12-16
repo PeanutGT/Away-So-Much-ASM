@@ -1218,6 +1218,16 @@ text: An open gate. You can walk through it. A switch of the same color closes i
 example:     call Forward       ; through the open gate
 see: Jumper Switch Encrypted Gate
 
+[Mapped Gate]
+kind: tile
+syntax: Scan = 6 / 7  map: H
+short: a gate wired to memory address 0380h
+text: Memory-mapped I/O: this gate follows the WORD at 0380h. Not 0 = open (Scan 7), 0 = closed (Scan 6).
+text: It changes right after the instruction that writes 0380h. It never closes while the robot stands in it.
+example:     mov WORD PTR [0380h], 1   ; open
+example:     mov WORD PTR [0380h], 0   ; close
+see: Gate (closed)
+
 [Jumper Switch]
 kind: tile
 syntax: Scan = 8      map: W
@@ -1418,3 +1428,18 @@ example:     pushf
 example:     add  ax, 1         ; changes the flags
 example:     popf               ; flags are back
 see: pushf
+
+# ---------------------------------------------------------------- you/timer-irq：中斷
+[iret]
+kind: op
+syntax: iret
+short: return from an interrupt
+text: In a level with a timer, every few clocks the CPU pushes the flags and the next block, then jumps to your PROC named Interrupt.
+text: iret pops the return block and then the flags, so the interrupted code goes on as if nothing happened. Save any register you change (pusha / popa).
+example: Interrupt PROC
+example:     pusha
+example:     call Forward
+example:     popa
+example:     iret
+example: Interrupt ENDP
+see: ret pushf

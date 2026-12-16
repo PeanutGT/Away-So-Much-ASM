@@ -31,6 +31,7 @@ static int TileFromChar(char c) {
     case 'E': return T_EXIT;
     case 'D': return T_DOOR;
     case 'd': return T_DOOR_OPEN;
+    case 'H': return T_DOOR | MMIO_COLOR;               // 記憶體映射的門：跟著 WORD [0380h]
     case 'W': return T_SWITCH;
     case 'L': return T_LOCK;
     case '~': return T_ICE;
@@ -281,6 +282,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
     std::vector<std::vector<int16_t>> variantOut;       // voutput:：第 k 張 variant 自己的輸出（空 = 用 output:）
     std::vector<std::vector<int16_t>> variantIn;        // vinput:：第 k 張 variant 自己的輸入
     std::vector<bool> variantHasIn;                     // 有寫 vinput:（可以是空的 = 這組沒有輸入）
+    std::vector<std::vector<int16_t>> variantMem;       // vmem:：第 k 張 variant 自己的 goal: mem 答案
     lv.variantsSameMap = false;
     LevelDef& d = lv.def;
     std::memset(&d, 0, sizeof(d));
@@ -353,6 +355,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 else if (g == "bits") d.goal |= GOAL_ALL_BITS;
                 else if (g == "packets") d.goal |= GOAL_ALL_PACKETS;
                 else if (g == "output") d.goal |= GOAL_ALL_OUTPUT;
+                else if (g == "mem") d.goal |= GOAL_MEM;
                 else { err = "Unknown goal '" + w + "'" + where; return false; }
             }
         }
@@ -360,6 +363,11 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             int dir = ParseDir(val);
             if (dir < 0) { err = "Bad dir" + std::string(where); return false; }
             d.startDir = (uint8_t)dir;
+        }
+        else if (key == "irq") {                        // irq: <n>：每 n 個時脈跳到玩家的 Interrupt PROC
+            int v;
+            if (!ParseNumber(val, v) || v < 2 || v > 1000) { err = "irq: needs a number of clocks (2-1000)" + std::string(where); return false; }
+            d.irqEvery = (uint16_t)v;
         }
         else if (key == "maxclocks" || key == "battery" || key == "maxblocks") {
             int v;
@@ -374,6 +382,25 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 err = "stars: needs <blocks> <clocks>" + std::string(where); return false;
             }
             d.starBlocks = (uint16_t)b; d.starClocks = (uint16_t)c;
+        }
+        else if (key == "memgoal" || key == "vmem") {   // memgoal: <位址> <值…>；vmem: <值…>（接在 variant: 後面）
+            std::vector<int16_t> vals;
+            size_t first = key == "memgoal" ? 1 : 0;
+            if (key == "vmem" && variantRows.empty()) { err = "vmem: must come after a variant:" + std::string(where); return false; }
+            for (size_t k = first; k < words.size(); k++) {
+                int v;
+                if (!ParseNumber(words[k], v) || (int)vals.size() >= MAX_IO) { err = "Bad " + key + std::string(where); return false; }
+                vals.push_back((int16_t)v);
+            }
+            if (vals.empty()) { err = key + ": needs values" + std::string(where); return false; }
+            if (key == "vmem") { variantMem.back() = vals; continue; }
+            int addr;
+            if (words.empty() || !ParseNumber(words[0], addr) || addr < 0 || addr % 2 || addr + 2 * (int)vals.size() > MEM_SIZE - 64) {
+                err = "memgoal: needs an even address and values that fit below the stack" + std::string(where); return false;
+            }
+            d.memAddr = (uint16_t)addr;
+            d.nmem = (uint8_t)vals.size();
+            for (size_t k = 0; k < vals.size(); k++) d.memWant[k] = vals[k];
         }
         else if (key == "voutput") {                    // 接在 variant: 後面，只換那一張地圖的輸出
             if (variantRows.empty()) { err = "voutput: must come after a variant:" + std::string(where); return false; }
@@ -468,6 +495,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             variantOut.emplace_back();
             variantIn.emplace_back();
             variantHasIn.push_back(false);
+            variantMem.emplace_back();
             i = li - 1;
         }
         else if (key == "map" || key == "params") {
@@ -504,6 +532,9 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
         else { err = "Unknown key '" + key + "'" + where; return false; }
     }
     if (!haveMap)   { err = "Missing map:"; return false; }
+    if ((d.goal & GOAL_MEM) && d.nmem == 0) { err = "goal: mem needs memgoal: <address> <values>"; return false; }
+    for (int c = 0; c < MAP_CELLS; c++)
+        if (d.lmap[c] == (T_SWITCH | MMIO_COLOR)) { err = "Switch color F is reserved for memory-mapped doors (H)"; return false; }
     if (!haveRobot) { err = "Map has no robot '@'"; return false; }
     if (!lv.deco.empty() && !CheckDeco(lv, err)) return false;
     if (!variantRows.empty()) {
@@ -513,7 +544,7 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             auto& [line, rows] = variantRows[k];
             LevelDef v = d;                             // 其他欄位（電量、鎖…）都一樣，只換地圖和輸入、輸出
             if (rows.empty()) {                         // 沒有地圖列：地圖跟 map: 一樣，只換測資
-                if (!variantHasIn[k] && variantOut[k].empty()) {
+                if (!variantHasIn[k] && variantOut[k].empty() && variantMem[k].empty()) {
                     err = "variant: (line " + std::to_string(line - 1) + ") has no map rows, so it needs vinput: or voutput:";
                     return false;
                 }
@@ -530,9 +561,13 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
             if (same)                                   // 同樣大小：params:（門、傳送門配對）沿用 map: 的
                 for (int c = 0; c < MAP_CELLS; c++) {   // 輸送帶的方向也放在高 4 位元，變體自己寫的不能蓋掉
                     uint8_t t = v.lmap[c] & 0x0F;
-                    if (t == T_DOOR || t == T_DOOR_OPEN || t == T_SWITCH || t == T_PORTAL)
+                    if ((t == T_DOOR || t == T_DOOR_OPEN || t == T_SWITCH || t == T_PORTAL) && (v.lmap[c] & 0xF0) == 0)
                         v.lmap[c] = (uint8_t)(t | (d.lmap[c] & 0xF0));
                 }
+            if (!variantMem[k].empty()) {
+                v.nmem = (uint8_t)variantMem[k].size();
+                for (size_t j = 0; j < variantMem[k].size(); j++) v.memWant[j] = variantMem[k][j];
+            }
             if (!variantOut[k].empty()) {
                 v.noutputs = (uint8_t)variantOut[k].size();
                 for (size_t j = 0; j < variantOut[k].size(); j++) v.outputs[j] = variantOut[k][j];
@@ -939,6 +974,8 @@ void ApplyVariant(const LevelInfo& lv, LevelDef& d, int k) {
     d.ninputs = v.ninputs;
     std::memcpy(d.inputs, v.inputs, sizeof d.inputs);
     std::memcpy(d.lenemies, v.lenemies, sizeof d.lenemies);
+    d.nmem = v.nmem;
+    std::memcpy(d.memWant, v.memWant, sizeof d.memWant);
 }
 
 // ---------------------------------------------------------------- 隨機鎖值
@@ -975,6 +1012,16 @@ std::string OutputFaultDetail() {
     }
     if (g_state.fault == FAULT_GOAL_NOT_MET && (g_level.goal & GOAL_ALL_OUTPUT) && pos < total)
         return "Wrote " + std::to_string(pos) + " of " + std::to_string(total) + (total == 1 ? " number" : " numbers");
+    if (g_state.fault == FAULT_GOAL_NOT_MET && (g_level.goal & GOAL_MEM))
+        for (int k = 0; k < g_level.nmem; k++) {
+            int addr = g_level.memAddr + 2 * k;
+            int16_t got = (int16_t)(g_state.mem[addr] | (g_state.mem[addr + 1] << 8));
+            if (got != g_level.memWant[k]) {
+                char t[96];
+                std::snprintf(t, sizeof t, "Memory %04Xh: holds %d, expected %d", addr, got, g_level.memWant[k]);
+                return t;
+            }
+        }
     return "";
 }
 

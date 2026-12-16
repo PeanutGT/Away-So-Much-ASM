@@ -1,0 +1,45 @@
+# AwaySoMuch you/timer-irq
+title: Timer Interrupt
+text: Input arrives only on a timer interrupt. In your Interrupt PROC: read it, write x2 at U.
+log: The clock line is alive. Every tick, the hardware calls you.
+goal: output
+dir: right
+stars: 15 128          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+irq: 25
+input: 3 -8 21
+output: 6 -16 42
+new: IRET
+hint: Every 25 clocks the CPU pushes the flags and the next block, then jumps to the PROC named Interrupt.
+hint: ReadInt only works inside Interrupt (Input Not Ready outside). Main just waits: idle: jmp idle.
+hint: End Interrupt with iret, not ret: iret pops the return block and then the flags.
+hint: When ReadInt sets CF there is nothing left: exit right there, inside the interrupt.
+hint: main: Forward, TurnLeft, idle: jmp idle / Interrupt PROC: ReadInt, jc done, add ax, ax, Forward, WriteInt, back, iret.
+map:
+##############
+##############
+##############
+##############
+######U#######
+#####@I#######
+##############
+##############
+##############
+deco:
+______________
+______________
+____....._____
+___......_____
+___......_____
+___......_____
+___......_____
+___......_____
+______________
+
+# 另外兩組測資
+variant:
+vinput: 100 0 -1 7
+voutput: 200 0 -2 14
+variant:
+vinput: -50
+voutput: -100

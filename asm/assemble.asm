@@ -52,7 +52,7 @@ opForm  BYTE FORM_PSEUDO, FORM_PSEUDO, FORM_PSEUDO, FORM_PSEUDO     ; NOP LABEL 
         BYTE FORM_PUSH, FORM_POP, FORM_NONE, FORM_NONE, FORM_NONE, FORM_NONE ; PUSH POP PUSHA POPA PUSHF POPF
         BYTE FORM_CALL, FORM_RET                                     ; CALL RET
         BYTE 7 DUP(FORM_NONE)                                        ; MOVS CMPS SCAS STOS LODS CLD STD
-        BYTE FORM_NONE                                               ; EXIT
+        BYTE FORM_NONE, FORM_NONE                                    ; EXIT IRET
 opFormEnd LABEL BYTE
 .ERRNZ (opFormEnd - opForm) - OP_COUNT, <opForm must have OP_COUNT entries>
 

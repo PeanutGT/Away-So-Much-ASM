@@ -46,6 +46,7 @@ const char* FaultName(int f) {
     case FAULT_GOAL_NOT_MET:   return "Goal Not Met";
     case FAULT_NOT_IMPL:       return "Not Implemented Yet";
     case FAULT_BAD_INSTR:      return "Bad Instruction";
+    case FAULT_NOT_READY:      return "Input Not Ready (read it in the Interrupt PROC)";
     }
     return "Unknown Fault";
 }
