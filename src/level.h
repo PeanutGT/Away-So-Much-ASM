@@ -34,6 +34,17 @@ struct DecoDef {
 const std::map<char, DecoDef>& DecoCatalog();
 const std::string& DecoCatalogError();  // deco.txt 格式錯誤（空字串 = 沒問題）
 
+// badge:（挑戰徽章，三顆星以外的額外目標）：
+//   badge: blocks <n> <名稱>     積木數 <= n
+//   badge: clocks <n> <名稱>     時脈數 <= n（每張地圖 / 每組測資都要）
+//   badge: without <項目> <名稱>  不用某個指令 / 程序（寫法跟 new:、ban: 一樣）
+struct Badge {
+    std::string kind;                   // blocks、clocks、without
+    int n = 0;
+    std::string item;                   // without 的項目
+    std::string name;                   // 顯示的名稱
+};
+
 struct LevelInfo {
     std::string id;                     // <系列>/<名稱>，例如 dev/adder
     std::string code;                   // 顯示用編號：主幹 M0、M1…，系列 U1、D1、E1…
@@ -51,6 +62,8 @@ struct LevelInfo {
     bool allowData = false;             // 可以用 .data
     bool allowProc = false;             // 可以自己寫 PROC 再 call
     int maxBlocks = 0;                  // 積木數硬上限（0 = 沒有）
+    std::vector<Badge> badges;          // badge:
+    bool custom = false;                // levels/custom/ 的自訂關卡（不在世界地圖上、不算總星數、所有指令都能用）
     // lock: random <op> <n> ...：每次執行抽一個鎖值，密碼 = 鎖值依序套用這些運算
     bool lockRandom = false;
     std::vector<std::pair<std::string, int>> lockOps;
@@ -77,6 +90,8 @@ struct LevelSet {
     // 下一關：同系列的下一關；系列最後一關回傳 -1
     int Next(int index) const;
     const struct WorldMap* map = nullptr;   // 世界地圖（levels/map.txt）；有的話解鎖看地圖連線
+    std::vector<std::string> customErrors;  // levels/custom/ 讀不進來的檔案（不影響其他關卡）
+    int StoryCount() const;             // 不算自訂關卡的關卡數
 };
 
 bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
@@ -108,6 +123,10 @@ std::string CheckAllowed(const LevelInfo& lv, const Program& p, int& errorBlock)
 struct LevelRecord { int stars = 0; int bestBlocks = 0; int bestClocks = 0; };
 struct Progress {
     std::map<std::string, LevelRecord> rec;   // key = 關卡 id
+    std::map<std::string, int> badges;  // badge <關卡 id> <bitmask>：拿到的徽章（第 k 個 badge: = bit k）
+    std::set<int> daily;                // daily <yyyymmdd>：完成每日挑戰的日子
+    int dailyDate = 0;                  // dailypick <yyyymmdd> <關卡 id>：今天抽到哪一關（同一天不會換）
+    std::string dailyId;
     std::set<std::string> seen;
     int atX = -1, atY = -1;
     bool unlockAll = false;             // F12 開發用（不存檔）
@@ -129,6 +148,23 @@ bool SeriesCleared(const Progress& p, const LevelSet& set, int series);
 int  TotalStars(const Progress& p, const LevelSet& set);   // 只算清單裡還有的關卡
 // 過關時更新紀錄（星星、積木數、時脈數各自取最好）
 void RecordWin(Progress& p, const std::string& id, int stars, int blocks, int clocks);
+
+// ---------------------------------------------------------------- 重玩（徽章、成績碼、每日挑戰）
+// 程式原文有沒有用到某一項（照字看：指令 / call 的程序名稱、data = 有 .data、PROC = 自己寫了程序、index = 有 []）
+bool ProgramTextUses(const std::string& text, const std::string& item);
+// 這次過關拿到哪些徽章（bitmask）；clocks = 每張地圖裡最慢的那張
+int EarnedBadges(const LevelInfo& lv, const std::string& programText, int blocks, int clocks);
+std::string BadgeRule(const Badge& b);  // 例如 "blocks <= 9"、"no LOOP"
+// 成績碼：ASM1:<關卡 id>:<積木>:<時脈>:<星星>:<徽章>:<檢查碼>，給離線班級排行榜用
+std::string MakeScoreCode(const std::string& id, int blocks, int clocks, int stars, int badges);
+struct ScoreEntry { std::string name, id; int blocks = 0, clocks = 0, stars = 0, badges = 0; };
+bool ParseScoreCode(const std::string& code, ScoreEntry& out);   // 格式或檢查碼不對 = false
+// 讀班級成績檔（一行 <名字> <成績碼>，# 開頭是註解）；壞掉的行數放進 bad
+std::vector<ScoreEntry> LoadClassScores(const std::string& path, int* bad = nullptr);
+// 每日挑戰：今天（yyyymmdd）從破過的關卡挑一關；沒有破過任何關卡 = -1
+int DailyLevel(const LevelSet& set, const Progress& p, int today);
+int TodayDate();                        // 本機日期 yyyymmdd
+int DailyStreak(const Progress& p, int today);   // 連續幾天完成（今天還沒做就從昨天算）
 
 // 剛停下來的錯誤跟輸出有關時的一行說明（照 g_state / g_level 算，遊戲和 CoreTest 共用），其他錯誤回傳空字串：
 //   Wrong Output → "Output #2: wrote 17, expected 18"；Goal Not Met 但數字沒寫完 → "Wrote 3 of 4 numbers"

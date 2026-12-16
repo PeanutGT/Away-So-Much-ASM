@@ -15,6 +15,7 @@ hint: A chain of cmp / je for 6 commands is too long. Put the 6 labels in a tabl
 hint: Each entry is a WORD (2 bytes), so command n is at table + 2 x n. lea si, table puts the table address in SI.
 hint: jmp WORD PTR [si+bx] jumps to the label stored there. Every command ends with jmp next.
 hint: lea si, table / next: ReadInt, jc done, mov bx, ax, add bx, bx, jmp WORD PTR [si+bx] / c0: inc dx, jmp next / ...
+badge: blocks 28 Direct Jump
 map:
 ##############
 ##############

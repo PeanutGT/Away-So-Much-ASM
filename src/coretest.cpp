@@ -7,6 +7,8 @@
 //    CoreTest --check                       檢查 levels/reference.txt：每關 new: 的指令都有說明，
 //                                           範例組譯得過、只用到那一關開放的東西、放得進關卡簡報
 //    CoreTest --curve                       學習曲線報表：每關新開放幾個、參考解答有沒有用到、積木數
+//    CoreTest --board <class.txt>           離線班級排行榜：每行 <名字> <成績碼>（遊戲結算視窗按 Copy Code 拿到）
+//    CoreTest --code <id> <積木> <時脈> <星星> [徽章]  做一個成績碼（測試用）
 //
 //  push 之前先跑一次 --all，確定沒有把別人的關卡弄壞。
 // =============================================================================
@@ -103,6 +105,96 @@ static bool RunLevel(const LevelInfo& lv, const std::string& progPath, bool verb
     return ok;
 }
 
+// 安靜地跑每張地圖、每個鎖值：全部過關才回傳 true，blocks / clocks = 積木數、最慢那次的時脈（徽章用）
+static bool MeasureRun(const LevelInfo& lv, const std::string& text, int& blocks, int& clocks) {
+    blocks = clocks = 0;
+    Program p;
+    LoadProgramText(text, p);
+    if (!BuildProgram(p)) return false;
+    int eb;
+    if (!CheckAllowed(lv, p, eb).empty()) return false;
+    const uint32_t kSeeds = lv.lockRandom ? 8 : 1;
+    for (int v = 0; v < lv.VariantCount(); v++)
+        for (uint32_t s = 1; s <= kSeeds; s++) {
+            g_level = lv.def;
+            ApplyVariant(lv, g_level, v);
+            RollLock(lv, g_level, s);
+            if (UploadProgram(p) != ASM_OK) return false;
+            Core_Reset();
+            int guard = 0;
+            while (g_state.status <= ST_RUNNING && guard++ < 200000) Core_Step();
+            if (g_state.status != ST_WON) return false;
+            blocks = (int)g_blockCount;
+            clocks = std::max(clocks, (int)g_state.clocks);
+        }
+    return true;
+}
+
+// badge:：每個徽章都要有人拿得到——參考解答，或 solutions/<id>.badge.asm（專門拿徽章的解答）
+static int CheckBadges(const LevelInfo& lv) {
+    if (lv.badges.empty()) return 0;
+    int mask = 0, fails = 0;
+    std::string who[8];
+    for (const char* suffix : { ".asm", ".badge.asm" }) {
+        std::string path = "solutions/" + lv.id + suffix, text;
+        if (!ReadTextFile(path, text)) continue;
+        int blocks, clocks;
+        if (!MeasureRun(lv, text, blocks, clocks)) {
+            std::printf("%-3s %-22s BADGE  FAIL  %s does not clear every map\n", lv.code.c_str(), lv.id.c_str(), path.c_str());
+            fails++;
+            continue;
+        }
+        int got = EarnedBadges(lv, text, blocks, clocks);
+        for (int k = 0; k < (int)lv.badges.size(); k++)
+            if ((got >> k & 1) && !(mask >> k & 1)) who[k] = path;
+        mask |= got;
+    }
+    for (int k = 0; k < (int)lv.badges.size(); k++) {
+        bool ok = mask >> k & 1;
+        std::printf("%-3s %-22s BADGE  %-4s  %-14s (%s)%s\n", lv.code.c_str(), lv.id.c_str(), ok ? "OK" : "FAIL",
+                    lv.badges[k].name.c_str(), BadgeRule(lv.badges[k]).c_str(),
+                    ok ? ("  by " + who[k]).c_str() : "  - no solution earns it (add solutions/<id>.badge.asm)");
+        if (!ok) fails++;
+    }
+    return fails;
+}
+
+// --board <檔案>：班級排行榜。每行 <名字> <成績碼>，同一個人同一關只算最好的一次（積木少優先，再比時脈）
+static int Board(const LevelSet& set, const std::string& path) {
+    int bad = 0;
+    auto all = LoadClassScores(path, &bad);
+    if (all.empty() && bad == 0) { std::printf("no scores in %s\n", path.c_str()); return 1; }
+    std::map<std::string, std::map<std::string, ScoreEntry>> best;   // 關卡 → 名字 → 最好的一次
+    for (auto& e : all) {
+        auto& slot = best[e.id][e.name];
+        if (slot.blocks == 0 || e.blocks < slot.blocks || (e.blocks == slot.blocks && e.clocks < slot.clocks)) slot = e;
+    }
+    std::map<std::string, int> points;                                 // 總排行：每關星星 + 徽章數
+    for (auto& lv : set.levels) {
+        auto it = best.find(lv.id);
+        if (it == best.end()) continue;
+        std::vector<ScoreEntry> rows;
+        for (auto& kv : it->second) rows.push_back(kv.second);
+        std::sort(rows.begin(), rows.end(), [](const ScoreEntry& x, const ScoreEntry& y) {
+            return x.blocks != y.blocks ? x.blocks < y.blocks : x.clocks < y.clocks; });
+        std::printf("\n%s %s %s\n", lv.code.c_str(), lv.id.c_str(), lv.title.c_str());
+        int rank = 0;
+        for (auto& r : rows) {
+            int nb = 0;
+            for (int k = 0; k < 8; k++) nb += r.badges >> k & 1;
+            std::printf("  %2d. %-16s blocks %-4d clocks %-5d stars %d  badges %d\n", ++rank, r.name.c_str(), r.blocks, r.clocks, r.stars, nb);
+            points[r.name] += r.stars + nb;
+        }
+    }
+    std::vector<std::pair<int, std::string>> total;
+    for (auto& kv : points) total.push_back({ -kv.second, kv.first });
+    std::sort(total.begin(), total.end());
+    std::printf("\nOverall (stars + badges)\n");
+    for (size_t k = 0; k < total.size(); k++) std::printf("  %2d. %-16s %d\n", (int)k + 1, total[k].second.c_str(), -total[k].first);
+    if (bad) std::printf("\n%d line(s) skipped: not '<name> <score code>' or the check digits do not match\n", bad);
+    return 0;
+}
+
 // 跑參考解答拿積木數（--curve 用）；過不了回傳 -1
 static int SolutionBlocks(const LevelInfo& lv) {
     std::string text;
@@ -121,34 +213,7 @@ static int SolutionBlocks(const LevelInfo& lv) {
 }
 
 // 參考解答有沒有用到 new: 的某一項（照字看：指令 / call 的程序名稱、data = 有 .data、PROC = 自己寫了程序）
-static bool SolutionUses(const std::string& solution, const std::string& item) {
-    std::string want = Lower(item);
-    std::set<std::string> words;
-    int procs = 0;
-    bool data = false, brackets = false;
-    for (auto& raw : SplitLines(solution)) {
-        std::string line = raw.substr(0, raw.find(';'));
-        if (line.find('[') != std::string::npos) brackets = true;
-        std::string cur;
-        std::vector<std::string> ws;
-        for (char c : line + " ") {
-            if (std::isalnum((unsigned char)c) || c == '_' || c == '.') cur += (char)std::tolower((unsigned char)c);
-            else { if (!cur.empty()) ws.push_back(cur); cur.clear(); }
-        }
-        for (auto& w : ws) words.insert(w);
-        if (!ws.empty() && ws[0] == ".data") data = true;
-        if (ws.size() >= 2 && ws[1] == "proc" && ws[0] != "main") procs++;
-    }
-    if (want == "data" || want == ".data") return data;
-    if (want == "proc") return procs > 0;
-    if (want == "addressing" || want == "index") return brackets;
-    if (want == "ret") return words.count("ret") > 0;
-    if (want == "rep") {                                    // REP 前綴的各種寫法都算
-        for (const char* r : { "rep", "repe", "repz", "repne", "repnz" }) if (words.count(r)) return true;
-        return false;
-    }
-    return words.count(want) > 0;
-}
+static bool SolutionUses(const std::string& solution, const std::string& item) { return ProgramTextUses(solution, item); }
 
 // ---------------------------------------------------------------- --curve
 // 學習曲線報表（docs/關卡擴充計畫.md F3）：只是警告，不算錯誤
@@ -437,6 +502,7 @@ static int CheckReference(const LevelSet& set) {
                 fail(levels[li].id, "stays locked on the map for a player who skipped the tutorial and cleared the rest of " + trunk.id);
         for (int i = 0; i < (int)levels.size(); i++) {
             const LevelInfo& lv = levels[i];
+            if (lv.custom) continue;                            // 自訂關卡不在地圖上
             const SeriesInfo& ser = set.series[lv.series];
             // 前面該破的：前置系列的每一關 + 同系列前面的關卡
             Progress pr;
@@ -517,6 +583,21 @@ static int CheckReference(const LevelSet& set) {
             fail(lv.id, "goal: output with only one answer - a program that just writes it wins. "
                         "Add a variant: with vinput: / voutput: (see levels/README.md)");
     }
+    // 10. badge:：比三星難才有意義（積木 / 時脈比星星目標少），without 的項目這關要開放（不然一定拿得到）。
+    //     拿不拿得到由 --all 檢查（參考解答或 solutions/<id>.badge.asm）
+    int badges = 0;
+    for (auto& lv : levels)
+        for (auto& b : lv.badges) {
+            badges++;
+            if (b.kind == "blocks" && b.n >= lv.def.starBlocks)
+                fail(lv.id, "badge: blocks " + std::to_string(b.n) + " is not harder than the star target (" + std::to_string(lv.def.starBlocks) + ")");
+            if (b.kind == "clocks" && lv.def.starClocks > 0 && b.n >= lv.def.starClocks)
+                fail(lv.id, "badge: clocks " + std::to_string(b.n) + " is not harder than the star target (" + std::to_string(lv.def.starClocks) + ")");
+            if (b.kind == "without" && !IsAllowedIn(lv, b.item))
+                fail(lv.id, "badge: without " + b.item + " - the level does not have it anyway");
+        }
+    for (auto& e : set.customErrors) fail("levels/custom", e);
+    std::printf("badges: %d\n", badges);
     std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; "
                 "play area vs baseline: %d levels; output levels checked for 2+ answers: %d; %d problem(s)\n",
                 (int)ref.entries.size(), items, treeNodes, (int)set.series.size(), (int)levels.size(), (int)wm.nodes.size(), baselines, outputLevels, problems);
@@ -549,15 +630,24 @@ int main(int argc, char** argv) {
             serTotal[lv.series]++;
             if (RunLevel(lv, sol, false)) { won++; serWon[lv.series]++; }
         }
+        int badgeFails = 0;
+        for (auto& lv : levels) badgeFails += CheckBadges(lv);
         std::printf("\n");
         for (size_t i = 0; i < set.series.size(); i++)
             if (serTotal[i] > 0) std::printf("%s %d/%d  ", set.series[i].id.c_str(), serWon[i], serTotal[i]);
         std::printf("\n%d / %d solutions pass\n", won, total);
-        return total - won;
+        if (badgeFails) std::printf("%d badge problem(s)\n", badgeFails);
+        return total - won + badgeFails;
     }
 
     if (argc >= 2 && std::strcmp(argv[1], "--check") == 0) return CheckReference(set);
     if (argc >= 2 && std::strcmp(argv[1], "--curve") == 0) return CurveReport(set);
+    if (argc >= 3 && std::strcmp(argv[1], "--board") == 0) return Board(set, argv[2]);
+    // --code <關卡> <積木> <時脈> <星星> [徽章]：做一個成績碼（測試、示範用）
+    if (argc >= 6 && std::strcmp(argv[1], "--code") == 0) {
+        std::printf("%s\n", MakeScoreCode(argv[2], std::atoi(argv[3]), std::atoi(argv[4]), std::atoi(argv[5]), argc >= 7 ? std::atoi(argv[6]) : 0).c_str());
+        return 0;
+    }
 
     // --progress：讀 saves/progress.txt（舊格式會轉換成新格式），印出每關紀錄
     if (argc >= 2 && std::strcmp(argv[1], "--progress") == 0) {
@@ -591,6 +681,6 @@ int main(int argc, char** argv) {
         return RunLevel(lv, argv[2], verbose) ? 0 : 1;
     }
 
-    std::printf("usage:\n  CoreTest --all\n  CoreTest --check\n  CoreTest --curve\n  CoreTest --progress\n  CoreTest <level id | code | level.txt> <program.asm> [-v]\n    (level id = dev/adder, code = D2)\n");
+    std::printf("usage:\n  CoreTest --all\n  CoreTest --check\n  CoreTest --curve\n  CoreTest --progress\n  CoreTest --board <class.txt>\n  CoreTest --code <level id> <blocks> <clocks> <stars> [badges]\n  CoreTest <level id | code | level.txt> <program.asm> [-v]\n    (level id = dev/adder, code = D2)\n");
     return 2;
 }

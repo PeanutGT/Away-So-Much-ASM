@@ -1,0 +1,42 @@
+# AwaySoMuch custom/max-finder（自訂關卡範例：複製這個檔案改一改，就是你自己的關卡）
+title: Max Finder
+text: Read every number on I. Write the biggest one (signed) at U.
+log: Example custom level. Make your own in levels/custom/.
+goal: output
+dir: right
+stars: 14 28          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+input: 4 -9 17 3 12
+output: 17
+hint: Keep the biggest so far in BX. Start it at the first number.
+hint: ReadInt sets CF when the input runs out: jc done.
+hint: cmp ax, bx / jle skip / mov bx, ax.
+badge: blocks 13 Tight
+map:
+##############
+##############
+##############
+##############
+######U#######
+#####@I#######
+##############
+##############
+##############
+deco:
+______________
+______________
+____....._____
+___......_____
+___......_____
+___......_____
+___......_____
+___......_____
+______________
+
+# 另外兩組測資
+variant:
+vinput: -5 -2 -30
+voutput: -2
+variant:
+vinput: 100 99 100 -100 7
+voutput: 100

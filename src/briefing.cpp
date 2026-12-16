@@ -110,6 +110,15 @@ void DrawBriefing(App& a) {
         DrawText(broken.c_str(), x, y, FONT, C_RED);
         y += 26;
     }
+    if (!lv.badges.empty()) {                                   // badge:：三顆星以外的挑戰
+        auto it = a.progress.badges.find(lv.id);
+        int got = it == a.progress.badges.end() ? 0 : it->second;
+        std::string s = "BADGES:";
+        for (size_t k = 0; k < lv.badges.size(); k++)
+            s += "  " + lv.badges[k].name + " (" + BadgeRule(lv.badges[k]) + ")" + ((got >> k & 1) ? " - got it" : "");
+        y += 6;
+        for (const auto& line : WrapText(s, right - x, FONT)) { DrawText(line.c_str(), x, y, FONT, C_GREEN); y += 26; }
+    }
     y += 10;
     DrawLine(x, y, right, y, BORDER);
     y += 16;

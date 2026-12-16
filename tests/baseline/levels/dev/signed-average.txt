@@ -14,6 +14,7 @@ hint: Keep two totals: BX = sum of weight x reading, SI = sum of weights. imul c
 hint: IDIV divides DX:AX. Before dividing a 16-bit signed sum, cwd copies the sign of AX into every bit of DX.
 hint: The answer is rounded toward 0, the same as idiv: -17 / 5 = -3, remainder -2. Only write the quotient.
 hint: group: zero BX, SI / pair: ReadInt, jc done, test ax, ax, jz avg, mov cx, ax, add si, ax, ReadInt, imul cx, add bx, ax, jmp pair / avg: mov ax, bx, cwd, idiv si, write.
+badge: without cwd Hand Sign
 map:
 ##############
 ##############

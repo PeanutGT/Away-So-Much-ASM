@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <algorithm>
+#include <map>
 #include <cmath>
 
 static const int   SPEEDS[4] = { 4, 8, 16, 32 };      // 每秒幾步
@@ -66,6 +67,48 @@ static int FirstFailingVariant(App& a) {
     return failed;
 }
 
+// ---------------------------------------------------------------- 幽靈回放
+// saves/<關卡 id>.ghost<地圖>：第一行 clocks <n>，之後一行一塊 <x> <y> <方向>
+static std::string GhostPath(const App& a) { return "saves/" + a.set.levels[a.cur].id + ".ghost" + std::to_string(a.variant); }
+
+static void LoadGhost(App& a) {
+    a.ghost.clear();
+    a.ghostClocks = 0;
+    std::string text;
+    if (!ReadTextFile(GhostPath(a), text)) return;
+    for (auto& raw : SplitLines(text)) {
+        auto w = SplitWords(raw);
+        if (w.size() == 2 && w[0] == "clocks") { a.ghostClocks = std::atoi(w[1].c_str()); continue; }
+        if (w.size() == 3) a.ghost.push_back({ (int16_t)std::atoi(w[0].c_str()), (int16_t)std::atoi(w[1].c_str()), (uint8_t)std::atoi(w[2].c_str()) });
+    }
+}
+
+// 過關：比幽靈快（或還沒有幽靈）就換成這次的路線
+static void MaybeSaveGhost(App& a) {
+    if (a.noSave || a.runPath.empty()) return;
+    if (!a.ghost.empty() && a.ghostClocks > 0 && (int)g_state.clocks >= a.ghostClocks) return;
+    std::string s = "clocks " + std::to_string(g_state.clocks) + "\n";
+    for (auto& p : a.runPath) s += std::to_string(p.x) + " " + std::to_string(p.y) + " " + std::to_string(p.dir) + "\n";
+    std::filesystem::create_directories(std::filesystem::path(GhostPath(a)).parent_path());
+    WriteTextFile(GhostPath(a), s);
+    a.ghost = a.runPath;
+    a.ghostClocks = (int)g_state.clocks;
+}
+
+// ---------------------------------------------------------------- 每日挑戰
+// 今天的關卡（第一次問的時候從破過的關卡抽一關，記在存檔裡，同一天不會換）；還沒破過任何關卡 = -1
+int TodayDailyLevel(App& a) {
+    int today = TodayDate();
+    if (a.progress.dailyDate != today || a.set.Find(a.progress.dailyId) < 0) {
+        int li = DailyLevel(a.set, a.progress, today);
+        if (li < 0) return -1;
+        a.progress.dailyDate = today;
+        a.progress.dailyId = a.set.levels[li].id;
+        SaveAppProgress(a);
+    }
+    return a.set.Find(a.progress.dailyId);
+}
+
 // 讓地圖顯示關卡初始狀態（程式有錯時也要看得到地圖）
 static void ResetWorldOnly(App& a) {
     LoadLevelDef(a);
@@ -80,6 +123,7 @@ void ProgramChanged(App& a) {
     a.prepared = false;
     a.running = false;
     a.history.clear();
+    a.runPath.clear();
     a.showResult = false;
     ResetWorldOnly(a);
     SetMessage(a, "F5 Run   F10 Step   (auto-saves when you stop typing)");
@@ -90,9 +134,11 @@ bool PrepareProgram(App& a) {
     a.prepared = false;
     a.running = false;
     a.history.clear();
+    a.runPath.clear();
     a.showResult = false;
     const LevelInfo& lv = a.set.levels[a.cur];
     LoadLevelDef(a);
+    LoadGhost(a);
     SaveIfDirty(a);
     ReparseProgram(a);                  // BuildProgram 會改動 prog（拿掉常數行），所以每次都從原始碼重新切
 
@@ -152,8 +198,20 @@ static void OnFinished(App& a) {
                 std::fclose(pf);
             }
         }
-        RecordWin(a.progress, a.set.levels[a.cur].id, g_state.stars, g_blockCount, (int)g_state.clocks);
+        const LevelInfo& lv = a.set.levels[a.cur];
+        std::string text;
+        for (auto& l : a.src) text += l + "\n";
+        a.lastBadges = EarnedBadges(lv, text, g_blockCount, (int)g_state.clocks);
+        if (a.lastBadges) a.progress.badges[lv.id] |= a.lastBadges;
+        a.dailyJustDone = false;
+        if (!lv.custom && g_state.stars == 3 && TodayDailyLevel(a) == a.cur && !a.progress.daily.count(TodayDate())) {
+            a.progress.daily.insert(TodayDate());
+            a.dailyJustDone = true;
+        }
+        a.scoreCode = MakeScoreCode(lv.id, g_blockCount, (int)g_state.clocks, g_state.stars, a.lastBadges);
+        RecordWin(a.progress, lv.id, g_state.stars, g_blockCount, (int)g_state.clocks);
         SaveAppProgress(a);
+        MaybeSaveGhost(a);
         SetMessage(a, "Level clear!");
         FxFinish(a);
     } else {
@@ -180,6 +238,7 @@ void StepOnce(App& a) {
     a.history.push_back(g_state);                    // Step Back = 把這份蓋回去
     const bool animate = a.running || a.fxFreeze >= 0;          // Run 才補間；按 Step 直接到定位
     int st = Core_Step();
+    a.runPath.push_back({ (int16_t)g_state.rx, (int16_t)g_state.ry, g_state.rdir });
     FxStep(a, a.history.back(), animate, 1.0f / SPEEDS[a.speed], a.stepTimer);
     if (st >= ST_WON) OnFinished(a);
 }
@@ -189,6 +248,7 @@ void StepBack(App& a) {
     FxReset(a);
     g_state = a.history.back();
     a.history.pop_back();
+    if (!a.runPath.empty()) a.runPath.pop_back();
     a.running = false;
     a.showResult = false;
     SetMessage(a, "Stepped back to clock " + std::to_string(g_state.clocks));
@@ -438,44 +498,103 @@ static void DrawHintBook(App& a) {
 
 static int TotalCleared(const App& a) {
     int n = 0;
-    for (auto& lv : a.set.levels) if (a.progress.Stars(lv.id) > 0) n++;
+    for (auto& lv : a.set.levels) if (!lv.custom && a.progress.Stars(lv.id) > 0) n++;
     return n;
+}
+
+// 結算視窗的分數分布：班級成績檔（saves/class.txt）裡這關每個人最好的積木數，畫成長條圖，標出自己在哪一格
+static void DrawScoreChart(const App& a, Rectangle r) {
+    const LevelInfo& lv = a.set.levels[a.cur];
+    std::map<std::string, int> best;                    // 名字 → 最少積木
+    for (auto& e : LoadClassScores("saves/class.txt"))
+        if (e.id == lv.id && (best[e.name] == 0 || e.blocks < best[e.name])) best[e.name] = e.blocks;
+    int cx = (int)(r.x + r.width / 2);
+    if (best.empty()) {
+        ui::TextCentered("Class scores: none yet for this level.", cx, (int)r.y + 18, ui::FONT, ui::DIM);
+        ui::TextCentered("Copy Code, collect your class's codes in saves/class.txt.", cx, (int)r.y + 46, ui::FONT, ui::DIM);
+        return;
+    }
+    int lo = (int)g_blockCount, hi = (int)g_blockCount;
+    for (auto& kv : best) { lo = std::min(lo, kv.second); hi = std::max(hi, kv.second); }
+    int bins = std::min(12, hi - lo + 1), per = (hi - lo) / bins + 1;
+    std::vector<int> count(bins);
+    for (auto& kv : best) count[std::min(bins - 1, (kv.second - lo) / per)]++;
+    int mine = std::min(bins - 1, ((int)g_blockCount - lo) / per), top = *std::max_element(count.begin(), count.end());
+    char head[96];
+    std::snprintf(head, sizeof head, "Class: %d player(s), blocks %d - %d", (int)best.size(), lo, hi);
+    DrawText(head, (int)r.x, (int)r.y, ui::FONT, ui::DIM);
+    float bw = (r.width - 140) / bins, baseY = r.y + r.height - 4, maxH = r.height - 34;
+    for (int k = 0; k < bins; k++) {
+        float h = top ? maxH * count[k] / top : 0;
+        Rectangle bar = { r.x + 130 + k * bw + 2, baseY - std::max(h, 2.0f), bw - 4, std::max(h, 2.0f) };
+        DrawRectangleRec(bar, k == mine ? ui::C_GREEN : Fade(ui::ACCENT, 0.55f));
+    }
+    DrawText("you", (int)(r.x + 130 + mine * bw + bw / 2 - MeasureText("you", 16) / 2.0f), (int)baseY + 2, 16, ui::C_GREEN);
+    int better = 0;
+    for (auto& kv : best) if (kv.second < (int)g_blockCount) better++;
+    char rank[48];
+    std::snprintf(rank, sizeof rank, "#%d of %d", better + 1, (int)best.size() + (best.count("you") ? 0 : 1));
+    DrawText(rank, (int)r.x, (int)r.y + 34, 30, ui::C_GREEN);
 }
 
 static void DrawResult(App& a) {
     DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.55f));
-    Rectangle box = { SCREEN_W / 2.0f - 280, SCREEN_H / 2.0f - 170, 560, 300 };
     bool won = g_state.status == ST_WON;
+    Rectangle box = won ? Rectangle{ SCREEN_W / 2.0f - 300, SCREEN_H / 2.0f - 235, 600, 470 }
+                        : Rectangle{ SCREEN_W / 2.0f - 280, SCREEN_H / 2.0f - 170, 560, 300 };
     ui::Panel(box, nullptr);
     DrawRectangleLinesEx(box, 3, won ? ui::C_GREEN : ui::C_RED);
     int cx = (int)(box.x + box.width / 2);
     const LevelInfo& lv = a.set.levels[a.cur];
     if (won) {
-        ui::TextCentered("LEVEL CLEAR", cx, (int)box.y + 24, 40, ui::C_GREEN);
-        for (int i = 0; i < 3; i++)
-{
+        ui::TextCentered("LEVEL CLEAR", cx, (int)box.y + 20, 40, ui::C_GREEN);
+        for (int i = 0; i < 3; i++) {
             // 拿到的星星一顆一顆跳出來（還沒輪到的先畫成空的）
-            Vector2 c = { (float)cx - 70 + i * 70, box.y + 110 };
+            Vector2 c = { (float)cx - 70 + i * 70, box.y + 100 };
             float k = i < g_state.stars ? FxStarScale(a, i) : 0;
             ui::Star(c, 26, false);
             if (k > 0) ui::Star(c, 26 * k, true);
         }
         char line[128];
         std::snprintf(line, sizeof line, "Blocks  %d   (star at <= %d)", g_blockCount, lv.def.starBlocks);
-        ui::TextCentered(line, cx, (int)box.y + 160, ui::FONT, ui::TEXT);
+        ui::TextCentered(line, cx, (int)box.y + 140, ui::FONT, ui::TEXT);
         std::snprintf(line, sizeof line, "Clocks  %u   (star at <= %d)", g_state.clocks, lv.def.starClocks);
-        ui::TextCentered(line, cx, (int)box.y + 188, ui::FONT, ui::TEXT);
+        ui::TextCentered(line, cx, (int)box.y + 166, ui::FONT, ui::TEXT);
+        int y = (int)box.y + 196;
+        if (!lv.badges.empty()) {                       // 徽章：這次拿到的亮綠色，沒拿到的暗的
+            auto it = a.progress.badges.find(lv.id);
+            int ever = it == a.progress.badges.end() ? 0 : it->second;
+            std::string s;
+            for (size_t k = 0; k < lv.badges.size(); k++) {
+                bool now = a.lastBadges >> k & 1, before = ever >> k & 1;
+                std::string one = "[" + std::string(now ? "BADGE" : before ? "got before" : "locked") + "] " + lv.badges[k].name + " (" + BadgeRule(lv.badges[k]) + ")";
+                ui::TextCentered(one.c_str(), cx, y, ui::FONT, now ? ui::C_GREEN : ui::DIM);
+                y += 24;
+            }
+        }
+        if (a.dailyJustDone) {
+            std::string d = "Daily challenge done!  Streak: " + std::to_string(DailyStreak(a.progress, TodayDate())) + " day(s)";
+            ui::TextCentered(d.c_str(), cx, y, ui::FONT, ui::C_YELLOW);
+            y += 24;
+        }
+        DrawScoreChart(a, { box.x + 30, std::max((float)y + 6, box.y + 250), box.width - 60, 120 });
         int next = a.set.Next(a.cur);   // 同系列的下一關；系列最後一關 → 回選關（全部破完 → 結尾畫面）
-        bool allDone = next < 0 && TotalCleared(a) == (int)a.set.levels.size();
-        const char* label = next >= 0 ? "Next Level" : allDone ? "Finish" : "Series Clear";
-        if (ui::Button({ box.x + 60, box.y + 236, 200, 44 }, label) || IsKeyPressed(KEY_ENTER)) {
+        bool allDone = next < 0 && !lv.custom && TotalCleared(a) == a.set.StoryCount();
+        const char* label = next >= 0 ? "Next Level" : allDone ? "Finish" : lv.custom ? "Back" : "Series Clear";
+        float by = box.y + box.height - 62;
+        if (ui::Button({ box.x + 24, by, 180, 44 }, label) || IsKeyPressed(KEY_ENTER)) {
             if (next >= 0) { EnterLevel(a, next); MaybeMidSeriesCutscene(a, a.cur); }
+            else if (lv.custom) { a.screen = Screen::LevelSelect; a.showCustom = true; }
             else {
                 a.screen = allDone ? Screen::Ending : Screen::LevelSelect;
                 OpenSeriesEnding(a, lv.series);   // 系列全破了：先播 ending: 台詞，關掉後就是上面那個畫面
             }
         }
-        if (ui::Button({ box.x + 300, box.y + 236, 200, 44 }, "Stay")) a.showResult = false;
+        if (ui::Button({ box.x + 210, by, 180, 44 }, "Stay")) a.showResult = false;
+        if (ui::Button({ box.x + 396, by, 180, 44 }, "Copy Code") || IsKeyPressed(KEY_C)) {
+            SetClipboardText(a.scoreCode.c_str());
+            SetMessage(a, "Score code copied: " + a.scoreCode);
+        }
     } else {
         ui::TextCentered("CPU EXCEPTION", cx, (int)box.y + 24, 40, ui::C_RED);
         ui::TextCentered(FaultName(g_state.fault), cx, (int)box.y + 76, 30, ui::C_YELLOW);
@@ -597,7 +716,14 @@ struct SideItem { const char* label; const char* key; void (*run)(App&); };
 static void MenuSkillTree(App& a) { OpenSkillTree(a, false); }
 static void MenuTitle(App& a) { a.screen = Screen::Title; }
 static void MenuSound(App& a) { FxToggleSound(a); }
+static void MenuDaily(App& a) {
+    int li = TodayDailyLevel(a);
+    if (li >= 0) EnterLevel(a, li);
+}
+static void MenuCustom(App& a) { a.showCustom = true; }
 static const SideItem SIDE_ITEMS[] = {
+    { "Daily Challenge", "", MenuDaily },
+    { "Custom Levels", "",   MenuCustom },
     { "Skill Tree",   "F2",  MenuSkillTree },
     { "Sound",        "F3",  MenuSound },
     { "Title Screen", "",    MenuTitle },
@@ -648,7 +774,11 @@ static bool DrawSideMenu(App& a) {
             }
             y += 60;
         }
-        DrawText("More coming soon", (int)x + 32, (int)y + 10, ui::FONT, ui::DIM);
+        int today = TodayDate(), li = a.progress.dailyDate == today ? a.set.Find(a.progress.dailyId) : -1;
+        std::string d = li >= 0 ? "Today: " + a.set.levels[li].code + " " + a.set.levels[li].title : "Daily: 3 stars on a level you cleared";
+        DrawText(d.c_str(), (int)x + 32, (int)y + 10, 16, ui::DIM);
+        std::string st = "Streak: " + std::to_string(DailyStreak(a.progress, today)) + " day(s)" + (a.progress.daily.count(today) ? "  - done today" : "");
+        DrawText(st.c_str(), (int)x + 32, (int)y + 32, 16, ui::C_YELLOW);
     }
     if (Hamburger(a.sideMenu)) { a.sideMenu = !a.sideMenu; return true; }
     if (!a.sideMenu) return t > 0;
@@ -658,16 +788,67 @@ static bool DrawSideMenu(App& a) {
     return true;
 }
 
+// 自訂關卡清單（側邊欄 Custom Levels）：levels/custom/ 的關卡，點一下進去玩
+static void DrawCustomList(App& a) {
+    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, Fade(BLACK, 0.6f));
+    Rectangle box = { SCREEN_W / 2.0f - 380, 90, 760, 620 };
+    ui::Panel(box, nullptr);
+    DrawRectangleLinesEx(box, 3, ui::ACCENT);
+    DrawText("CUSTOM LEVELS", (int)box.x + 28, (int)box.y + 22, 30, ui::ACCENT);
+    DrawText("levels/custom/*.txt  -  every instruction is unlocked", (int)box.x + 28, (int)box.y + 62, ui::FONT, ui::DIM);
+    float y = box.y + 100;
+    int shown = 0;
+    for (int i = 0; i < (int)a.set.levels.size(); i++) {
+        const LevelInfo& lv = a.set.levels[i];
+        if (!lv.custom) continue;
+        if (++shown > 9) break;
+        Rectangle r = { box.x + 24, y, box.width - 48, 46 };
+        bool hover = ui::Hover(r);
+        DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::BG);
+        DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
+        std::string t = lv.code + "  " + lv.title;
+        DrawText(t.c_str(), (int)r.x + 14, (int)r.y + 13, ui::FONT, ui::TEXT);
+        for (int k = 0; k < 3; k++) ui::Star({ r.x + r.width - 90 + k * 28, r.y + 23 }, 11, k < a.progress.Stars(lv.id));
+        if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) { a.showCustom = false; EnterLevel(a, i); return; }
+        y += 54;
+    }
+    if (shown == 0) {
+        DrawText("No custom levels yet.", (int)box.x + 28, (int)y, ui::FONT, ui::TEXT);
+        DrawText("Copy a level file into levels/custom/ (see levels/custom/README.md).", (int)box.x + 28, (int)y + 30, ui::FONT, ui::DIM);
+        y += 70;
+    }
+    for (auto& e : a.set.customErrors) {
+        for (auto& l : ui::WrapText(e, (int)box.width - 56, 16)) { DrawText(l.c_str(), (int)box.x + 28, (int)y, 16, ui::C_RED); y += 20; }
+    }
+    ui::TextCentered("Esc: back", (int)(box.x + box.width / 2), (int)(box.y + box.height) - 36, ui::FONT, ui::DIM);
+    if (IsKeyPressed(KEY_ESCAPE) || (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && !ui::Hover(box))) a.showCustom = false;
+}
+
 static void DrawLevelSelect(App& a) {
     if (a.showSkills) { DrawSkillTree(a); return; }
+    if (a.showCustom) {
+        ui::TextCentered("WORLD MAP", SCREEN_W / 2, 22, 40, ui::ACCENT);
+        DrawWorldMap(a, true);
+        DrawCustomList(a);
+        return;
+    }
     bool menuBlocks = a.sideMenu || a.sideMenuT > 0;           // 側邊欄開著：關卡卡片不接受點擊
     ui::TextCentered("WORLD MAP", SCREEN_W / 2, 22, 40, ui::ACCENT);
     DrawWorldMap(a, menuBlocks);
     if (a.screen != Screen::LevelSelect) return;               // 進關卡了
     char total[64];
-    std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress, a.set), (int)a.set.levels.size() * 3);
+    std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress, a.set), a.set.StoryCount() * 3);
     DrawText(total, SCREEN_W - 20 - MeasureText(total, ui::FONT), 34, ui::FONT, ui::C_YELLOW);
     if (!a.progressNote.empty()) ui::TextCentered(a.progressNote.c_str(), SCREEN_W / 2, 58, 10, ui::C_GREEN);
+    {   // 每日挑戰（左上角三條槓旁邊）
+        int li = TodayDailyLevel(a), today = TodayDate();
+        if (li >= 0) {
+            std::string d = "Daily: " + a.set.levels[li].code + " " + a.set.levels[li].title + (a.progress.daily.count(today) ? "  done" : "  (3 stars)");
+            DrawText(d.c_str(), 84, 24, 16, a.progress.daily.count(today) ? ui::C_GREEN : ui::C_YELLOW);
+            std::string st = "Streak " + std::to_string(DailyStreak(a.progress, today));
+            DrawText(st.c_str(), 84, 44, 16, ui::DIM);
+        }
+    }
     ui::TextCentered("Arrows/WASD: walk   Click: go   Enter: play   I: intro   M: zoom   Tab: menu   F2: skills   Esc: title", SCREEN_W / 2, 770, ui::FONT, ui::DIM);
     bool wasOpen = a.sideMenu;
     DrawSideMenu(a);                                            // 最後畫：蓋在卡片上面
@@ -682,7 +863,7 @@ static void DrawEnding(App& a) {
     ui::TextCentered("ALL SYSTEMS ONLINE", SCREEN_W / 2, 240, 60, ui::C_GREEN);
     ui::TextCentered("You programmed CodeBot through every level.", SCREEN_W / 2, 340, 30, ui::TEXT);
     char total[64];
-    std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress, a.set), (int)a.set.levels.size() * 3);
+    std::snprintf(total, sizeof total, "Total stars: %d / %d", TotalStars(a.progress, a.set), a.set.StoryCount() * 3);
     ui::TextCentered(total, SCREEN_W / 2, 420, 40, ui::C_YELLOW);
     ui::TextCentered("Press ENTER", SCREEN_W / 2, 560, ui::FONT, ui::DIM);
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE)) a.screen = Screen::LevelSelect;
@@ -691,7 +872,7 @@ static void DrawEnding(App& a) {
 // ============================================================================
 //  截圖模式（開發／寫報告用）
 //    AwaySoMuch.exe --shot out.png title          標題畫面
-//    AwaySoMuch.exe --shot out.png select         選關畫面（select:menu = 拉出側邊欄）
+//    AwaySoMuch.exe --shot out.png select         選關畫面（select:menu = 拉出側邊欄、select:custom = 自訂關卡清單）
 //    AwaySoMuch.exe --shot out.png M3             M3（或 main/follow-wall、舊編號 3），載入 solutions/main/follow-wall.asm
 //    AwaySoMuch.exe --shot out.png 3:20           同上，先執行 20 步
 //    AwaySoMuch.exe --shot out.png 3:end          同上，一路執行到結束（會出現結算視窗）
@@ -752,6 +933,7 @@ static void SetupShot(App& a, const ShotMode& s) {
         return;
     }
     if (s.what == "select:menu") { a.sideMenu = true; a.sideMenuT = 1; return; }
+    if (s.what == "select:custom") { a.showCustom = true; return; }
     if (s.what.rfind("skills", 0) == 0) {   // skills = 照目前進度；skills:all = 假裝全部破完
         a.progress.unlockAll = false;       // 照真的進度顯示哪些「下一步可以學」
         if (s.what == "skills:all") for (auto& lv : a.set.levels) a.progress.rec[lv.id].stars = 3;
@@ -913,6 +1095,10 @@ int main(int argc, char** argv) {
         if (!shot.on && IsKeyPressed(KEY_F3)) {
             FxToggleSound(a);
             if (a.screen == Screen::Level) SetMessage(a, FxSoundOn() ? "Sound on" : "Sound off");
+        }
+        if (!shot.on && a.screen == Screen::Level && IsKeyPressed(KEY_F7)) {
+            a.ghostOn = !a.ghostOn;
+            SetMessage(a, a.ghost.empty() ? "Ghost: clear the level once to record one" : a.ghostOn ? "Ghost on (your fastest clear)" : "Ghost off");
         }
         bool cutFrame = a.cut.open;         // 這一幀開頭過場還開著：整幀都交給過場（跳過的那個按鍵不會漏到底下）
         if (shot.on) {

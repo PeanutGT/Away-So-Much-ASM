@@ -49,6 +49,7 @@ map:
 | `stars` | `<積木數> <時脈數>`：積木數 ≤ 第一個數字多一顆星，時脈數 ≤ 第二個數字多一顆星。**用參考解答的數字** | 999 9999 |
 | `maxclocks` | 超過就 Timeout | 2000 |
 | `maxblocks` | 積木數上限（M2 Long Bus 用來逼玩家用 LOOP） | 不限 |
+| `badge` | （選用，最多 8 行）挑戰徽章：`badge: blocks <n> <名稱>`（積木數 <= n）、`badge: clocks <n> <名稱>`（時脈數 <= n）、`badge: without <項目> <名稱>`（不用某個指令 / 程序，寫法跟 `ban:` 一樣）。要比三顆星難（`--check` 檢查），而且要有人拿得到：參考解答拿得到，或另外放 `solutions/<id>.badge.asm`（`--all` 檢查）。簡報和結算視窗會顯示 | 無 |
 | `ban` | （選用）這關「故障」不能用的指令或機器人程序，例如 `ban: TurnLeft LOOP`。前面開放過的也會拿掉（只有這一關，後面的關卡照常繼承），技能樹、Tab 補全跟著變暗；程式用到時錯誤訊息寫 broken。關卡簡報和世界地圖會列出來。寫法跟 `new:` 一樣（也可以寫 `data`、`PROC`），但只能禁這關本來就能用的東西，也不能跟同一關的 `new:` 重複，否則讀檔報錯。隱藏系列的 Hardware Failure 用 | 無 |
 | `battery` | 電量：每次 Forward 扣 1，用完就 Battery Empty | 沒有電量 |
 | `input` | `call ReadInt` 依序讀到的數字（最多 32 個） | |
@@ -194,6 +195,11 @@ levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
 系列之間互相看不到：dev 開放的 `DIV`，earth 不能用，除非 earth 自己的關卡也寫在 `new:`。
 所以同一個指令可以在不同系列各寫一次 `new:`（例如 `INC` 在 U1、D1、E2 都有）。
 有 `line:` 的時候，每條支線從主幹的指令重新累積，看不到另一條支線的 `new:`（dev 的 math 線和 danger 線就是這樣分開的）。
+
+## 自訂關卡 levels/custom/
+
+`levels/custom/` 裡的關卡檔不用寫進 `series.txt` 和 `map.txt`：遊戲自動讀進一個 `custom` 系列（編號 `C1`、`C2`…），
+從側邊欄 Custom Levels 進去玩，所有故事關卡開放過的指令都能用。詳見 [custom/README.md](custom/README.md)。
 
 ## 世界地圖 map.txt
 

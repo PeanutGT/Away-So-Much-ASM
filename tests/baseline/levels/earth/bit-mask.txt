@@ -14,6 +14,7 @@ hint: and ax, 3 keeps only the lowest 2 bits (3 = 11b) and clears the rest.
 hint: shr bx, 2 shifts BX right by 2: the next 2 bits become the lowest ones.
 hint: Keep the code in BX. For each move: mov ax, bx / and ax, 3 / WriteInt / shr bx, 2.
 hint: Forward / ReadInt / mov bx, ax / Forward / mov cx, 4 / next: mov ax,bx / and ax,3 / WriteInt / shr bx,2 / loop next / exit.
+badge: clocks 20 Unrolled
 map:
 ##############
 ##############

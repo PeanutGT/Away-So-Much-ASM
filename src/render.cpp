@@ -485,6 +485,11 @@ void DrawMapPanel(App& a, Rectangle r) {
         }
     }
     FxDrawWin(a, ox, oy, s);
+    // 幽靈：最快那次過關、執行到同一塊時機器人在哪裡（F7 開關）
+    if (a.ghostOn && !a.ghost.empty() && !a.runPath.empty()) {
+        const GhostPt& g = a.ghost[std::min(a.runPath.size(), a.ghost.size()) - 1];
+        DrawRobot(ox + g.x * s, oy + g.y * s, s, (g.dir & 3) * 90.0f - 90.0f, false, Fade(SKYBLUE, 0.5f));
+    }
     RobotPose bot = FxRobotPose(a);
     DrawRobot(ox + bot.x * s, oy + bot.y * s, s, bot.angle, g_state.holding, FxRobotTint(a));
 

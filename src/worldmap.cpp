@@ -20,7 +20,7 @@ constexpr float WALK_SPEED = 9;             // 每秒幾格
 static Color Darken(Color c, float k) { return { (unsigned char)(c.r * k), (unsigned char)(c.g * k), (unsigned char)(c.b * k), 255 }; }
 
 void MapOnEnterLevel(App& a, int level) {
-    if (a.set.map == nullptr || level < 0 || level >= (int)a.world.levelNode.size()) return;
+    if (a.set.map == nullptr || level < 0 || level >= (int)a.world.levelNode.size() || a.world.levelNode[level] < 0) return;
     const MapNode& n = a.world.nodes[a.world.levelNode[level]];
     a.progress.atX = n.x;
     a.progress.atY = n.y;
