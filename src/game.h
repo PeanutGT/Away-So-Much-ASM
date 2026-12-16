@@ -107,6 +107,9 @@ struct Fx {
     int   starsPlayed = 0;              // 結算視窗已經響過幾顆星星
 };
 
+// 幽靈回放：每執行一塊記一次機器人的位置和方向
+struct GhostPt { int16_t x, y; uint8_t dir; };
+
 // 編輯器的 undo 快照
 struct EditSnap {
     std::vector<std::string> src;
@@ -181,6 +184,15 @@ struct App {
     int   failCount = 0;                // stuck reminder: total failures in current level
     int   lastFault = 0;                // stuck reminder: last fault code
     int   sameFaultCount = 0;           // stuck reminder: consecutive identical faults
+    // ---- 重玩（main.cpp）----
+    std::vector<GhostPt> runPath;       // 這次執行：每一塊之後機器人在哪裡（Step Back 會拿掉最後一個）
+    std::vector<GhostPt> ghost;         // 最快那次過關的路線（saves/<id>.ghost<地圖>），跟著同一塊畫半透明的機器人
+    int  ghostClocks = 0;               // 幽靈那次用了幾個時脈
+    bool ghostOn = true;                // F7 開關
+    int  lastBadges = 0;                // 剛過關拿到的徽章（bitmask）
+    bool dailyJustDone = false;         // 剛完成今天的每日挑戰
+    std::string scoreCode;              // 剛過關的成績碼（結算視窗的 Copy Code）
+    bool showCustom = false;            // 選關畫面：自訂關卡清單（levels/custom/）
 };
 
 // main.cpp
@@ -191,7 +203,9 @@ void StepOnce(App& a);
 void StepBack(App& a);
 void ResetRun(App& a);
 void ProgramChanged(App& a);            // 程式被改了：停止執行、地圖回到初始狀態
-void SaveAppProgress(App& a);           // 寫 saves/progress.txt（截圖模式 noSave 時不寫）
+void SaveAppProgress(App& a);           
+// 今天的每日挑戰關卡（第一次問的時候抽，記在存檔）；還沒破過任何關卡 = -1
+int  TodayDailyLevel(App& a);           // 寫 saves/progress.txt（截圖模式 noSave 時不寫）
 
 // render.cpp
 void DrawMapPanel(App& a, Rectangle r);        // 也負責鏡頭跟著機器人

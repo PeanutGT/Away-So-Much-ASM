@@ -8,6 +8,8 @@
 #include <cstdlib>
 #include <cctype>
 #include <algorithm>
+#include <filesystem>
+#include <ctime>
 
 static int ParseDir(const std::string& s) {
     std::string l = Lower(s);
@@ -329,6 +331,20 @@ bool LoadLevelFile(const std::string& path, LevelInfo& lv, std::string& err) {
                 lv.banned.push_back(w);
             }
         }
+        else if (key == "badge") {
+            std::string kind = words.empty() ? "" : Lower(words[0]);
+            Badge b;
+            b.kind = kind;
+            if ((kind == "blocks" || kind == "clocks") && words.size() >= 3) {
+                if (!ParseNumber(words[1], b.n) || b.n <= 0) { err = "badge: " + kind + " needs a number above 0" + std::string(where); return false; }
+            } else if (kind == "without" && words.size() >= 3) {
+                if (!BanItemValid(words[1])) { err = "Unknown name in 'badge: without': " + words[1] + where; return false; }
+                b.item = words[1];
+            } else { err = std::string("badge: needs 'blocks <n> <name>', 'clocks <n> <name>' or 'without <item> <name>'") + where; return false; }
+            for (size_t k = 2; k < words.size(); k++) b.name += (b.name.empty() ? "" : " ") + words[k];
+            if (lv.badges.size() >= 8) { err = std::string("At most 8 badge: lines") + where; return false; }
+            lv.badges.push_back(b);
+        }
         else if (key == "goal") {
             d.goal = 0;
             for (auto& w : words) {
@@ -544,6 +560,12 @@ int LevelSet::Find(const std::string& key) const {
     return -1;
 }
 
+int LevelSet::StoryCount() const {
+    int n = 0;
+    for (auto& lv : levels) if (!lv.custom) n++;
+    return n;
+}
+
 int LevelSet::Next(int index) const {
     if (index < 0 || index >= (int)levels.size()) return -1;
     const SeriesInfo& s = series[levels[index].series];
@@ -605,6 +627,51 @@ static bool ParseSeriesList(const std::string& path, std::vector<SeriesInfo>& ou
     }
     if (out.empty()) { err = "No series in " + path; return false; }
     return true;
+}
+
+// levels/custom/*.txt：玩家自己做的關卡。一個系列 custom（不在 series.txt、不在世界地圖上），
+// 檔名排序；能用所有故事關卡開放過的指令。壞掉的檔案跳過，錯誤放進 out.customErrors
+static void LoadCustomLevels(const std::string& dir, LevelSet& out, const std::vector<std::vector<std::string>>& own) {
+    std::error_code ec;
+    std::string folder = dir + "/custom";
+    if (!std::filesystem::is_directory(folder, ec)) return;
+    std::vector<std::string> files;
+    for (auto& ent : std::filesystem::directory_iterator(folder, ec))
+        if (ent.is_regular_file() && ent.path().extension() == ".txt") files.push_back(ent.path().filename().string());
+    std::sort(files.begin(), files.end());
+    if (files.empty()) return;
+    LevelInfo all;
+    for (size_t i = 0; i < own.size(); i++) ApplyItems(all, own[i]);
+    SeriesInfo s;
+    s.id = "custom";
+    s.title = "Custom Levels";
+    s.color = 0xFF7AC8;
+    s.hidden = true;
+    s.letter = 'C';
+    for (auto& ser : out.series) if (ser.letter == 'C') s.letter = 'X';
+    int si = (int)out.series.size(), prev = -1;
+    for (auto& f : files) {
+        std::string name = f.substr(0, f.size() - 4);
+        LevelInfo lv;
+        std::string e;
+        if (!LoadLevelFile(folder + "/" + f, lv, e)) { out.customErrors.push_back("levels/custom/" + f + ": " + e); continue; }
+        lv.id = "custom/" + name;
+        lv.custom = true;
+        lv.series = si;
+        lv.inSeries = (int)s.levels.size();
+        lv.prev = prev;
+        lv.code = std::string(1, s.letter) + std::to_string(lv.inSeries + 1);
+        LevelInfo base = all;
+        ApplyItems(base, lv.newItems);
+        lv.allowedOps = base.allowedOps;
+        lv.allowedBuiltins = base.allowedBuiltins;
+        lv.allowData = base.allowData;
+        lv.allowProc = base.allowProc;
+        prev = (int)out.levels.size();
+        s.levels.push_back(prev);
+        out.levels.push_back(lv);
+    }
+    if (!s.levels.empty()) out.series.push_back(s);
 }
 
 bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
@@ -702,6 +769,7 @@ bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
         }
     }
     if (out.levels.empty()) { err = listPath + ": no levels"; return false; }
+    LoadCustomLevels(dir, out, own);
     return true;
 }
 
@@ -766,6 +834,9 @@ bool LoadProgress(const std::string& path, const LevelSet& set, Progress& out, s
         auto w = SplitWords(line);
         if (w[0] == "seen" && w.size() >= 2) { out.seen.insert(w[1]); continue; }
         if (w[0] == "at" && w.size() >= 3) { out.atX = std::atoi(w[1].c_str()); out.atY = std::atoi(w[2].c_str()); continue; }
+        if (w[0] == "badge" && w.size() >= 3) { out.badges[w[1]] |= std::atoi(w[2].c_str()); continue; }
+        if (w[0] == "daily" && w.size() >= 2) { out.daily.insert(std::atoi(w[1].c_str())); continue; }
+        if (w[0] == "dailypick" && w.size() >= 3) { out.dailyDate = std::atoi(w[1].c_str()); out.dailyId = w[2]; continue; }
         if (w.size() < 4) continue;
         std::string id = w[0];
         int n;
@@ -796,13 +867,16 @@ bool LoadProgress(const std::string& path, const LevelSet& set, Progress& out, s
 }
 
 bool SaveProgress(const std::string& path, const Progress& p) {
-    std::string s = "# <level id> <stars> <best blocks> <best clocks>; seen <series>; at <x> <y>\n";
+    std::string s = "# <level id> <stars> <best blocks> <best clocks>; seen <series>; at <x> <y>; badge <level id> <bits>; daily <yyyymmdd>\n";
     for (auto& kv : p.rec) {
         char line[160];
         std::snprintf(line, sizeof line, "%s %d %d %d\n", kv.first.c_str(), kv.second.stars, kv.second.bestBlocks, kv.second.bestClocks);
         s += line;
     }
     for (auto& id : p.seen) s += "seen " + id + "\n";
+    for (auto& kv : p.badges) if (kv.second) s += "badge " + kv.first + " " + std::to_string(kv.second) + "\n";
+    for (int d : p.daily) s += "daily " + std::to_string(d) + "\n";
+    if (p.dailyDate) s += "dailypick " + std::to_string(p.dailyDate) + " " + p.dailyId + "\n";
     if (p.atX >= 0) s += "at " + std::to_string(p.atX) + " " + std::to_string(p.atY) + "\n";
     return WriteTextFile(path, s);
 }
@@ -814,7 +888,7 @@ bool SeriesCleared(const Progress& p, const LevelSet& set, int series) {
 
 bool IsUnlocked(const Progress& p, const LevelSet& set, int index) {
     if (index < 0 || index >= (int)set.levels.size()) return false;
-    if (p.unlockAll) return true;
+    if (p.unlockAll || set.levels[index].custom) return true;
     if (set.map) return IsUnlockedOnMap(*set.map, set, p, index);
     const LevelInfo& lv = set.levels[index];
     const SeriesInfo& s = set.series[lv.series];
@@ -838,7 +912,7 @@ bool IsUnlocked(const Progress& p, const LevelSet& set, int index) {
 
 int TotalStars(const Progress& p, const LevelSet& set) {
     int t = 0;
-    for (auto& lv : set.levels) t += p.Stars(lv.id);
+    for (auto& lv : set.levels) if (!lv.custom) t += p.Stars(lv.id);
     return t;
 }
 
@@ -902,4 +976,140 @@ std::string OutputFaultDetail() {
     if (g_state.fault == FAULT_GOAL_NOT_MET && (g_level.goal & GOAL_ALL_OUTPUT) && pos < total)
         return "Wrote " + std::to_string(pos) + " of " + std::to_string(total) + (total == 1 ? " number" : " numbers");
     return "";
+}
+
+// ---------------------------------------------------------------- 重玩：徽章、成績碼、每日挑戰
+bool ProgramTextUses(const std::string& text, const std::string& item) {
+    std::string want = Lower(item);
+    std::set<std::string> words;
+    int procs = 0;
+    bool data = false, brackets = false;
+    for (auto& raw : SplitLines(text)) {
+        std::string line = raw.substr(0, raw.find(';'));
+        if (line.find('[') != std::string::npos) brackets = true;
+        std::string cur;
+        std::vector<std::string> ws;
+        for (char c : line + " ") {
+            if (std::isalnum((unsigned char)c) || c == '_' || c == '.') cur += (char)std::tolower((unsigned char)c);
+            else { if (!cur.empty()) ws.push_back(cur); cur.clear(); }
+        }
+        for (auto& w : ws) words.insert(w);
+        if (!ws.empty() && ws[0] == ".data") data = true;
+        if (ws.size() >= 2 && ws[1] == "proc" && ws[0] != "main") procs++;
+    }
+    if (want == "data" || want == ".data") return data;
+    if (want == "proc") return procs > 0;
+    if (want == "addressing" || want == "index") return brackets;
+    if (want == "rep") {                                    // REP 前綴的各種寫法都算
+        for (const char* r : { "rep", "repe", "repz", "repne", "repnz" }) if (words.count(r)) return true;
+        return false;
+    }
+    // 別名（je / jz）算同一個指令
+    int op = LookupMnemonic(want);
+    if (op >= 0) {
+        for (auto& w : words) if (LookupMnemonic(w) == op) return true;
+        return false;
+    }
+    return words.count(want) > 0;
+}
+
+int EarnedBadges(const LevelInfo& lv, const std::string& programText, int blocks, int clocks) {
+    int mask = 0;
+    for (size_t k = 0; k < lv.badges.size(); k++) {
+        const Badge& b = lv.badges[k];
+        bool ok = b.kind == "blocks" ? blocks <= b.n
+                : b.kind == "clocks" ? clocks <= b.n
+                : !ProgramTextUses(programText, b.item);
+        if (ok) mask |= 1 << k;
+    }
+    return mask;
+}
+
+std::string BadgeRule(const Badge& b) {
+    if (b.kind == "blocks") return "blocks <= " + std::to_string(b.n);
+    if (b.kind == "clocks") return "clocks <= " + std::to_string(b.n);
+    std::string up = b.item;
+    for (auto& c : up) c = (char)std::toupper((unsigned char)c);
+    return "no " + up;
+}
+
+// 檢查碼：FNV-1a（32 位元）取 16 位元。離線遊戲擋不住刻意造假，只是讓抄錯、手改一個數字的碼看得出來
+static unsigned ScoreCheck(const std::string& body) {
+    uint32_t h = 2166136261u;
+    for (char c : "AwaySoMuch|" + body) { h ^= (unsigned char)c; h *= 16777619u; }
+    return (h ^ (h >> 16)) & 0xFFFF;
+}
+
+std::string MakeScoreCode(const std::string& id, int blocks, int clocks, int stars, int badges) {
+    char body[160];
+    std::snprintf(body, sizeof body, "ASM1:%s:%d:%d:%d:%d", id.c_str(), blocks, clocks, stars, badges);
+    char full[180];
+    std::snprintf(full, sizeof full, "%s:%04X", body, ScoreCheck(body));
+    return full;
+}
+
+bool ParseScoreCode(const std::string& code, ScoreEntry& out) {
+    std::vector<std::string> f;
+    std::string cur;
+    for (char c : code) { if (c == ':') { f.push_back(cur); cur.clear(); } else cur += c; }
+    f.push_back(cur);
+    if (f.size() != 7 || f[0] != "ASM1") return false;
+    std::string body = code.substr(0, code.rfind(':'));
+    char want[8];
+    std::snprintf(want, sizeof want, "%04X", ScoreCheck(body));
+    if (Lower(f[6]) != Lower(want)) return false;
+    out.id = f[1];
+    out.blocks = std::atoi(f[2].c_str());
+    out.clocks = std::atoi(f[3].c_str());
+    out.stars = std::atoi(f[4].c_str());
+    out.badges = std::atoi(f[5].c_str());
+    return out.blocks > 0 && out.stars >= 1 && out.stars <= 3;
+}
+
+std::vector<ScoreEntry> LoadClassScores(const std::string& path, int* bad) {
+    std::vector<ScoreEntry> out;
+    if (bad) *bad = 0;
+    std::string text;
+    if (!ReadTextFile(path, text)) return out;
+    for (auto& raw : SplitLines(text)) {
+        std::string line = Trim(raw);
+        if (line.empty() || line[0] == '#') continue;
+        auto w = SplitWords(line);
+        ScoreEntry e;
+        if (w.size() < 2 || !ParseScoreCode(w.back(), e)) { if (bad) (*bad)++; continue; }
+        for (size_t k = 0; k + 1 < w.size(); k++) e.name += (e.name.empty() ? "" : " ") + w[k];
+        out.push_back(e);
+    }
+    return out;
+}
+
+int TodayDate() {
+    std::time_t t = std::time(nullptr);
+    std::tm tm{};
+    localtime_s(&tm, &t);
+    return (tm.tm_year + 1900) * 10000 + (tm.tm_mon + 1) * 100 + tm.tm_mday;
+}
+
+int DailyLevel(const LevelSet& set, const Progress& p, int today) {
+    std::vector<int> pool;
+    for (int i = 0; i < (int)set.levels.size(); i++)
+        if (!set.levels[i].custom && p.Stars(set.levels[i].id) > 0) pool.push_back(i);
+    if (pool.empty()) return -1;
+    uint32_t h = (uint32_t)today * 2654435761u;
+    h ^= h >> 15;
+    return pool[h % pool.size()];
+}
+
+// yyyymmdd 的前一天
+static int PrevDate(int d) {
+    std::tm tm{};
+    tm.tm_year = d / 10000 - 1900; tm.tm_mon = d / 100 % 100 - 1; tm.tm_mday = d % 100 - 1; tm.tm_hour = 12;
+    std::mktime(&tm);
+    return (tm.tm_year + 1900) * 10000 + (tm.tm_mon + 1) * 100 + tm.tm_mday;
+}
+
+int DailyStreak(const Progress& p, int today) {
+    int d = p.daily.count(today) ? today : PrevDate(today), n = 0;
+    while (p.daily.count(d)) { n++; d = PrevDate(d); }
+    return n;
 }

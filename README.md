@@ -90,6 +90,8 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 .\bin\Debug\CoreTest.exe --check                            # 每關 new: 的指令都有說明，範例組譯得過、只用那關開放的指令；
                                                             # 每個關卡檔都在 series.txt、每關都有參考解答
 .\bin\Debug\CoreTest.exe --curve                            # 學習曲線報表：每關新開放幾件事、解答有沒有用到、積木數跟前一關比（只是警告）
+.\bin\Debug\CoreTest.exe --board saves\class.txt            # 離線班級排行榜：每行 <名字> <成績碼>，每關排名 + 總排行（星星 + 徽章）
+.\bin\Debug\CoreTest.exe --code dev/adder 16 81 3            # 做一個成績碼（測試用）
 ```
 **push 之前請確認 `--all` 的結果沒有變差。**
 
@@ -132,8 +134,10 @@ raylib 已經放在專案裡（`third_party/raylib`），不用另外裝。
 | F4 | Reset |
 | F1 | 顯示下一個提示 |
 | F3 | 音效開 / 關（側邊欄也有；記在 `saves/settings.txt`） |
+| F7 | 幽靈開 / 關：最快那次過關的路線，執行時用半透明機器人跟著同一塊走（`saves/<id>.ghost<地圖>`） |
+| 結算視窗 Copy Code / C | 把成績碼（`ASM1:<關卡>:<積木>:<時脈>:<星星>:<徽章>:<檢查碼>`）複製到剪貼簿，交給老師或貼到班級成績檔 |
 | Enter / Esc / 點一下 | 過關、出錯的演出還在播時：跳過，直接看結算視窗 |
-| 選關畫面左上角三條槓 / Tab | 側邊欄（從左邊滑出來）：Skill Tree、回標題畫面。之後要加的功能都放這裡（`main.cpp` 的 `SIDE_ITEMS` 加一行） |
+| 選關畫面左上角三條槓 / Tab | 側邊欄（從左邊滑出來）：Daily Challenge、Custom Levels、Skill Tree、Sound、回標題畫面。之後要加的功能都放這裡（`main.cpp` 的 `SIDE_ITEMS` 加一行） |
 | F2 / Skills 按鈕 | 技能樹：所有指令排成一棵樹。選關畫面打開 = 學過的點亮；關卡裡打開 = 這關能用的點亮、NEW = 這關新開放。Enter 看完整說明和範例。上方分頁（Tab 切換）還有 Registers、Flags、Syntax、Tiles（`call Scan` 回傳的格子號碼） |
 | Ctrl+F2 | 程式區游標停在一個字上：直接打開它的說明（指令、暫存器、旗標、`DUP` / `offset` 這類語法） |
 | Intro 按鈕 | 再打開關卡簡報（進關卡時會自動打開：任務說明 + 這關新開放的指令和範例；↑↓ 換指令、Enter 開始） |
@@ -289,6 +293,13 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 
 ### 關卡
 - 新關卡照 [levels/README.md](levels/README.md) 的流程做，在 `solutions/` 放參考解答，讓 `CoreTest --all` 檢查得到。
+
+### 重玩（issue #33）
+- **挑戰徽章** `badge:`：三顆星以外的目標（積木數、時脈數、不用某個指令）。`CoreTest --all` 檢查每個徽章拿得到（參考解答或 `solutions/<id>.badge.asm`）。
+- **幽靈回放**：最快那次過關的路線（F7 開關）。
+- **成績碼和班級排行榜**：結算視窗 Copy Code；老師把大家的碼收進 `saves/class.txt`，`CoreTest --board` 排名，結算視窗也畫出全班積木數的分布和自己的名次。
+- **每日挑戰**：每天從破過的關卡抽一關，三顆星就算完成，記連續天數（世界地圖左上角、側邊欄）。
+- **自訂關卡**：放進 `levels/custom/` 就能玩，見 [levels/custom/README.md](levels/custom/README.md)。
 
 ### C++ 介面
 - **拖拉積木模式**（`editor.cpp` 開頭有詳細 TODO）：指令清單、拖拉、點運算元切換、標籤下拉選單、`.data` 積木。

@@ -123,7 +123,7 @@ bool LoadWorldMap(const std::string& path, const LevelSet& set, WorldMap& m, std
         m.levelNode[lv] = i;
     }
     for (int i = 0; i < (int)set.levels.size(); i++)
-        if (m.levelNode[i] < 0) { err = path + ": level " + set.levels[i].id + " is not on the map (add a node: for it)"; return false; }
+        if (m.levelNode[i] < 0 && !set.levels[i].custom) { err = path + ": level " + set.levels[i].id + " is not on the map (add a node: for it)"; return false; }
 
     // start
     for (int i = 0; i < (int)m.nodes.size(); i++) if (m.nodes[i].ch == startCh) m.start = i;
@@ -281,6 +281,7 @@ std::vector<std::pair<int, int>> MapPath(const WorldMap& m, const MapState& s, i
 
 bool IsUnlockedOnMap(const WorldMap& m, const LevelSet& set, const Progress& p, int level) {
     if (level < 0 || level >= (int)m.levelNode.size()) return false;
+    if (m.levelNode[level] < 0) return set.levels[level].custom;     // 自訂關卡不在地圖上，一直開放
     return ComputeMapState(m, set, p).open[m.levelNode[level]];
 }
 

@@ -14,6 +14,7 @@ hint: inc count adds 1 to it. Do that once for every number you read.
 hint: Read until ReadInt sets CF = 1 (jc), like in the I/O Port level. You do not need the numbers themselves.
 hint: When the input is empty, walk to the output port, mov ax, count and call WriteInt.
 hint: again: ReadInt / jc done / inc count / jmp again. done: Forward 2, mov ax, count, WriteInt, exit.
+badge: without data Register Count
 code: ; Make a count variable in .data (0).
 code:
 code: main PROC
