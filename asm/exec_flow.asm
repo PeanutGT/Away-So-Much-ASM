@@ -11,10 +11,32 @@ INCLUDE core.inc
 ; JMP label
 ;-----------------------------------------------------------------------------
 Exec_JMP PROC
+    cmp   [ebx].Insn.dst.kind, OPK_LABEL
+    jne   indirect
     mov   ax, [ebx].Insn.dst.val
     mov   g_state.vip, ax
     ret
+indirect:
+    call  Flow_Target               ; JMP r16 / JMP WORD PTR [mem]：跳躍表
+    mov   g_state.vip, ax
+    ret
 Exec_JMP ENDP
+
+;-----------------------------------------------------------------------------
+; Flow_Target：間接 JMP / CALL 的目標。EBX = Insn*，dst 是 16 位元暫存器或記憶體，
+;   裡面的值就是積木 IP（.data 裡寫標籤名稱，例如 table WORD goN, goE …，存的就是 IP）。
+;   超出程式範圍 → Bad Instruction。輸出 EAX = 目標 IP。
+;-----------------------------------------------------------------------------
+Flow_Target PROC
+    mov   ecx, 2
+    lea   esi, [ebx].Insn.dst
+    call  Cpu_Read
+    cmp   ax, g_ninstr
+    jae   bad
+    ret
+bad:
+    RAISE FAULT_BAD_INSTR
+Flow_Target ENDP
 
 ;-----------------------------------------------------------------------------
 ; Jcc label：16 個條件跳躍共用。
@@ -124,24 +146,48 @@ Exec_POP PROC
 Exec_POP ENDP
 
 ;-----------------------------------------------------------------------------
-; PUSHA / POPA / PUSHF / POPF（TODO）
+; PUSHA / POPA / PUSHF / POPF
 ;   PUSHA 順序：AX CX DX BX 原本的SP BP SI DI；POPA 反過來、跳過 SP
-;   PUSHF 推 g_state.vflags；POPF 彈回時只保留合法的旗標位元
+;   PUSHF 推 g_state.vflags；POPF 彈回時只保留合法的旗標位元（VF_MASK 加 DF）
 ;-----------------------------------------------------------------------------
 Exec_PUSHA PROC
-    NOT_IMPLEMENTED
+    movzx edi, g_state.regs[R_SP*2] ; 原本的 SP
+    xor   esi, esi
+next:
+    mov   ax, g_state.regs[esi*2]
+    cmp   esi, R_SP
+    jne   @F
+    mov   eax, edi
+@@: call  Cpu_Push16
+    inc   esi
+    cmp   esi, 8
+    jb    next
+    ret
 Exec_PUSHA ENDP
 
 Exec_POPA PROC
-    NOT_IMPLEMENTED
+    mov   esi, 7
+next:
+    call  Cpu_Pop16
+    cmp   esi, R_SP
+    je    @F                        ; 推進去的 SP 丟掉
+    mov   g_state.regs[esi*2], ax
+@@: dec   esi
+    jns   next
+    ret
 Exec_POPA ENDP
 
 Exec_PUSHF PROC
-    NOT_IMPLEMENTED
+    mov   ax, g_state.vflags
+    call  Cpu_Push16
+    ret
 Exec_PUSHF ENDP
 
 Exec_POPF PROC
-    NOT_IMPLEMENTED
+    call  Cpu_Pop16
+    and   eax, VF_MASK OR F_DF
+    mov   g_state.vflags, ax
+    ret
 Exec_POPF ENDP
 
 ;-----------------------------------------------------------------------------
@@ -150,6 +196,15 @@ Exec_POPF ENDP
 Exec_CALL PROC
     cmp   [ebx].Insn.dst.kind, OPK_BUILTIN
     je    builtin
+    cmp   [ebx].Insn.dst.kind, OPK_LABEL
+    je    direct
+    call  Flow_Target                       ; CALL r16 / CALL WORD PTR [mem]
+    mov   edi, eax
+    mov   ax, g_state.vip
+    call  Cpu_Push16
+    mov   g_state.vip, di
+    ret
+direct:
     mov   ax, g_state.vip                   ; 返回位址 = 下一塊積木
     call  Cpu_Push16
     mov   ax, [ebx].Insn.dst.val
@@ -165,10 +220,24 @@ bad:
     RAISE FAULT_BAD_INSTR
 Exec_CALL ENDP
 
+;-----------------------------------------------------------------------------
+; RET / RET n：彈出返回位址，再把 SP 加 n（清掉呼叫前推進去的參數）
+;-----------------------------------------------------------------------------
 Exec_RET PROC
     call  Cpu_Pop16
     mov   g_state.vip, ax
+    cmp   [ebx].Insn.dst.kind, OPK_IMM
+    jne   done
+    movzx eax, g_state.regs[R_SP*2]
+    movzx edx, [ebx].Insn.dst.val
+    add   eax, edx
+    cmp   eax, MEM_SIZE
+    ja    bad
+    mov   g_state.regs[R_SP*2], ax
+done:
     ret
+bad:
+    RAISE FAULT_STACK
 Exec_RET ENDP
 
 ;-----------------------------------------------------------------------------

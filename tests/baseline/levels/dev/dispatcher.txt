@@ -1,0 +1,45 @@
+# AwaySoMuch dev/dispatcher
+title: Dispatcher
+text: Commands 0-5 change a counter (see hints); 4 writes it. Max 30 blocks: use a jump table.
+log: Dev scheduler lost its switch statement. Rebuilding.
+goal: output
+dir: right
+stars: 29 112          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+maxblocks: 30
+input: 0 0 2 4 3 4 1 4 5 4
+output: 4 -4 -5 0
+new: LEA
+hint: The counter starts at 0. 0 = add 1, 1 = subtract 1, 2 = double, 3 = negate, 4 = write it at U, 5 = set to 0.
+hint: A chain of cmp / je for 6 commands is too long. Put the 6 labels in a table: table WORD c0, c1, c2, c3, c4, c5.
+hint: Each entry is a WORD (2 bytes), so command n is at table + 2 x n. lea si, table puts the table address in SI.
+hint: jmp WORD PTR [si+bx] jumps to the label stored there. Every command ends with jmp next.
+hint: lea si, table / next: ReadInt, jc done, mov bx, ax, add bx, bx, jmp WORD PTR [si+bx] / c0: inc dx, jmp next / ...
+map:
+##############
+##############
+##############
+##############
+######U#######
+#####@I#######
+##############
+##############
+##############
+deco:
+______________
+______________
+____....._____
+___......_____
+___......_____
+___......_____
+___......_____
+___......_____
+______________
+
+# 另外兩組測資：6 種指令每組都有
+variant:
+vinput: 5 1 1 3 4 2 2 4 0 5 4
+voutput: 2 8 0
+variant:
+vinput: 2 0 2 2 4 3 1 4 5 1 1 4
+voutput: 4 -5 -2

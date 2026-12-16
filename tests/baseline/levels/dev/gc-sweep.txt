@@ -1,0 +1,54 @@
+# AwaySoMuch dev/gc-sweep
+title: GC Sweep
+text: Deliver the packets I asks for, count the rest, slip past the virus, write the count, reach E.
+log: Garbage Collector sweep. Leaked packets, one live virus.
+goal: packets output exit
+dir: right
+stars: 36 92          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+input: 3
+output: 2
+hint: This is Courier Receipt with a virus lane. Do the same deliveries first: the loop count comes from I.
+hint: Then walk right and count the packets (3) you see, until the tile ahead is empty floor (0). That empty tile is next to the virus lane.
+hint: Step onto the empty tile and wait, like in Patrol: first until the virus (15) is in front of you, then until it has left.
+hint: Then cross at once: four Forwards put you on U. Write the count, one more Forward reaches E.
+hint: deliveries / count: Scan, cmp 0, je lane, cmp 3, jne step, inc dx, step: Forward, jmp count / lane: Forward, seek, pass, Forward x4, WriteInt, Forward.
+map:
+################
+##########.#####
+##########.#####
+##########.#####
+##@IPPPPP.Y..UE#
+####SSS###.#####
+##########.#####
+##########.#####
+##########.#####
+################
+
+# 另外兩張地圖：插槽數不一樣，要搬幾個看輸入、剩幾個要自己數
+variant:
+################
+##########.#####
+##########.#####
+##########.#####
+##@IPPPPP.Y..UE#
+####SS####.#####
+##########.#####
+##########.#####
+##########.#####
+################
+vinput: 2
+voutput: 3
+variant:
+################
+##########.#####
+##########.#####
+##########.#####
+##@IPPPPP.Y..UE#
+####SSSS##.#####
+##########.#####
+##########.#####
+##########.#####
+################
+vinput: 4
+voutput: 1

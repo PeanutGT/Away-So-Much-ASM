@@ -1,0 +1,50 @@
+# AwaySoMuch earth/low-power
+title: Low Power
+text: The battery holds exactly enough for the path. Every Forward costs 1. Stop when it is empty.
+log: Solar panels dark. Running on reserve cells.
+goal: exit
+dir: right
+stars: 14 70          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 2000
+battery: 9
+new: Battery
+hint: Turning and Scan are free. Only Forward uses battery, and when it reaches 0 the next Forward stops the program.
+hint: call Battery puts the charge that is left in AX.
+hint: The battery is exactly the length of the path, so you are on E when it reads 0.
+hint: At a wall, try TurnRight first. If that is a wall too, turn left twice.
+hint: again: Scan, cmp ax, 1, jne go, TurnRight, Scan, cmp ax, 1, jne go, TurnLeft x2 / go: Forward, Battery, cmp ax, 0, jne again, exit.
+map:
+################
+################
+################
+################
+##@......#######
+########.#######
+########.#######
+########E#######
+################
+################
+
+# 另外兩張地圖：路一樣長（9 格），轉彎的方向和位置不一樣
+variant:
+################
+########E#######
+########.#######
+########.#######
+##@......#######
+################
+################
+################
+################
+################
+variant:
+################
+################
+##@....#########
+######.#########
+######.#########
+######.#########
+######.#########
+######E#########
+################
+################

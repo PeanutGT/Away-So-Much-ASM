@@ -457,7 +457,7 @@ static int CheckReference(const LevelSet& set) {
             for (int e : wm.nodes[wm.start].edges)
                 if (wm.edges[e].a == wm.levelNode[i] || wm.edges[e].b == wm.levelNode[i]) besideStart = true;
             if (wm.levelNode[i] == wm.start || besideStart) continue;
-            int skip = lv.inSeries > 0 ? ser.levels[lv.inSeries - 1] : -1;
+            int skip = lv.inSeries > 0 ? lv.prev : -1;
             if (skip < 0 && !pre.empty()) {
                 for (int k : pre) if (!set.series[k].levels.empty() && set.series[k].after.empty()) skip = set.series[k].levels.back();
             }

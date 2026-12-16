@@ -188,10 +188,12 @@ levels: packet-mover adder firewall absolute-signal signed-ranking bit-counter
 | `intro` / `ending` | 第一次進入 / 全部破完的台詞（過場還沒做，先寫好） |
 | `hidden` | `yes` = 還沒開放前不顯示：世界地圖上這個系列還沒開放的節點、只通往它們的銅線都不畫，門打開才看得到 |
 | `levels` | 依序列出這個系列的關卡名稱（資料夾裡的檔名，不含 `.txt`）。**新增關卡 = 在這裡加一個名稱** |
+| `line` | `line: <名稱> <關卡…>`：從 `levels:` 最後一關分出去的一條支線，可以寫好幾行。每條支線的第一關接在主幹最後一關後面，支線之間互不相連（各自破、各自開放）。要寫在 `levels:` 後面 |
 
 **指令開放規則**：一關能用的指令 = `after:` 系列全部的 `new:` ＋ 同系列前面關卡的 `new:` ＋ 這一關的 `new:`。
 系列之間互相看不到：dev 開放的 `DIV`，earth 不能用，除非 earth 自己的關卡也寫在 `new:`。
 所以同一個指令可以在不同系列各寫一次 `new:`（例如 `INC` 在 U1、D1、E2 都有）。
+有 `line:` 的時候，每條支線從主幹的指令重新累積，看不到另一條支線的 `new:`（dev 的 math 線和 danger 線就是這樣分開的）。
 
 ## 世界地圖 map.txt
 

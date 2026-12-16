@@ -1,0 +1,47 @@
+# AwaySoMuch earth/last-ping
+title: Last Ping
+text: I: the key, then a message sent backwards and XOR-ed. Write it at U, then unlock and reach E.
+log: Forty hours of silence. Then: a ping from Earth.
+goal: output exit
+dir: right
+stars: 26 127          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+battery: 10
+lock: random xor 5A5Ah
+input: 5A5Ah 05A65h 05A1Fh 05A08h 05A1Fh 05A12h 05A0Eh 05A7Ah 05A16h 05A16h 05A13h 05A0Eh 05A09h
+output: 83 84 73 76 76 32 84 72 69 82 69 63
+hint: Everything from earth at once: the first number on I is the key. Every other number is a letter XOR key, last letter first.
+hint: Decode each one (xor ax, bx) and push it. Count them in CX. At U, pop and write CX times: the stack turns the order around.
+hint: The battery is 10, just enough for the short way: through the wormhole to the lock row. Do not waste a step.
+hint: At the lock, ReadLock gives the lock value. The password is lock XOR key, the same key as the message.
+hint: Forward, ReadInt, mov bx, ax, mov cx, 0 / read: ReadInt, jc out, xor ax, bx, push ax, inc cx, jmp read / out: Forward, write loop, walk, unlock.
+map:
+################
+################
+##@IU.O#########
+################
+################
+##O....LE#######
+################
+################
+################
+################
+deco:
+........._______
+........._______
+........._______
+..........._____
+..........._____
+..........._____
+..........._____
+..........._____
+________________
+________________
+
+# 另外兩組訊息
+variant:
+vinput: 5A5Ah 05A65h 05A11h 05A15h 05A7Ah 05A0Fh 05A15h 05A03h 05A7Ah 05A1Fh 05A08h 05A1Bh
+voutput: 65 82 69 32 89 79 85 32 79 75 63
+variant:
+vinput: 5A5Ah 05A17h 05A09h 05A1Bh 05A7Ah 05A15h 05A16h 05A16h 05A1Fh 05A12h
+voutput: 72 69 76 76 79 32 65 83 77

@@ -27,6 +27,7 @@ FORM_PUSH   EQU 8       ; r/m16 或 imm
 FORM_POP    EQU 9       ; r/m16
 FORM_XCHG   EQU 10      ; r/m, r/m
 FORM_PSEUDO EQU 11
+FORM_RET    EQU 12      ; 沒有運算元，或立即值（RET n）
 
 ASM_FAIL MACRO code:REQ
     mov   al, code
@@ -49,7 +50,7 @@ opForm  BYTE FORM_PSEUDO, FORM_PSEUDO, FORM_PSEUDO, FORM_PSEUDO     ; NOP LABEL 
         BYTE 16 DUP(FORM_JUMP)                                       ; Jcc
         BYTE FORM_JUMP, FORM_JUMP, FORM_JUMP                         ; LOOP LOOPE LOOPNE
         BYTE FORM_PUSH, FORM_POP, FORM_NONE, FORM_NONE, FORM_NONE, FORM_NONE ; PUSH POP PUSHA POPA PUSHF POPF
-        BYTE FORM_CALL, FORM_NONE                                    ; CALL RET
+        BYTE FORM_CALL, FORM_RET                                     ; CALL RET
         BYTE 7 DUP(FORM_NONE)                                        ; MOVS CMPS SCAS STOS LODS CLD STD
         BYTE FORM_NONE                                               ; EXIT
 opFormEnd LABEL BYTE
@@ -384,6 +385,8 @@ Asm_CheckForm PROC
     je    fStack
     cmp   eax, FORM_POP
     je    fStack
+    cmp   eax, FORM_RET
+    je    fRet
     ret                                     ; FORM_PSEUDO
 
 ; ---- 沒有運算元 ----
@@ -513,12 +516,39 @@ fLea:
     mov   [ebx].Insn.osize, 2
     ret
 
-; ---- 跳躍、LOOP ----
+; ---- 跳躍、LOOP：標籤；只有 JMP 可以是 16 位元暫存器或記憶體（跳躍表）----
 fJump:
-    cmp   [ebx].Insn.dst.kind, OPK_LABEL
-    jne   badOps
     cmp   [ebx].Insn.src.kind, OPK_NONE
     jne   badOps
+    cmp   [ebx].Insn.dst.kind, OPK_LABEL
+    je    done
+    cmp   [ebx].Insn.op, OP_JMP
+    jne   badOps
+    jmp   fIndirect
+
+; ---- RET 或 RET n ----
+fRet:
+    cmp   [ebx].Insn.src.kind, OPK_NONE
+    jne   badOps
+    mov   al, [ebx].Insn.dst.kind
+    cmp   al, OPK_NONE
+    je    done
+    cmp   al, OPK_IMM
+    jne   badOps
+    ret
+
+; ---- 間接 JMP / CALL：r16 或 WORD 記憶體（沒寫大小就當 WORD）----
+fIndirect:
+    mov   al, [ebx].Insn.dst.kind
+    cmp   al, OPK_REG
+    je    @F
+    cmp   al, OPK_MEM
+    jne   badOps
+@@: lea   esi, [ebx].Insn.dst
+    call  Asm_OpSize
+    cmp   eax, 1
+    je    mismatch
+    mov   [ebx].Insn.osize, 2
     ret
 
 ; ---- CALL：標籤（自己寫的 PROC）或內建程序 ----
@@ -530,7 +560,7 @@ fCall:
     je    done
     cmp   al, OPK_BUILTIN
     je    done
-    jmp   badOps
+    jmp   fIndirect
 
 ; ---- PUSH / POP：只有 16 位元 ----
 fStack:

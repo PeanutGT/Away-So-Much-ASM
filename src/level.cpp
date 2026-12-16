@@ -547,13 +547,15 @@ int LevelSet::Find(const std::string& key) const {
 int LevelSet::Next(int index) const {
     if (index < 0 || index >= (int)levels.size()) return -1;
     const SeriesInfo& s = series[levels[index].series];
-    int k = levels[index].inSeries + 1;
-    return k < (int)s.levels.size() ? s.levels[k] : -1;
+    // 同一條線的下一關；主幹最後一關的下一關 = 第一條支線的第一關
+    for (int k = levels[index].inSeries + 1; k < (int)s.levels.size(); k++)
+        if (levels[s.levels[k]].prev == index) return s.levels[k];
+    return -1;
 }
 
-// series.txt → 系列（還沒讀關卡檔）；levelNames[i] = 第 i 個系列 levels: 列的名稱
+// series.txt → 系列（還沒讀關卡檔）；levelNames[i] = 第 i 個系列的關卡名稱和所在的線（0 = 主幹）
 static bool ParseSeriesList(const std::string& path, std::vector<SeriesInfo>& out,
-                            std::vector<std::vector<std::string>>& levelNames, std::string& err) {
+                            std::vector<std::vector<std::pair<std::string, int>>>& levelNames, std::string& err) {
     std::string text;
     if (!ReadTextFile(path, text)) { err = "Cannot open " + path; return false; }
     auto lines = SplitLines(text);
@@ -571,6 +573,7 @@ static bool ParseSeriesList(const std::string& path, std::vector<SeriesInfo>& ou
             for (auto& s : out) if (s.id == val) { err = "Series '" + val + "' is listed twice" + where; return false; }
             out.push_back({});
             out.back().id = val;
+            out.back().lines.push_back("");
             levelNames.push_back({});
             continue;
         }
@@ -587,7 +590,17 @@ static bool ParseSeriesList(const std::string& path, std::vector<SeriesInfo>& ou
             }
             s.color = (unsigned)std::stoul(val, nullptr, 16);
         }
-        else if (key == "levels") { for (auto& w : words) levelNames.back().push_back(w); }
+        else if (key == "levels") {
+            if (s.lines.size() > 1) { err = "levels: must come before line:" + where; return false; }
+            for (auto& w : words) levelNames.back().push_back({ w, 0 });
+        }
+        else if (key == "line") {
+            // line: <名稱> <關卡…>：從主幹最後一關分出去的支線，指令只繼承主幹和這條線前面的關卡
+            if (words.size() < 2 || !IsIdentifier(words[0])) { err = "line: needs a name and at least one level" + where; return false; }
+            if (levelNames.back().empty()) { err = "line: needs levels: (the trunk) first" + where; return false; }
+            s.lines.push_back(words[0]);
+            for (size_t k = 1; k < words.size(); k++) levelNames.back().push_back({ words[k], (int)s.lines.size() - 1 });
+        }
         else { err = "Unknown key '" + key + "'" + where; return false; }
     }
     if (out.empty()) { err = "No series in " + path; return false; }
@@ -597,7 +610,7 @@ static bool ParseSeriesList(const std::string& path, std::vector<SeriesInfo>& ou
 bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
     out = LevelSet{};
     std::string listPath = dir + "/series.txt";
-    std::vector<std::vector<std::string>> names;
+    std::vector<std::vector<std::pair<std::string, int>>> names;
     if (!ParseSeriesList(listPath, out.series, names, err)) return false;
     auto& series = out.series;
     int ns = (int)series.size();
@@ -631,8 +644,9 @@ bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
     // 讀關卡檔
     std::set<std::string> seen;
     for (int si = 0; si < ns; si++) {
+        int lastTrunk = -1, lastInLine = -1, curLine = 0;
         for (int k = 0; k < (int)names[si].size(); k++) {
-            std::string id = series[si].id + "/" + names[si][k];
+            std::string id = series[si].id + "/" + names[si][k].first;
             if (!seen.insert(id).second) { err = listPath + ": level " + id + " is listed twice"; return false; }
             std::string path = dir + "/" + id + ".txt";
             LevelInfo lv;
@@ -641,6 +655,11 @@ bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
             lv.id = id;
             lv.series = si;
             lv.inSeries = k;
+            lv.line = names[si][k].second;
+            if (lv.line != curLine) { curLine = lv.line; lastInLine = lastTrunk; }
+            lv.prev = lastInLine;
+            lastInLine = (int)out.levels.size();
+            if (lv.line == 0) lastTrunk = lastInLine;
             int num = series[si].letter == 'M' ? k : k + 1;
             lv.code = std::string(1, series[si].letter) + std::to_string(num);
             series[si].levels.push_back((int)out.levels.size());
@@ -650,12 +669,18 @@ bool LoadAllLevels(const std::string& dir, LevelSet& out, std::string& err) {
     // 指令開放：前置系列全部的 new: ＋ 同系列前面的 new: ＋ 這一關的 new:
     std::vector<std::vector<std::string>> own(out.levels.size());
     for (size_t i = 0; i < out.levels.size(); i++) own[i] = out.levels[i].newItems;
+    //   有 line: 的系列：支線從主幹最後一關的狀態開始，只累積自己這條線的 new:
+    //   （所以危險線拿不到運算線開放的指令；--all 會抓到用了別條線指令的解答）
     for (int si = 0; si < ns; si++) {
-        LevelInfo base;
+        LevelInfo trunk;
         for (int a : ancestors[si])
-            for (int li : series[a].levels) ApplyItems(base, own[li]);
+            for (int li : series[a].levels) ApplyItems(trunk, own[li]);
+        LevelInfo base = trunk;
+        int curLine = 0;
         for (int li : series[si].levels) {
+            if (out.levels[li].line != curLine) { curLine = out.levels[li].line; base = trunk; }
             ApplyItems(base, own[li]);
+            if (curLine == 0) trunk = base;
             LevelInfo& lv = out.levels[li];
             lv.allowedOps = base.allowedOps;
             lv.allowedBuiltins = base.allowedBuiltins;
@@ -795,7 +820,7 @@ bool IsUnlocked(const Progress& p, const LevelSet& set, int index) {
     const SeriesInfo& s = set.series[lv.series];
     if (lv.inSeries > 0) {
         if (s.after.empty() && lv.inSeries == 1) return true;  // 主幹第 2 關一開始就開放（教學可以跳過）
-        return p.Stars(set.levels[s.levels[lv.inSeries - 1]].id) > 0;
+        return lv.prev < 0 || p.Stars(set.levels[lv.prev].id) > 0;
     }
     // 前置系列都破完才開。主幹的教學關（沒有 after: 的系列第一關）可以跳過，所以不算在內：
     // 跳過教學、把 M1–M4 破完的玩家也要能開系列

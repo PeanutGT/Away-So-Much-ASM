@@ -116,6 +116,7 @@ syntax: jmp label
 short: always jump to label
 text: Jumps to label every time; the program goes on from the line after the label.
 text: Jumping back to an earlier label repeats code forever, so some other jump (or exit) has to leave the loop.
+text: jmp bx or jmp WORD PTR [si+bx] jumps to a label stored in a register or a WORD table.
 example: walk:
 example:     call Forward
 example:     jmp walk           ; repeat forever
@@ -600,6 +601,7 @@ syntax: ret
 short: return from a PROC
 text: Pops the return address that call pushed, and jumps back to the line after that call.
 text: Every push inside the PROC needs a pop before ret, or ret takes the wrong value from the stack.
+text: ret n also removes n bytes of parameters: a PROC that reads 2 pushed words at [bp+4] and [bp+6] ends with ret 4.
 example: main PROC
 example:     call Step2
 example:     exit
@@ -1288,3 +1290,131 @@ example:     call Scan
 example:     cmp ax, 15
 example:     je  wait           ; virus ahead
 see: loopz loopnz
+
+# ---------------------------------------------------------------- dev/signed-average：有號乘除
+[imul]
+kind: op
+syntax: imul source
+short: signed multiply by source
+text: Like mul, but the numbers are signed. imul bx: DX:AX = AX * BX. imul bl: AX = AL * BL.
+text: CF = OF = 1 when the answer does not fit in the lower half. The low word is the same as mul gives; DX is not.
+example:     mov ax, -300
+example:     mov bx, 7
+example:     imul bx            ; DX:AX = -2100 (DX = -1)
+see: mul idiv cwd
+
+[cwd]
+kind: op
+syntax: cwd
+short: sign-extend AX into DX:AX
+text: Copies the sign bit of AX into every bit of DX, so DX:AX holds the same signed number as AX.
+text: Use it right before idiv with a 16-bit source. For unsigned div, set DX to 0 instead.
+example:     mov ax, -7
+example:     cwd                ; DX = 0FFFFh, DX:AX = -7
+see: idiv cbw
+
+[idiv]
+kind: op
+syntax: idiv source
+short: signed divide by source
+text: idiv bx: AX = DX:AX / BX, DX = remainder. idiv bl: AL = AX / BL, AH = remainder. The quotient is rounded toward 0.
+text: Dividing by 0, or a quotient that does not fit, stops the program with Divide Error.
+example:     mov ax, -17
+example:     cwd
+example:     mov bx, 5
+example:     idiv bx            ; AX = -3, DX = -2
+see: div cwd imul
+
+# ---------------------------------------------------------------- dev/byte-sensors：延伸
+[movzx]
+kind: op
+syntax: movzx reg16, source8
+short: copy a byte, fill the top with 0
+text: Copies an 8-bit register or BYTE variable into a 16-bit register. The upper byte becomes 0, so 200 stays 200.
+example:     mov  bl, 200
+example:     movzx ax, bl       ; AX = 200
+see: movsx cbw
+
+[movsx]
+kind: op
+syntax: movsx reg16, source8
+short: copy a byte, keep its sign
+text: Copies an 8-bit register or SBYTE variable into a 16-bit register and fills the upper byte with the sign bit.
+text: A byte of 0F6h is -10 signed: movsx gives AX = -10, movzx would give 246.
+example:     mov  bl, -10
+example:     movsx ax, bl       ; AX = -10
+see: movzx cbw
+
+[cbw]
+kind: op
+syntax: cbw
+short: sign-extend AL into AX
+text: Fills AH with the sign bit of AL, so AX holds the same signed number as AL. The same as movsx ax, al, but shorter.
+example:     mov  ax, 12F6h
+example:     cbw                ; AX = -10 (0FFF6h)
+see: movsx cwd
+
+# ---------------------------------------------------------------- dev/dispatcher：跳躍表
+[lea]
+kind: op
+syntax: lea reg16, memory
+short: load the address, not the value
+text: Puts the address of a memory operand into a register without reading memory: lea si, table is the same as mov si, OFFSET table.
+text: It can also add registers: lea bx, [si+4] sets BX = SI + 4.
+text: Jump table: a WORD array of labels. jmp WORD PTR [si+bx] jumps to the label stored at that address.
+example: .data
+example: arr WORD 10, 20, 30
+example: .code
+example: main PROC
+example:     lea  si, arr       ; SI = address of arr
+example:     mov  ax, [si+2]    ; AX = 20
+example:     exit
+example: main ENDP
+see: jmp DUP
+
+# ---------------------------------------------------------------- earth/call-frame：參數在堆疊上
+[pusha]
+kind: op
+syntax: pusha
+short: push all 8 registers
+text: Pushes AX, CX, DX, BX, SP, BP, SI, DI (16 bytes). A PROC can start with pusha and end with popa to give every register back unchanged.
+example: Twice PROC
+example:     pusha
+example:     call Forward
+example:     call Forward
+example:     popa
+example:     ret
+example: Twice ENDP
+see: popa push
+
+[popa]
+kind: op
+syntax: popa
+short: pop all 8 registers
+text: Pops the 8 registers that pusha pushed, in reverse order. The saved SP is skipped.
+text: To return a result in AX after popa, store it in a variable or on the stack first.
+example:     mov  ax, 5
+example:     pusha
+example:     mov  ax, 0
+example:     popa               ; AX = 5 again
+see: pusha pop
+
+[pushf]
+kind: op
+syntax: pushf
+short: push the flags
+text: Pushes the flags register (CF, ZF, SF, OF ...) as one word.
+example:     cmp  ax, 3
+example:     pushf              ; save the result of cmp
+example:     popf               ; and get it back
+see: popf
+
+[popf]
+kind: op
+syntax: popf
+short: pop the flags
+text: Pops one word into the flags register, undoing everything since the matching pushf.
+example:     pushf
+example:     add  ax, 1         ; changes the flags
+example:     popf               ; flags are back
+see: pushf
