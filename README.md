@@ -301,6 +301,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 - **幽靈回放**：最快那次過關的路線（F7 開關）。
 - **成績碼和班級排行榜**：結算視窗 Copy Code；老師把大家的碼收進 `saves/class.txt`，`CoreTest --board` 排名，結算視窗也畫出全班積木數的分布和自己的名次。
 - **每日挑戰**：每天從破過的關卡抽一關，三顆星就算完成，記連續天數（世界地圖左上角、側邊欄）。
+- **中文介面**：側邊選單 → Language 切換英文 / 中文（存在 `saves/settings.txt`）。字型用 Windows 內建的 Noto Sans TC（`C:/Windows/Fonts/NotoSansTC-VF.ttf`），想換成像素中文字型就放 `assets/fonts/zh.ttf`；都找不到就只有英文。翻譯表是 `assets/lang/zh-TW.txt`，一行一句 `English => 中文`（整句比對，畫面上的英文要一模一樣）。新關卡的 `title:` 和 `text:` 要加翻譯，`--check` 會檢查。提示和指令說明目前還是英文。
 - **自訂關卡**：放進 `levels/custom/` 就能玩，也可以在遊戲裡用關卡編輯器做（Custom Levels → New Level / Edit，`src/leveledit.cpp`），見 [levels/custom/README.md](levels/custom/README.md)。
 
 ### C++ 介面
