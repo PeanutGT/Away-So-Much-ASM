@@ -95,7 +95,11 @@ void FxToggleSound(App& a) {
     s_soundOn = !s_soundOn;
     if (!a.noSave) {
         std::filesystem::create_directories("saves");
-        WriteTextFile(SETTINGS_PATH, s_soundOn ? "sound on\n" : "sound off\n");
+        std::string text, out;                              // 其他設定（lang …）留著
+        if (ReadTextFile(SETTINGS_PATH, text))
+            for (auto& line : SplitLines(text))
+                if (!Trim(line).empty() && Trim(line).rfind("sound ", 0) != 0) out += Trim(line) + "\n";
+        WriteTextFile(SETTINGS_PATH, out + (s_soundOn ? "sound on\n" : "sound off\n"));
     }
     FxPlay(SFX_PICK);
 }

@@ -88,7 +88,7 @@ void DrawBriefing(App& a) {
 
     // ---- 標題和任務說明 ----
     char title[128];
-    std::snprintf(title, sizeof title, "%s  -  %s", lv.code.c_str(), lv.title.c_str());
+    std::snprintf(title, sizeof title, "%s  -  %s", lv.code.c_str(), ui::Tr(lv.title.c_str()));
     int y = (int)box.y + 22;
     DrawText(title, x, y, 30, ACCENT);
     y += 46;
