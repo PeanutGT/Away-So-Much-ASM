@@ -1,6 +1,6 @@
 # AwaySoMuch dev/gc-sweep
 title: GC Sweep
-text: Deliver the packets I asks for, count the rest, slip past the virus, write the count, reach E.
+text: Deliver what I asks for, count the packets left, slip past the virus, write it at U.
 log: Garbage Collector sweep. Leaked packets, one live virus.
 goal: packets output exit
 dir: right

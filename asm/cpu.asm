@@ -32,7 +32,7 @@ opTable LABEL DWORD
     DWORD Exec_PUSH, Exec_POP, Exec_PUSHA, Exec_POPA, Exec_PUSHF, Exec_POPF
     DWORD Exec_CALL, Exec_RET
     DWORD Exec_MOVS, Exec_CMPS, Exec_SCAS, Exec_STOS, Exec_LODS, Exec_CLD, Exec_STD
-    DWORD Exec_EXIT
+    DWORD Exec_EXIT, Exec_IRET
 opTableEnd LABEL DWORD
 .ERRNZ (opTableEnd - opTable) / 4 - OP_COUNT, <opTable must have OP_COUNT entries>
 
@@ -82,6 +82,7 @@ fetch:
 
     ; ---- 世界前進一個時脈 ----
     call  World_Tick
+    call  Cpu_CheckIrq                  ; 計時中斷（irq: 的關卡）
 
     ; ---- 時脈上限 ----
     mov   eax, g_state.clocks

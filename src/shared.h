@@ -56,10 +56,11 @@ enum : uint8_t {
     OP_CALL, OP_RET,                                             // 61–62
     OP_MOVS, OP_CMPS, OP_SCAS, OP_STOS, OP_LODS, OP_CLD, OP_STD, // 63–69
     OP_EXIT,                                                     // 70
-    OP_COUNT,                                                    // 71
+    OP_IRET,                                                     // 71
+    OP_COUNT,                                                    // 72
     OP_FIRST_REAL = OP_MOV,
 };
-static_assert(OP_COUNT == 71, "opcode list out of sync with core.inc");
+static_assert(OP_COUNT == 72, "opcode list out of sync with core.inc");
 
 constexpr uint8_t IF_REP = 1, IF_REPNE = 2;
 
@@ -79,6 +80,7 @@ enum : uint8_t {
     FAULT_NONE, FAULT_COLLISION, FAULT_VIRUS, FAULT_BATTERY_EMPTY, FAULT_ACCESS_DENIED,
     FAULT_WRONG_OUTPUT, FAULT_INVALID_ACTION, FAULT_DIVIDE_ERROR, FAULT_STACK,
     FAULT_INVALID_MEMORY, FAULT_TIMEOUT, FAULT_GOAL_NOT_MET, FAULT_NOT_IMPL, FAULT_BAD_INSTR,
+    FAULT_NOT_READY,            // irq: 的關卡：在中斷處理程序外面 ReadInt（資料只在中斷時才到）
 };
 enum : uint8_t {
     ASM_OK, ASM_UNDEF_LABEL, ASM_DUP_LABEL, ASM_SIZE_MISMATCH, ASM_SIZE_UNKNOWN,
@@ -94,7 +96,10 @@ enum : uint8_t {
 };
 constexpr uint8_t SLOT_FILLED = 0x10;
 enum : uint8_t { DIR_UP, DIR_RIGHT, DIR_DOWN, DIR_LEFT };
-enum : uint8_t { GOAL_AT_EXIT = 1, GOAL_ALL_BITS = 2, GOAL_ALL_PACKETS = 4, GOAL_ALL_OUTPUT = 8 };
+enum : uint8_t { GOAL_AT_EXIT = 1, GOAL_ALL_BITS = 2, GOAL_ALL_PACKETS = 4, GOAL_ALL_OUTPUT = 8, GOAL_MEM = 16 };
+// 記憶體映射 I/O：顏色 F（高 4 位元 = 0F0h）的門接在這個位址；這個 WORD 不是 0 就打開，是 0 就關上（機器人站在門上時不關）
+constexpr uint16_t MMIO_DOOR = 0x0380;
+constexpr uint8_t  MMIO_COLOR = 0xF0;
 enum : uint8_t { LF_HIDDEN = 1, LF_BATTERY = 2, LF_SCAN_DX = 4 };   // LF_SCAN_DX：call Scan 也把格子參數放進 DX
 
 // =============================================================================
@@ -129,6 +134,11 @@ struct LevelDef {
     Enemy    lenemies[MAX_ENEMIES];
     int16_t  inputs[MAX_IO];
     int16_t  outputs[MAX_IO];
+    uint16_t memAddr;           // goal: mem：exit 時從這個位址開始的 nmem 個 WORD 要等於 memWant
+    uint8_t  nmem, mempad;
+    int16_t  memWant[MAX_IO];
+    uint16_t irqEvery;          // irq: <n>：每 n 個時脈中斷一次（0 = 沒有中斷）
+    uint16_t irqIP;             // 中斷處理程序（玩家的 Interrupt PROC）的積木位置；0FFFFh = 沒寫
 };
 
 struct GameState {
@@ -148,6 +158,8 @@ struct GameState {
     uint8_t  seen[MAP_CELLS];
     Enemy    enemies[MAX_ENEMIES];
     uint8_t  mem[MEM_SIZE];
+    uint32_t irqNext;           // 下一次中斷的時脈
+    uint8_t  inIrq, irqpad[3];  // 1 = 正在中斷處理程序裡（IRET 之前不會再中斷）
 };
 
 #pragma pack(pop)
@@ -155,8 +167,8 @@ struct GameState {
 static_assert(sizeof(Operand) == 8, "Operand");
 static_assert(sizeof(Insn) == 20, "Insn");
 static_assert(sizeof(VarDecl) == 12, "VarDecl");
-static_assert(sizeof(LevelDef) == 822, "LevelDef");
-static_assert(sizeof(GameState) == 2384, "GameState");
+static_assert(sizeof(LevelDef) == 894, "LevelDef");
+static_assert(sizeof(GameState) == 2392, "GameState");
 static_assert(offsetof(LevelDef, lmap) == 22 && offsetof(LevelDef, inputs) == 694, "LevelDef layout");
 static_assert(offsetof(GameState, map) == 48 && offsetof(GameState, mem) == 1360, "GameState layout");
 

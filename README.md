@@ -285,6 +285,8 @@ saves/                 玩家進度和程式（執行時產生，不進版控）
 | `IDIV` `IMUL` `CBW` `CWD`（`DIV` `MUL` 已完成） | `exec_alu.asm` | ✅ D14 signed-average、D15 byte-sensors |
 | `MOVZX` `MOVSX` `LEA` | `exec_data.asm` | ✅ D15 byte-sensors、D16 dispatcher |
 | `PUSHA` `POPA` `PUSHF` `POPF`、`RET n`、`jmp`/`call` 暫存器或記憶體 | `exec_flow.asm` | ✅ E8 call-frame（`PUSHF` `POPF` 只有 `cpu_test3`） |
+| `IRET` 和計時中斷（關卡 `irq:`） | `exec_flow.asm`（`Cpu_CheckIrq`） | ✅ Y3 timer-irq |
+| `goal: mem`、記憶體映射的門（`[0380h]`） | `goal.asm`、`world.asm`（`World_SyncMMIO`） | ✅ U11 memory-dump、U12 mapped-door |
 
 DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`，**不能** 讓真的 CPU 觸發例外。
 

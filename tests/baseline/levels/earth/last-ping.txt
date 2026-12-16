@@ -1,6 +1,6 @@
 # AwaySoMuch earth/last-ping
 title: Last Ping
-text: I: the key, then a message sent backwards and XOR-ed. Write it at U, then unlock and reach E.
+text: I: a key, then a message XOR-ed and backwards. Write it at U, unlock the gate, reach E.
 log: Forty hours of silence. Then: a ping from Earth.
 goal: output exit
 dir: right

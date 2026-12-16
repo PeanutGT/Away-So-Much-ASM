@@ -1,0 +1,43 @@
+# AwaySoMuch user/memory-dump
+title: Memory Dump
+text: Copy every number on I into memory at 0300h, 0302h, ... in order. Then reach E.
+log: Archive controller offline. Writing records straight to RAM.
+goal: mem exit
+dir: right
+stars: 11 38          # <blocks> <clocks> for the 2nd and 3rd star
+maxclocks: 3000
+input: 5 -3 12 7
+memgoal: 0300h 5 -3 12 7
+hint: No output port this time. The level checks memory when you exit: the WORDs from address 0300h must hold the numbers.
+hint: An address can go in a register: mov si, 0300h, then mov [si], ax stores AX there.
+hint: Each number is a WORD (2 bytes), so the next one goes at add si, 2.
+hint: The MEMORY panel shows bytes; scroll to row 0300 to watch them arrive.
+hint: Forward, mov si, 0300h / again: ReadInt, jc done, mov [si], ax, add si, 2, jmp again / done: Forward x3.
+map:
+##############
+##############
+##############
+##############
+#####@I..E####
+##############
+##############
+##############
+##############
+deco:
+______________
+______________
+___.........__
+___.........__
+___.........__
+___.........__
+___.........__
+______________
+______________
+
+# 另外兩組測資
+variant:
+vinput: 1 2 3 4 5 6
+vmem: 1 2 3 4 5 6
+variant:
+vinput: -100 0
+vmem: -100 0

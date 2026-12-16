@@ -41,6 +41,23 @@ bitsOk:
     cmp   eax, ecx
     jb    notMet
 @@:
+    test  edx, GOAL_MEM                     ; 記憶體 memAddr 起的每個 WORD = memWant
+    jz    memOk
+    movzx ecx, g_level.nmem
+memLoop:
+    jecxz memOk
+    dec   ecx
+    movzx eax, g_level.memAddr
+    lea   eax, [eax+ecx*2]
+    cmp   eax, MEM_SIZE - 2
+    ja    notMet
+    push  edx
+    mov   dx, WORD PTR g_state.mem[eax]
+    cmp   dx, g_level.memWant[ecx*2]
+    pop   edx
+    jne   notMet
+    jmp   memLoop
+memOk:
     mov   eax, 1
     ret
 notMet:

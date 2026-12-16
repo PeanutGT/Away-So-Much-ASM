@@ -259,6 +259,7 @@ World_CheckHit ENDP
 ;   clocks MOD 2 = 0 → 每隻病毒走一格（第 7 關），走完檢查有沒有碰到機器人
 ;-----------------------------------------------------------------------------
 World_Tick PROC
+    call  World_SyncMMIO
     test  BYTE PTR g_state.clocks, 3
     jnz   @F
     call  World_Belt
@@ -267,6 +268,36 @@ World_Tick PROC
     call  World_MoveViruses
 @@: ret
 World_Tick ENDP
+
+;-----------------------------------------------------------------------------
+; World_SyncMMIO：記憶體映射 I/O。顏色 F 的門跟著 WORD [MMIO_DOOR]：不是 0 = 開、0 = 關。
+;   機器人站在門上時不關（不然會被關進牆裡）
+;-----------------------------------------------------------------------------
+World_SyncMMIO PROC USES eax ecx edx
+    mov   dl, T_DOOR_OPEN OR MMIO_COLOR
+    cmp   WORD PTR g_state.mem[MMIO_DOOR], 0
+    jne   @F
+    mov   dl, T_DOOR OR MMIO_COLOR
+@@: call  Bot_HereIndex              ; [esp] = 機器人那格
+    push  eax
+    xor   ecx, ecx
+scan:
+    mov   al, g_state.map[ecx]
+    cmp   al, T_DOOR OR MMIO_COLOR
+    je    hit
+    cmp   al, T_DOOR_OPEN OR MMIO_COLOR
+    jne   next
+hit:
+    cmp   ecx, [esp]
+    je    next                      ; 機器人在這格
+    mov   g_state.map[ecx], dl
+next:
+    inc   ecx
+    cmp   ecx, MAP_CELLS
+    jb    scan
+    pop   eax
+    ret
+World_SyncMMIO ENDP
 
 ;-----------------------------------------------------------------------------
 ; World_Belt：機器人站在輸送帶上 → 往箭頭方向（高 4 位元）推一格

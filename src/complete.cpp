@@ -88,7 +88,7 @@ static std::string RefDesc(const App& a, const std::string& name, bool* isNew) {
 static bool TakesOperands(const App& a, const std::string& name) {
     const RefEntry* e = a.ref.Find(name);
     if (e) return SplitWords(e->syntax).size() > 1;
-    static const char* none[] = { "ret", "exit", "cbw", "cwd", "pusha", "popa", "pushf", "popf", "cld", "std",
+    static const char* none[] = { "ret", "exit", "cbw", "cwd", "pusha", "popa", "pushf", "popf", "iret", "cld", "std",
                                   "movsb", "movsw", "cmpsb", "cmpsw", "scasb", "scasw", "stosb", "stosw", "lodsb", "lodsw" };
     for (auto n : none) if (Lower(name) == n) return false;
     return true;

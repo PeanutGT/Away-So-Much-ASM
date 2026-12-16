@@ -206,6 +206,11 @@ Bot_ReadInt PROC
     cmp   eax, T_INPUT
     je    @F
     RAISE FAULT_INVALID_ACTION
+@@: cmp   g_level.irqEvery, 0       ; irq: 的關卡：資料只在中斷的時候到
+    je    @F
+    cmp   g_state.inIrq, 0
+    jne   @F
+    RAISE FAULT_NOT_READY
 @@: movzx eax, g_state.inPos
     movzx edx, g_level.ninputs
     cmp   eax, edx

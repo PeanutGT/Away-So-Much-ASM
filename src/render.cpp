@@ -109,6 +109,18 @@ static void Arrow(float cx, float cy, float size, int dir, Color c) {
 }
 
 // ---------------------------------------------------------------- 一格
+// 記憶體映射的門（地圖 H，顏色 F）：青色的柵欄，上面寫位址
+static void DrawMmioGate(float x, float y, float s, bool open) {
+    const Color c = { 80, 220, 255, 255 };
+    float m = s * 0.12f;
+    if (open) DrawRectangleLinesEx({ x + 2, y + 2, s - 4, s - 4 }, 1, Fade(c, 0.6f));
+    else for (int i = 0; i < 4; i++) DrawRectangleRec({ x + m + i * (s - 2 * m) / 4, y + 2, 4, s - 4 }, c);
+    int fs = std::max(8, (int)(s * 0.26f));
+    const char* t = "0380";
+    DrawRectangleRec({ x + s / 2 - MeasureText(t, fs) / 2.0f - 2, y + s / 2 - fs / 2.0f - 1, MeasureText(t, fs) + 4.0f, fs + 2.0f }, Fade(BLACK, 0.7f));
+    DrawText(t, (int)(x + s / 2 - MeasureText(t, fs) / 2.0f), (int)(y + s / 2 - fs / 2.0f), fs, c);
+}
+
 static void DrawTile(uint8_t cell, int theme, int gx, int gy, float x, float y, float s) {
     int type = cell & TILE_TYPE_MASK, param = cell >> 4;
     float m = s * 0.12f;                                  // 內縮
@@ -174,10 +186,12 @@ static void DrawTile(uint8_t cell, int theme, int gx, int gy, float x, float y, 
         break;
     }
     case T_DOOR:                                          // 閘門（關）
+        if (param == (MMIO_COLOR >> 4)) { DrawMmioGate(x, y, s, false); break; }
         if (g_tex.door.id != 0) { DrawTex(g_tex.door, x, y, s); break; }
         for (int i = 0; i < 4; i++) DrawRectangleRec({ x + m + i * (s - 2 * m) / 4, y + 2, 4, s - 4 }, C_RED);
         break;
     case T_DOOR_OPEN:
+        if (param == (MMIO_COLOR >> 4)) { DrawMmioGate(x, y, s, true); break; }
         if (g_tex.doorOpen.id != 0) { DrawTex(g_tex.doorOpen, x, y, s); break; }
         DrawRectangleLinesEx({ x + 2, y + 2, s - 4, s - 4 }, 1, Fade(C_RED, 0.5f));
         break;
@@ -606,6 +620,11 @@ void DrawRegisterPanel(const App& a, Rectangle r) {
         std::snprintf(buf, sizeof buf, "OUT %d/%d", g_state.outPos, g_level.noutputs);
         DrawText(buf, (int)rx, (int)r.y + 146, FONT, g_state.outPos == g_level.noutputs ? C_GREEN : DIM);
     }
+    if (g_level.irqEvery) {                                     // irq:：計時中斷
+        if (g_state.inIrq) std::snprintf(buf, sizeof buf, "IRQ  in handler");
+        else std::snprintf(buf, sizeof buf, "IRQ  in %d clk", (int)(g_state.irqNext - std::min(g_state.irqNext, g_state.clocks)));
+        DrawText(buf, (int)rx, (int)r.y + 172, FONT, g_state.inIrq ? C_YELLOW : DIM);
+    }
 }
 
 // ---------------------------------------------------------------- I/O 紙帶
@@ -614,7 +633,10 @@ void DrawRegisterPanel(const App& a, Rectangle r) {
 //  放不下時整條往左捲，讓下一格保持在畫面裡。
 constexpr float TAPE_ROW = 30;
 
-float IoTapeHeight() { return TAPE_ROW * ((g_level.ninputs > 0) + (g_level.noutputs > 0)) + (g_level.ninputs || g_level.noutputs ? 8 : 0); }
+float IoTapeHeight() {
+    int rows = (g_level.ninputs > 0) + (g_level.noutputs > 0) + ((g_level.goal & GOAL_MEM) && g_level.nmem > 0);
+    return TAPE_ROW * rows + (rows ? 8 : 0);
+}
 
 struct TapeCell { std::string text; Color fg, bg, border; bool tick; };
 
@@ -673,6 +695,20 @@ void DrawIoTape(Rectangle r) {
         }
         if (wrong && g_state.outPos >= g_level.noutputs) cells.push_back(bad);      // 多寫的
         DrawTapeRow(row, "OUT", cells, g_state.outPos);
+        row.y += TAPE_ROW;
+    }
+    if ((g_level.goal & GOAL_MEM) && g_level.nmem > 0) {   // goal: mem：記憶體裡已經對的值打勾
+        std::vector<TapeCell> cells;
+        int firstWrong = -1;
+        for (int i = 0; i < g_level.nmem; i++) {
+            int addr = g_level.memAddr + 2 * i;
+            int16_t got = (int16_t)(g_state.mem[addr] | (g_state.mem[addr + 1] << 8));
+            bool ok = got == g_level.memWant[i];
+            if (!ok && firstWrong < 0) firstWrong = i;
+            cells.push_back({ std::to_string(g_level.memWant[i]), ok ? C_GREEN : DIM,
+                              ok ? Color{ 24, 60, 48, 255 } : BG, ok ? Color{ 50, 130, 90, 255 } : BORDER, ok });
+        }
+        DrawTapeRow(row, "MEM", cells, firstWrong < 0 ? 0 : firstWrong);
     }
 }
 

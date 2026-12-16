@@ -1,6 +1,6 @@
 # AwaySoMuch earth/low-power
 title: Low Power
-text: The battery holds exactly enough for the path. Every Forward costs 1. Stop when it is empty.
+text: The battery is exactly enough for the path. Each Forward costs 1. Stop when it is empty.
 log: Solar panels dark. Running on reserve cells.
 goal: exit
 dir: right

@@ -492,7 +492,7 @@ static int CheckReference(const LevelSet& set) {
     else {
         auto openList = [&](const Progress& pr) {
             std::string out;
-            for (int i = 0; i < (int)levels.size(); i++) if (IsUnlockedOnMap(wm, set, pr, i)) out += " " + levels[i].code;
+            for (int i = 0; i < (int)levels.size(); i++) if (!levels[i].custom && IsUnlockedOnMap(wm, set, pr, i)) out += " " + levels[i].code;
             return out;
         };
         Progress fresh;
@@ -571,16 +571,18 @@ static int CheckReference(const LevelSet& set) {
     //    不然只寫 mov ax, <答案> / call WriteInt 的程式也能過關（issue #33 的 Diff 5 塊三星）
     int outputLevels = 0;
     for (auto& lv : levels) {
-        if (!(lv.def.goal & GOAL_ALL_OUTPUT)) continue;
+        if (!(lv.def.goal & (GOAL_ALL_OUTPUT | GOAL_MEM))) continue;
         outputLevels++;
         std::set<std::vector<int16_t>> answers;
         for (int k = 0; k < lv.VariantCount(); k++) {
             LevelDef d = lv.def;
             ApplyVariant(lv, d, k);
-            answers.insert(std::vector<int16_t>(d.outputs, d.outputs + d.noutputs));
+            std::vector<int16_t> ans(d.outputs, d.outputs + d.noutputs);
+            ans.insert(ans.end(), d.memWant, d.memWant + d.nmem);       // goal: mem 的答案也算
+            answers.insert(ans);
         }
         if (answers.size() < 2)
-            fail(lv.id, "goal: output with only one answer - a program that just writes it wins. "
+            fail(lv.id, "goal: output / mem with only one answer - a program that just writes it wins. "
                         "Add a variant: with vinput: / voutput: (see levels/README.md)");
     }
     // 10. badge:：比三星難才有意義（積木 / 時脈比星星目標少），without 的項目這關要開放（不然一定拿得到）。
@@ -597,6 +599,9 @@ static int CheckReference(const LevelSet& set) {
                 fail(lv.id, "badge: without " + b.item + " - the level does not have it anyway");
         }
     for (auto& e : set.customErrors) fail("levels/custom", e);
+    // 11. text: 顯示在關卡畫面最上面一行，太長會被切掉
+    for (auto& lv : levels)
+        if (lv.text.size() > 90) fail(lv.id, "text: is " + std::to_string(lv.text.size()) + " characters; the top bar fits 90");
     std::printf("badges: %d\n", badges);
     std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; "
                 "play area vs baseline: %d levels; output levels checked for 2+ answers: %d; %d problem(s)\n",
