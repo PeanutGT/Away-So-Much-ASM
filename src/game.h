@@ -19,6 +19,7 @@
 #include "reference.h"
 #include "worldmap.h"
 #include "raylib.h"
+#include "lang.h"
 #include <string>
 #include <vector>
 #include <deque>

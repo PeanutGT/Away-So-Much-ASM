@@ -377,7 +377,7 @@ static void DrawTopBar(const App& a) {
     const LevelInfo& lv = a.set.levels[a.cur];
     DrawRectangleRec(RECT_TOPBAR, ui::PANEL_HI);
     char title[128];
-    std::snprintf(title, sizeof title, "%s  %s", lv.code.c_str(), lv.title.c_str());
+    std::snprintf(title, sizeof title, "%s  %s", lv.code.c_str(), ui::Tr(lv.title.c_str()));
     DrawText(title, 16, 12, ui::FONT, ui::SeriesColor(a.set.series[lv.series].color));
     int x = 32 + MeasureText(title, ui::FONT);
     // 放不下的任務說明就慢慢往左捲：停 3 秒 → 捲到結尾 → 停 3 秒 → 跳回開頭（完整內容也在 Intro 簡報裡）
@@ -451,7 +451,7 @@ static void DrawHintBook(App& a) {
     int cx = (int)(box.x + box.width / 2);
     ui::TextCentered("HINT BOOK", cx, (int)box.y + 20, 36, ui::C_YELLOW);
     char sub[128];
-    std::snprintf(sub, sizeof sub, "%s   -   hint %d / %d", lv.title.c_str(), a.hintsShown, (int)hints.size());
+    std::snprintf(sub, sizeof sub, "%s   -   hint %d / %d", ui::Tr(lv.title.c_str()), a.hintsShown, (int)hints.size());
     ui::TextCentered(sub, cx, (int)box.y + 64, ui::FONT, ui::DIM);
 
     const int LINE_H = 26, GAP = 12;
@@ -721,11 +721,13 @@ static void MenuDaily(App& a) {
     if (li >= 0) EnterLevel(a, li);
 }
 static void MenuCustom(App& a) { a.showCustom = true; }
+static void MenuLanguage(App& a) { if (ui::ZhAvailable()) ui::SetZh(!ui::ZhOn(), !a.noSave); }
 static const SideItem SIDE_ITEMS[] = {
     { "Daily Challenge", "", MenuDaily },
     { "Custom Levels", "",   MenuCustom },
     { "Skill Tree",   "F2",  MenuSkillTree },
     { "Sound",        "F3",  MenuSound },
+    { "Language", "", MenuLanguage },
     { "Title Screen", "",    MenuTitle },
 };
 constexpr float SIDE_W = 320;
@@ -763,7 +765,8 @@ static bool DrawSideMenu(App& a) {
             DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::BG);
             DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
             std::string label = it.label;
-            if (it.run == MenuSound) label += FxSoundOn() ? ": on" : ": off";
+            if (it.run == MenuSound) label = FxSoundOn() ? "Sound: on" : "Sound: off";
+            if (it.run == MenuLanguage) label = !ui::ZhAvailable() ? "Language: English only" : ui::ZhOn() ? "Language: Chinese" : "Language: English";
             DrawText(label.c_str(), (int)r.x + 16, (int)r.y + 15, ui::FONT, ui::TEXT);
             if (it.key[0]) DrawText(it.key, (int)(r.x + r.width - 16 - MeasureText(it.key, ui::FONT)), (int)r.y + 15, ui::FONT, ui::DIM);
             if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) {
@@ -807,7 +810,7 @@ static void DrawCustomList(App& a) {
         bool hover = ui::Hover(r) && !ui::Hover(edit);
         DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::BG);
         DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
-        std::string t = lv.code + "  " + lv.title;
+        std::string t = lv.code + "  " + ui::Tr(lv.title);
         DrawText(t.c_str(), (int)r.x + 14, (int)r.y + 13, ui::FONT, ui::TEXT);
         for (int k = 0; k < 3; k++) ui::Star({ r.x + r.width - 90 + k * 28, r.y + 23 }, 11, k < a.progress.Stars(lv.id));
         if (ui::Button(edit, "Edit")) { OpenLevelEditor(a, i); return; }
@@ -1087,6 +1090,9 @@ int main(int argc, char** argv) {
     WindowScaler view;
     SetExitKey(KEY_NULL);                   // Esc 用來回上一頁，關視窗用右上角
     SetTargetFPS(60);
+    ui::InitLang();
+    for (int k = 4; shot.on && k < argc; k++)               // --zh：截圖用中文介面（不寫設定）
+        if (std::string(argv[k]) == "--zh") ui::SetZh(true, false);
     if (!shot.on) FxInitAudio();
     if (shot.on && a.fatal.empty()) {
         SetupShot(a, shot);
@@ -1153,6 +1159,7 @@ int main(int argc, char** argv) {
     }
     SaveIfDirty(a);                         // 直接關視窗也不會弄丟剛打的程式
     FxCloseAudio();
+    ui::CloseLang();
     CloseWindow();
     return 0;
 }

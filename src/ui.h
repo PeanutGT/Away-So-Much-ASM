@@ -1,6 +1,7 @@
 // ui.h — 小型 immediate-mode UI：配色、面板、按鈕、文字
 #pragma once
 #include "raylib.h"
+#include "lang.h"
 #include <cmath>
 #include <string>
 #include <vector>
@@ -63,9 +64,26 @@ inline void TextCentered(const char* text, int cx, int y, int size, Color c) {
     DrawText(text, cx - MeasureText(text, size) / 2, y, size, c);
 }
 
-// 依寬度把一段英文斷成好幾行（以空白為界）
-inline std::vector<std::string> WrapText(const std::string& text, int maxWidth, int size) {
+// 依寬度把一段文字斷成好幾行：英文以空白為界；中文（翻譯後有中文字）一個字一個字斷
+inline std::vector<std::string> WrapText(const std::string& src, int maxWidth, int size) {
     std::vector<std::string> lines;
+    std::string text = Tr(src);
+    if (HasWide(text)) {
+        std::string line;
+        for (size_t i = 0; i < text.size();) {
+            size_t n = 1;                                           // 這個字的 UTF-8 長度
+            unsigned char c = (unsigned char)text[i];
+            if (c >= 0xF0) n = 4; else if (c >= 0xE0) n = 3; else if (c >= 0xC0) n = 2;
+            std::string ch = text.substr(i, n);
+            i += n;
+            if (line.empty() && ch == " ") continue;
+            std::string tryLine = line + ch;
+            if (!line.empty() && MeasureText(tryLine.c_str(), size) > maxWidth) { lines.push_back(line); line = ch == " " ? "" : ch; }
+            else line = tryLine;
+        }
+        if (!line.empty()) lines.push_back(line);
+        return lines;
+    }
     std::string line, word;
     auto flush = [&]() {
         if (word.empty()) return;

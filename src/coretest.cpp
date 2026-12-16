@@ -602,6 +602,22 @@ static int CheckReference(const LevelSet& set) {
     // 11. text: 顯示在關卡畫面最上面一行，太長會被切掉
     for (auto& lv : levels)
         if (lv.text.size() > 90) fail(lv.id, "text: is " + std::to_string(lv.text.size()) + " characters; the top bar fits 90");
+    // 12. 中文翻譯表（assets/lang/zh-TW.txt）：故事關卡的 title: 和 text: 都要有翻譯
+    {
+        std::string zh;
+        if (ReadTextFile("assets/lang/zh-TW.txt", zh)) {
+            std::set<std::string> keys;
+            for (auto& line : SplitLines(zh)) {
+                size_t k = line.find(" => ");
+                if (k != std::string::npos && !line.empty() && line[0] != '#') keys.insert(Trim(line.substr(0, k)));
+            }
+            for (auto& lv : levels) {
+                if (lv.custom) continue;
+                if (!keys.count(lv.title)) fail(lv.id, "title: has no Chinese line in assets/lang/zh-TW.txt (" + lv.title + " => ...)");
+                if (!keys.count(lv.text)) fail(lv.id, "text: has no Chinese line in assets/lang/zh-TW.txt");
+            }
+        } else fail("assets/lang/zh-TW.txt", "cannot read the Chinese translation table");
+    }
     std::printf("badges: %d\n", badges);
     std::printf("\nreference.txt: %d entries, %d level items checked; skilltree.txt: %d nodes; %d series, %d levels; map.txt: %d nodes; "
                 "play area vs baseline: %d levels; output levels checked for 2+ answers: %d; %d problem(s)\n",

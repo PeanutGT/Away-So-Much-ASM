@@ -256,7 +256,7 @@ void DrawWorldMap(App& a, bool menuBlocks) {
             Color col = ui::SeriesColor(ser.color);
             DrawText(ser.title.c_str(), ix, iy, ui::FONT, col);
             if (open) {
-                std::string head = lv.code + "  " + lv.title;
+                std::string head = lv.code + "  " + ui::Tr(lv.title);
                 DrawText(head.c_str(), ix, iy + 28, 30, ui::TEXT);
                 int stars = a.progress.Stars(lv.id);
                 for (int k = 0; k < 3; k++) ui::Star({ (float)ix + MeasureText(head.c_str(), 30) + 30 + k * 30, (float)iy + 42 }, 11, k < stars);
