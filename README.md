@@ -301,7 +301,7 @@ DIV / IDIV 要先檢查除以 0 和商太大，自己 `RAISE FAULT_DIVIDE_ERROR`
 - **幽靈回放**：最快那次過關的路線（F7 開關）。
 - **成績碼和班級排行榜**：結算視窗 Copy Code；老師把大家的碼收進 `saves/class.txt`，`CoreTest --board` 排名，結算視窗也畫出全班積木數的分布和自己的名次。
 - **每日挑戰**：每天從破過的關卡抽一關，三顆星就算完成，記連續天數（世界地圖左上角、側邊欄）。
-- **自訂關卡**：放進 `levels/custom/` 就能玩，見 [levels/custom/README.md](levels/custom/README.md)。
+- **自訂關卡**：放進 `levels/custom/` 就能玩，也可以在遊戲裡用關卡編輯器做（Custom Levels → New Level / Edit，`src/leveledit.cpp`），見 [levels/custom/README.md](levels/custom/README.md)。
 
 ### C++ 介面
 - **拖拉積木模式**（`editor.cpp` 開頭有詳細 TODO）：指令清單、拖拉、點運算元切換、標籤下拉選單、`.data` 積木。

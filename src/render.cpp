@@ -342,6 +342,18 @@ static PanelView PanelViewOf(const MapCamera& c, Rectangle r) {
 
 static Rectangle FitButtonRect(Rectangle r) { return { r.x + r.width - 62, r.y + 8, 54, 28 }; }
 
+// 關卡編輯器：畫一格地圖字元（地板 + 格子；@ 畫機器人、X / Y 畫病毒）
+void DrawEditorCell(char c, int dir, int gx, int gy, float x, float y, float s) {
+    DrawTile(T_EMPTY, 0, gx, gy, x, y, s);
+    int t = MapCharTile(c);
+    if (t > 0) DrawTile((uint8_t)t, 0, gx, gy, x, y, s);
+    if (c == '@') DrawRobot(x, y, s, (dir & 3) * 90.0f - 90.0f, false, WHITE);
+    if (c == 'X' || c == 'Y') {
+        DrawVirus(x, y, s);
+        DrawText(c == 'X' ? ">" : "v", (int)(x + s - 12), (int)(y + 2), 16, C_RED);
+    }
+}
+
 void ResetMapCamera(App& a) {
     MapCamera& c = a.mapCam;
     c.zoom = 1;

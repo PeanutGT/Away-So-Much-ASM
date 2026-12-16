@@ -803,12 +803,14 @@ static void DrawCustomList(App& a) {
         if (!lv.custom) continue;
         if (++shown > 9) break;
         Rectangle r = { box.x + 24, y, box.width - 48, 46 };
-        bool hover = ui::Hover(r);
+        Rectangle edit = { r.x + r.width - 190, r.y + 8, 80, 30 };
+        bool hover = ui::Hover(r) && !ui::Hover(edit);
         DrawRectangleRec(r, hover ? ui::PANEL_HI : ui::BG);
         DrawRectangleLinesEx(r, 2, hover ? ui::ACCENT : ui::BORDER);
         std::string t = lv.code + "  " + lv.title;
         DrawText(t.c_str(), (int)r.x + 14, (int)r.y + 13, ui::FONT, ui::TEXT);
         for (int k = 0; k < 3; k++) ui::Star({ r.x + r.width - 90 + k * 28, r.y + 23 }, 11, k < a.progress.Stars(lv.id));
+        if (ui::Button(edit, "Edit")) { OpenLevelEditor(a, i); return; }
         if (hover && IsMouseButtonReleased(MOUSE_BUTTON_LEFT)) { a.showCustom = false; EnterLevel(a, i); return; }
         y += 54;
     }
@@ -820,6 +822,7 @@ static void DrawCustomList(App& a) {
     for (auto& e : a.set.customErrors) {
         for (auto& l : ui::WrapText(e, (int)box.width - 56, 16)) { DrawText(l.c_str(), (int)box.x + 28, (int)y, 16, ui::C_RED); y += 20; }
     }
+    if (ui::Button({ box.x + box.width - 204, box.y + 22, 180, 40 }, "New Level")) { OpenLevelEditor(a, -1); return; }
     ui::TextCentered("Esc: back", (int)(box.x + box.width / 2), (int)(box.y + box.height) - 36, ui::FONT, ui::DIM);
     if (IsKeyPressed(KEY_ESCAPE) || (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) && !ui::Hover(box))) a.showCustom = false;
 }
@@ -873,6 +876,7 @@ static void DrawEnding(App& a) {
 //  截圖模式（開發／寫報告用）
 //    AwaySoMuch.exe --shot out.png title          標題畫面
 //    AwaySoMuch.exe --shot out.png select         選關畫面（select:menu = 拉出側邊欄、select:custom = 自訂關卡清單）
+//    AwaySoMuch.exe --shot out.png editor         關卡編輯器（新關卡；editor:C1 = 編輯那一關自訂關卡）
 //    AwaySoMuch.exe --shot out.png M3             M3（或 main/follow-wall、舊編號 3），載入 solutions/main/follow-wall.asm
 //    AwaySoMuch.exe --shot out.png 3:20           同上，先執行 20 步
 //    AwaySoMuch.exe --shot out.png 3:end          同上，一路執行到結束（會出現結算視窗）
@@ -934,6 +938,14 @@ static void SetupShot(App& a, const ShotMode& s) {
     }
     if (s.what == "select:menu") { a.sideMenu = true; a.sideMenuT = 1; return; }
     if (s.what == "select:custom") { a.showCustom = true; return; }
+    if (s.what.rfind("editor", 0) == 0) {   // editor = 新關卡；editor:C1 = 編輯那一關
+        std::string arg = s.what.size() > 7 ? s.what.substr(7) : "";
+        bool resave = arg.size() > 5 && arg.compare(arg.size() - 5, 5, ":save") == 0;   // editor:C1:save = 另存一份（測來回）
+        if (resave) arg.resize(arg.size() - 5);
+        OpenLevelEditor(a, arg.empty() ? -1 : a.set.Find(arg));
+        if (resave) { a.edit.path.clear(); SaveLevelEditor(a); }
+        return;
+    }
     if (s.what.rfind("skills", 0) == 0) {   // skills = 照目前進度；skills:all = 假裝全部破完
         a.progress.unlockAll = false;       // 照真的進度顯示哪些「下一步可以學」
         if (s.what == "skills:all") for (auto& lv : a.set.levels) a.progress.rec[lv.id].stars = 3;
@@ -1119,6 +1131,11 @@ int main(int argc, char** argv) {
         }
         else if (a.screen == Screen::Level && IsKeyPressed(KEY_ESCAPE)) a.showResult = false;
 
+        if (a.edit.testing && a.screen == Screen::LevelSelect) {   // 從編輯器進去試玩的關卡：離開就回編輯器
+            a.edit.testing = false;
+            a.showCustom = false;
+            a.screen = Screen::Editor;
+        }
         ApplyTheme(a);
         view.Begin();
         ClearBackground(ui::BG);
@@ -1128,6 +1145,7 @@ int main(int argc, char** argv) {
         case Screen::LevelSelect: DrawLevelSelect(a); break;
         case Screen::Level:       DrawLevel(a); break;
         case Screen::Ending:      DrawEnding(a); break;
+        case Screen::Editor:      DrawLevelEditor(a); break;
         }
         view.Present();
         if (shot.on && ++shot.frame == 3) { SaveShot(shot); EndDrawing(); break; }
