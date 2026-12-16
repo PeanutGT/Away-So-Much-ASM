@@ -95,6 +95,7 @@ struct LevelSet {
 };
 
 bool LoadLevelFile(const std::string& path, LevelInfo& out, std::string& err);
+int MapCharTile(char c);                // 地圖字元 → 格子代碼（-1 = 不認得；關卡編輯器用）
 
 // 關卡檔的原文（CoreTest --check 的玩法不變檢查用）：地圖區塊照原樣，其他欄位一行一個
 struct LevelText {

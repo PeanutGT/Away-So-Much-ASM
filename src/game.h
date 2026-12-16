@@ -35,7 +35,7 @@ constexpr Rectangle RECT_REGS     = {  16, 504,  704, 228 };
 constexpr Rectangle RECT_MEMORY   = { 736, 504,  528, 228 };
 constexpr Rectangle RECT_CONTROLS = {  16, 742, 1248,  46 };
 
-enum class Screen { Title, LevelSelect, Level, Ending };
+enum class Screen { Title, LevelSelect, Level, Ending, Editor };
 
 // 關卡畫面地圖面板的鏡頭（render.cpp）：滾輪縮放、拖曳平移、跟著機器人
 struct MapCamera {
@@ -117,6 +117,20 @@ struct EditSnap {
     int line = 0, col = 0;
 };
 
+// 關卡編輯器（leveledit.cpp）：畫地圖、填說明和測資，存成 levels/custom/<名稱>.txt
+struct LevelEditor {
+    std::string path;                       // levels/custom/<名稱>.txt；空 = 新關卡還沒存過
+    std::vector<std::string> rows;          // 地圖，一格一個字元
+    std::vector<std::string> keep;          // 編輯器不管的單行欄位（hint、badge、log…），原樣寫回
+    std::vector<std::string> tail;          // params: / variant: 區塊，原樣接在地圖後面
+    std::string title, text, input, output, starBlocks, starClocks;
+    int goal = GOAL_AT_EXIT, dir = 1;       // GOAL_* 位元；機器人朝向（DIR_*）
+    char brush = '#';
+    int focus = -1;                         // 正在打字的欄位
+    bool dirty = false, testing = false;    // testing：從編輯器進去試玩，離開關卡回編輯器
+    std::string msg; bool msgErr = false;
+};
+
 struct App {
     Screen screen = Screen::Title;
     LevelSet set;                       // levels/series.txt：系列和所有關卡
@@ -192,12 +206,17 @@ struct App {
     int  lastBadges = 0;                // 剛過關拿到的徽章（bitmask）
     bool dailyJustDone = false;         // 剛完成今天的每日挑戰
     std::string scoreCode;              // 剛過關的成績碼（結算視窗的 Copy Code）
+    LevelEditor edit;                   // 關卡編輯器
     bool showCustom = false;            // 選關畫面：自訂關卡清單（levels/custom/）
 };
 
 // main.cpp
 void SetMessage(App& a, const std::string& msg, bool error = false);
 void EnterLevel(App& a, int index);
+void OpenLevelEditor(App& a, int index);      // index = 自訂關卡；-1 = 新關卡
+void DrawLevelEditor(App& a);
+int SaveLevelEditor(App& a);                  // 存檔並重讀關卡；回傳這一關的 index（讀不進來 = -1）
+void DrawEditorCell(char c, int dir, int gx, int gy, float x, float y, float s);   // render.cpp
 bool PrepareProgram(App& a);            // Build + CheckAllowed + Upload(Core_Assemble) + Core_Reset
 void StepOnce(App& a);
 void StepBack(App& a);

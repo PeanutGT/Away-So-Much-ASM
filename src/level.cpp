@@ -46,6 +46,8 @@ static int TileFromChar(char c) {
     return -1;
 }
 
+int MapCharTile(char c) { return TileFromChar(c); }
+
 // 名稱（指令、別名、機器人程序、data、proc）→ 開放
 static bool AllowItem(LevelInfo& lv, const std::string& item, std::string& err) {
     std::string l = Lower(item);

@@ -64,6 +64,7 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\render.cpp" />
     <ClCompile Include="src\editor.cpp" />
+    <ClCompile Include="src\leveledit.cpp" />
     <ClCompile Include="src\briefing.cpp" />
     <ClCompile Include="src\skilltree.cpp" />
     <ClCompile Include="src\worldmap.cpp" />
